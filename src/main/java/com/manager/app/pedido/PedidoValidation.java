@@ -71,7 +71,7 @@ public class PedidoValidation {
 
     // item que aceita vínculo (ou troca de vínculo): avulso, vinculado a partir de avulso ou de categoria vinculável
     public boolean itemAceitaVinculo(PedidoProduto item){
-        return itemAvulso(item) || itemVinculadoDeAvulso(item) || produtoDeCategoriaVinculavel(item);
+        return itemAvulso(item) || item.isAceitaTrocaVinculo() || itemVinculadoDeAvulso(item) || produtoDeCategoriaVinculavel(item);
     }
 
     // o vínculo do item avulso com um produto só é feito (ou trocado) durante a separação

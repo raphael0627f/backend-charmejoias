@@ -51,7 +51,7 @@ public interface PedidoProdutoMapper {
     private boolean aceitaVinculo(PedidoProduto entity) {
         boolean avulso = entity.getProduto() == null && entity.getJoia() == null;
         boolean deAvulso = entity.getProduto() != null && entity.getDescricao() != null && !entity.getDescricao().isBlank();
-        return avulso || deAvulso || PedidoValidation.produtoDeCategoriaVinculavel(entity);
+        return avulso || entity.isAceitaTrocaVinculo() || deAvulso || PedidoValidation.produtoDeCategoriaVinculavel(entity);
     }
 
     private String categoriaNomeDe(PedidoProduto entity) {

@@ -219,6 +219,7 @@ public class PedidoService {
             produto.setGrupo(null);
         } else {
             produto.setDescricao(produtoRequest.getDescricao());
+            produto.setAceitaTrocaVinculo(true);
             produto.setProduto(null);
             produto.setJoia(null);
             produto.setProdutoVariacao(null);
@@ -478,6 +479,7 @@ public class PedidoService {
             item.setProduto(produto);
             item.setProdutoVariacao(variacao);
             item.setGrupo(null);
+            item.setAceitaTrocaVinculo(true);
             if (trocou) {
                 // o produto mudou: o que já havia sido separado não vale mais, precisa separar de novo
                 item.setSeparado(false);
@@ -498,6 +500,7 @@ public class PedidoService {
         vinculado.setProduto(produto);
         vinculado.setProdutoVariacao(variacao);
         vinculado.setGrupo(null);
+        vinculado.setAceitaTrocaVinculo(true);
         item.setQuantidade(item.getQuantidade() - quantidadeVinculo);
         pedido.adicionarProduto(vinculado);
         return pedido;
