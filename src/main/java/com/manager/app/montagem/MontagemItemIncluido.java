@@ -31,6 +31,13 @@ public class MontagemItemIncluido {
 
     private Integer quantidade;
 
+    // produto/variação do item no momento da inclusão (nulo nos registros antigos = legado, conferência inalterada)
+    @Column(name = "produto_id")
+    private java.util.UUID produtoId;
+
+    @Column(name = "produto_variacao_id")
+    private Long produtoVariacaoId;
+
     @Column(name = "created_at")
     private LocalDateTime createdAt;
 }

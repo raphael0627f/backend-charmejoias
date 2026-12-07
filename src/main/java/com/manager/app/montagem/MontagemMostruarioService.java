@@ -405,6 +405,8 @@ public class MontagemMostruarioService {
             registro.setConsignacaoId(consignacaoId);
             registro.setPedidoProdutoId(p.item().getId());
             registro.setQuantidade(p.pendente());
+            registro.setProdutoId(p.item().getProduto().getId());
+            registro.setProdutoVariacaoId(p.item().getProdutoVariacao() != null ? p.item().getProdutoVariacao().getId() : null);
             registro.setCreatedAt(agora);
             itemIncluidoRepository.save(registro);
         }
