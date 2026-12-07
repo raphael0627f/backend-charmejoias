@@ -42,7 +42,7 @@ public class SecurityConfig {
                         .authenticationEntryPoint((request, response, ex) ->
                                 escreverErro(response, HttpStatus.UNAUTHORIZED, "Credenciais inválidas ou ausentes.", request.getRequestURI()))
                         .accessDeniedHandler((request, response, ex) ->
-                                escreverErro(response, HttpStatus.FORBIDDEN, "Acesso negado.", request.getRequestURI())))
+                                escreverErro(response, HttpStatus.FORBIDDEN, MensagensAcesso.PADRAO, request.getRequestURI())))
                 .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);
 
         return http.build();

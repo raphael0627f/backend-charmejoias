@@ -38,7 +38,10 @@ public class FinanceiroAutorizacaoInterceptor implements HandlerInterceptor, Web
         if (autenticacao == null) return true; // sem autenticação quem responde (401) é a cadeia de filtros
         SimpleMethodInvocation invocacao = new SimpleMethodInvocation(metodo.getBean(), metodo.getMethod(), new Object[metodo.getMethod().getParameterCount()]);
         AuthorizationResult resultado = manager.authorize(() -> autenticacao, invocacao);
-        if (resultado != null && !resultado.isGranted()) throw new AccessDeniedException("Acesso negado.");
+        if (resultado != null && !resultado.isGranted()) {
+            String expressao = metodo.getMethodAnnotation(PreAuthorize.class).value();
+            throw new com.manager.app.security.AcessoNegadoException(com.manager.app.security.MensagensAcesso.daExpressao(expressao), "exige " + expressao);
+        }
         return true;
     }
 }

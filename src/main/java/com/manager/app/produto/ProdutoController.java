@@ -70,12 +70,19 @@ public class ProdutoController {
     public ResponseEntity<com.manager.app.produto.dto.ResolverCodigosDTOs.Resposta> resolverCodigos(
             @RequestBody @Valid com.manager.app.produto.dto.ResolverCodigosDTOs.Request request){
         var resolucoes = resolucaoCodigos.resolver(request.codigos());
-        var resultados = resolucoes.stream().map(r -> new com.manager.app.produto.dto.ResolverCodigosDTOs.Resultado(
-                r.codigo(), !r.produtos().isEmpty(),
-                r.produtos().isEmpty() ? null : mapper.toResponseDTO(r.produtos().get(0)), r.variacaoId(),
-                r.produtos().stream().map(mapper::toResponseDTO).toList())).toList();
-        int encontrados = (int) resultados.stream().filter(com.manager.app.produto.dto.ResolverCodigosDTOs.Resultado::encontrado).count();
-        return ResponseEntity.ok(new com.manager.app.produto.dto.ResolverCodigosDTOs.Resposta(resultados, resultados.size(), encontrados, resultados.size() - encontrados));
+        var resultados = resolucoes.stream().map(r -> {
+            boolean achou = !r.produtos().isEmpty();
+            String status = achou ? "ENCONTRADO" : (r.inativo() != null ? "INATIVO" : "NAO_ENCONTRADO");
+            var inativo = r.inativo() == null ? null : new com.manager.app.produto.dto.ResolverCodigosDTOs.ProdutoInativo(
+                    r.inativo().getId(), r.inativo().getNome(), r.inativo().getSku(), r.inativo().getCodigoBarras(), r.inativo().getReferencia());
+            return new com.manager.app.produto.dto.ResolverCodigosDTOs.Resultado(r.codigo(), achou,
+                    achou ? mapper.toResponseDTO(r.produtos().get(0)) : null, r.variacaoId(),
+                    r.produtos().stream().map(mapper::toResponseDTO).toList(), status, inativo);
+        }).toList();
+        int encontrados = (int) resultados.stream().filter(x -> "ENCONTRADO".equals(x.status())).count();
+        int inativos = (int) resultados.stream().filter(x -> "INATIVO".equals(x.status())).count();
+        return ResponseEntity.ok(new com.manager.app.produto.dto.ResolverCodigosDTOs.Resposta(resultados, resultados.size(), encontrados,
+                resultados.size() - encontrados - inativos, inativos));
     }
 
     @PostMapping(value = "/variacoes/preview")

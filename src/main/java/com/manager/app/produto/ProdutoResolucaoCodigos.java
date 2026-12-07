@@ -22,7 +22,10 @@ public class ProdutoResolucaoCodigos {
 
     private final ProdutoRepository repository;
 
-    public record Resolucao(String codigo, List<Produto> produtos, Long variacaoId) {
+    public record Resolucao(String codigo, List<Produto> produtos, Long variacaoId, Produto inativo) {
+        public Resolucao(String codigo, List<Produto> produtos, Long variacaoId) {
+            this(codigo, produtos, variacaoId, null);
+        }
     }
 
     // normaliza: remove espaços e linhas vazias, ignora caixa e colapsa duplicados (a primeira ocorrência define a posição). Chave = código em maiúsculas, valor = como foi digitado
@@ -59,10 +62,23 @@ public class ProdutoResolucaoCodigos {
             }
         }
 
+        // o que sobrou: pode existir só como produto inativo (ou variação inativa); uma consulta para todos os restantes
+        Set<String> restantes = new LinkedHashSet<>(distintos.keySet());
+        restantes.removeAll(porCodigo.keySet());
+        Map<String, Produto> inativos = new LinkedHashMap<>();
+        if (!restantes.isEmpty()) {
+            for (Produto p : repository.buscarInativosEmLote(restantes)) {
+                for (String chave : codigosDoProduto(p)) {
+                    if (restantes.contains(chave)) inativos.putIfAbsent(chave, p);
+                }
+            }
+        }
+
         List<Resolucao> resultado = new ArrayList<>();
         for (Map.Entry<String, String> e : distintos.entrySet()) {
             List<Produto> produtos = porCodigo.getOrDefault(e.getKey(), List.of());
-            resultado.add(new Resolucao(e.getValue(), produtos, produtos.isEmpty() ? null : variacaoPorCodigo.get(e.getKey() + "|" + produtos.get(0).getId())));
+            resultado.add(new Resolucao(e.getValue(), produtos, produtos.isEmpty() ? null : variacaoPorCodigo.get(e.getKey() + "|" + produtos.get(0).getId()),
+                    produtos.isEmpty() ? inativos.get(e.getKey()) : null));
         }
         return resultado;
     }
@@ -85,6 +101,22 @@ public class ProdutoResolucaoCodigos {
             }
         }
         return achados;
+    }
+
+    // todos os códigos (maiúsculos) pelos quais o produto pode ser achado: próprio e de qualquer variação
+    private static Set<String> codigosDoProduto(Produto p) {
+        Set<String> todos = new LinkedHashSet<>();
+        for (String c : new String[]{p.getSku(), p.getCodigoBarras(), p.getReferencia()}) {
+            if (c != null && !c.isBlank()) todos.add(c.trim().toUpperCase(Locale.ROOT));
+        }
+        if (p.getVariacoes() != null) {
+            for (ProdutoVariacao v : p.getVariacoes()) {
+                for (String c : new String[]{v.getSku(), v.getCodigoBarras()}) {
+                    if (c != null && !c.isBlank()) todos.add(c.trim().toUpperCase(Locale.ROOT));
+                }
+            }
+        }
+        return todos;
     }
 
     private static void adicionar(Set<String> achados, Set<String> pedidos, String codigo) {

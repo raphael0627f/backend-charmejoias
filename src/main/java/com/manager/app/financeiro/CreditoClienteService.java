@@ -42,7 +42,7 @@ public class CreditoClienteService {
     public void destinar(Long excedenteId, String destino, java.time.LocalDate vencimentoDevolucao) {
         String d = destino == null ? "" : destino.trim().toUpperCase();
         if (!d.equals("CREDITO") && !d.equals("DEVOLUCAO")) throw new ItemInvalidoException("Destino inválido. Use CREDITO ou DEVOLUCAO.");
-        if (d.equals("DEVOLUCAO")) exigirAutoridade("CONTA_PAGAR_GERENCIAR");
+        if (d.equals("DEVOLUCAO")) exigirAutoridade("CONTA_PAGAR_GERENCIAR", "devolver o excedente ao cliente");
         ExcedenteAcerto e = excedenteRepository.findByIdForUpdate(excedenteId).orElseThrow(() -> new ObjetoNaoEncontradoException("Excedente não encontrado."));
         if (e.getSituacao() != ExcedenteAcerto.Situacao.A_DESTINAR) {
             throw new ItemInvalidoException("Somente excedente a destinar pode receber destino. Situação atual: " + e.getSituacao().name() + ".");
@@ -185,10 +185,10 @@ public class CreditoClienteService {
         return new CreditoClienteDTOs.Extrato(CalculoFinanceiro.arredondar(saldo), fatia, pagina, tamanho, todos.size(), (int) Math.ceil(todos.size() / (double) tamanho));
     }
 
-    private static void exigirAutoridade(String permissao) {
+    private static void exigirAutoridade(String permissao, String acao) {
         var autenticacao = org.springframework.security.core.context.SecurityContextHolder.getContext().getAuthentication();
         boolean ok = autenticacao != null && autenticacao.getAuthorities().stream().anyMatch(a -> permissao.equals(a.getAuthority()));
-        if (!ok) throw new org.springframework.security.access.AccessDeniedException("Acesso negado.");
+        if (!ok) throw new com.manager.app.security.AcessoNegadoException(com.manager.app.security.MensagensAcesso.exigindo(acao, permissao), "exige " + permissao);
     }
 
     private void exigirCliente(UUID clienteId) {

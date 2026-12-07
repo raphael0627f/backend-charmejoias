@@ -61,4 +61,14 @@ public interface ProdutoRepository  extends JpaRepository<Produto, UUID>, JpaSpe
 
     @Query("select p from Produto p where p.ativo = true and upper(p.referencia) in :codigos")
     List<Produto> buscarExataPorReferenciaEmLote(@Param("codigos") java.util.Collection<String> codigos);
+
+    // códigos que só existem em produto INATIVO ou em variação INATIVA (resultado INATIVO do resolver-codigos); uma consulta para todos os códigos restantes
+    @Query("""
+            select distinct p from Produto p
+            left join p.variacoes v
+            where (p.ativo = false and (upper(p.sku) in :codigos or upper(p.codigoBarras) in :codigos or upper(p.referencia) in :codigos
+                       or upper(v.sku) in :codigos or upper(v.codigoBarras) in :codigos))
+               or (p.ativo = true and v.ativo = false and (upper(v.sku) in :codigos or upper(v.codigoBarras) in :codigos))
+            """)
+    List<Produto> buscarInativosEmLote(@Param("codigos") java.util.Collection<String> codigos);
 }

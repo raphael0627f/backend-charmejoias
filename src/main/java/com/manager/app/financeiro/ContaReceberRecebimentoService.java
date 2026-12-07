@@ -250,7 +250,7 @@ public class ContaReceberRecebimentoService {
     private static void exigirAutoridadeCredito() {
         var autenticacao = org.springframework.security.core.context.SecurityContextHolder.getContext().getAuthentication();
         boolean permitido = autenticacao != null && autenticacao.getAuthorities().stream().anyMatch(a -> "CREDITO_CLIENTE_APLICAR".equals(a.getAuthority()));
-        if (!permitido) throw new org.springframework.security.access.AccessDeniedException("Acesso negado.");
+        if (!permitido) throw new com.manager.app.security.AcessoNegadoException(com.manager.app.security.MensagensAcesso.exigindo("estornar a aplicação de crédito", "CREDITO_CLIENTE_APLICAR"), "exige CREDITO_CLIENTE_APLICAR");
     }
 
     private Long numeroOuNulo(Long id) {

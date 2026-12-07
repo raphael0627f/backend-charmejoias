@@ -57,6 +57,7 @@ class ProdutoResolucaoCodigosTest {
         resolucao.resolver(codigos);
         verify(repo, times(1)).buscarExataPorSkuOuCodigoBarrasEmLote(any());
         verify(repo, times(1)).buscarExataPorReferenciaEmLote(any());
+        verify(repo, times(1)).buscarInativosEmLote(any()); // 3 consultas fixas, não uma por código
         verifyNoMoreInteractions(repo);
     }
 
@@ -98,6 +99,39 @@ class ProdutoResolucaoCodigosTest {
         Produto b = produto("B", null, "R1");
         when(repo.buscarExataPorReferenciaEmLote(any())).thenReturn(List.of(a, b));
         assertEquals(2, resolucao.resolver(List.of("r1")).get(0).produtos().size());
+    }
+
+    @Test
+    void codigoSoDeProdutoInativoEhInativoENaoAdicionavel() {
+        Produto inativo = produto("OLD1", null, null);
+        inativo.setAtivo(false);
+        inativo.setNome("Anel antigo");
+        when(repo.buscarInativosEmLote(any())).thenReturn(List.of(inativo));
+        var r = resolucao.resolver(List.of("old1", "NADA"));
+        assertTrue(r.get(0).produtos().isEmpty());
+        assertEquals(inativo, r.get(0).inativo());
+        assertNull(r.get(1).inativo());
+        @SuppressWarnings("unchecked") var cap = org.mockito.ArgumentCaptor.forClass(Collection.class);
+        verify(repo, times(1)).buscarInativosEmLote(cap.capture());
+        assertEquals(Set.of("OLD1", "NADA"), Set.copyOf(cap.getValue()));
+    }
+
+    @Test
+    void variacaoInativaDeProdutoAtivoTambemEhInativo() {
+        Produto p = produto("0003", null, null);
+        ProdutoVariacao v = new ProdutoVariacao();
+        v.setId(9L); v.setSku("0003-X"); v.setAtivo(false);
+        p.getVariacoes().add(v);
+        when(repo.buscarInativosEmLote(any())).thenReturn(List.of(p));
+        assertEquals(p, resolucao.resolver(List.of("0003-x")).get(0).inativo());
+    }
+
+    @Test
+    void semRestantesNaoConsultaInativos() {
+        Produto p = produto("A1", null, null);
+        when(repo.buscarExataPorSkuOuCodigoBarrasEmLote(any())).thenReturn(List.of(p));
+        resolucao.resolver(List.of("a1"));
+        verify(repo, never()).buscarInativosEmLote(any());
     }
 
     @Test

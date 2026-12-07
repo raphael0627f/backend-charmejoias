@@ -13,9 +13,16 @@ public final class ResolverCodigosDTOs {
     }
 
     // produto = o primeiro que bateu; produtos = todos (código ambíguo); produtoVariacaoId = variação cujo SKU/código de barras bateu (quando for o caso)
-    public record Resultado(String codigo, boolean encontrado, ProdutoResponseDTO produto, Long produtoVariacaoId, List<ProdutoResponseDTO> produtos) {
+    // status: ENCONTRADO (adicionável) | NAO_ENCONTRADO | INATIVO (existe, mas produto/variação está inativo: traz produtoInativo e NÃO é adicionável).
+    // encontrado continua true só para ENCONTRADO (compatibilidade)
+    public record Resultado(String codigo, boolean encontrado, ProdutoResponseDTO produto, Long produtoVariacaoId, List<ProdutoResponseDTO> produtos,
+                            String status, ProdutoInativo produtoInativo) {
     }
 
-    public record Resposta(List<Resultado> resultados, int total, int encontrados, int naoEncontrados) {
+    public record ProdutoInativo(java.util.UUID id, String nome, String sku, String codigoBarras, String referencia) {
+    }
+
+    // naoEncontrados e encontrados não contam os INATIVOS (inativos é o total deles)
+    public record Resposta(List<Resultado> resultados, int total, int encontrados, int naoEncontrados, int inativos) {
     }
 }
