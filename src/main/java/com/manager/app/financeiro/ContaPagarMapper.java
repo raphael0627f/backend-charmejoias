@@ -15,6 +15,13 @@ import java.util.List;
 public class ContaPagarMapper {
 
     private final FinanceiroMapper mapper;
+    private final ExcedenteAcertoRepository excedenteRepository;
+
+    // ACERTO | PRE_ACERTO quando o título é devolução de excedente; nulo nos demais
+    private String excedenteOrigem(ContaPagar c) {
+        if (c.getExcedenteId() == null) return null;
+        return excedenteRepository.findById(c.getExcedenteId()).map(e -> e.getOrigem().name()).orElse(null);
+    }
 
     public ContaPagarResumoDTO resumo(ContaPagar c, LocalDate hoje) {
         return resumo(c, hoje, 0);
@@ -30,7 +37,7 @@ public class ContaPagarMapper {
                 ContaPagarCalculo.situacaoExibicao(c.getSituacao(), c.getVencimento(), hoje), c.getGrupoParcelamentoId(),
                 c.getParcelaNumero(), c.getParcelaTotal(), c.getCancelamentoMotivo(), c.getCancelamentoEm(), quantidadeAnexos, c.getRecorrenciaId(), c.isEstimado(),
                 c.getCliente() == null ? null : new ContaReceberResumoDTO.ClienteRef(c.getCliente().getId(), c.getCliente().getCodigo(), c.getCliente().getNome(), ContaReceberMapper.documentoDe(c.getCliente())),
-                c.getExcedenteId(), c.getExcedenteId() == null ? "MANUAL" : "DEVOLUCAO_CLIENTE");
+                c.getExcedenteId(), c.getExcedenteId() == null ? "MANUAL" : "DEVOLUCAO_CLIENTE", excedenteOrigem(c));
     }
 
     public ContaPagarDetalheDTO detalhe(ContaPagar c, LocalDate hoje, List<ContaPagarPagamento> pagamentos, List<ContaPagar> parcelas,
@@ -46,7 +53,7 @@ public class ContaPagarMapper {
                 parcelas.stream().map(p -> resumo(p, hoje, anexosPorTitulo.getOrDefault(p.getId(), 0))).toList(),
                 eventos.stream().map(e -> new ContaPagarDetalheDTO.Evento(e.getId(), e.getEvento(), e.getDetalhe(),
                         mapper.usuario(e.getUsuario()), e.getDataHora())).toList(),
-                c.getCreatedAt(), c.getUpdatedAt(), mapper.usuario(c.getCreatedBy()), mapper.usuario(c.getUpdatedBy()), recorrencia, anexos.stream().map(this::anexo).toList(), c.isEstimado(), r.cliente(), r.excedenteId(), r.origem());
+                c.getCreatedAt(), c.getUpdatedAt(), mapper.usuario(c.getCreatedBy()), mapper.usuario(c.getUpdatedBy()), recorrencia, anexos.stream().map(this::anexo).toList(), c.isEstimado(), r.cliente(), r.excedenteId(), r.origem(), r.excedenteOrigem());
     }
 
     public AnexoDTO anexo(ContaPagarAnexo a) {

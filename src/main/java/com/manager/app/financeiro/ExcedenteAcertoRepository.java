@@ -14,10 +14,20 @@ public interface ExcedenteAcertoRepository extends JpaRepository<ExcedenteAcerto
     Optional<ExcedenteAcerto> findByAcertoId(Long acertoId);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select e from ExcedenteAcerto e where e.recebimentoId = :recebimentoId")
+    Optional<ExcedenteAcerto> findByRecebimentoIdForUpdate(@Param("recebimentoId") Long recebimentoId);
+
+    java.util.List<ExcedenteAcerto> findByPreAcertoIdOrderByIdAsc(Long preAcertoId);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select e from ExcedenteAcerto e where e.contaReceberId = :contaReceberId and e.origem = com.manager.app.financeiro.ExcedenteAcerto.Origem.PRE_ACERTO")
+    java.util.List<ExcedenteAcerto> findPreAcertoDoTituloForUpdate(@Param("contaReceberId") Long contaReceberId);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select e from ExcedenteAcerto e where e.id = :id")
     Optional<ExcedenteAcerto> findByIdForUpdate(@Param("id") Long id);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
-    @Query("select e from ExcedenteAcerto e where e.consignacao.id = :consignacaoId")
+    @Query("select e from ExcedenteAcerto e where e.consignacao.id = :consignacaoId and e.origem = com.manager.app.financeiro.ExcedenteAcerto.Origem.ACERTO")
     Optional<ExcedenteAcerto> findByConsignacaoIdForUpdate(@Param("consignacaoId") Long consignacaoId);
 }

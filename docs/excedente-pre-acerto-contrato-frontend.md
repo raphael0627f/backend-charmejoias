@@ -58,7 +58,7 @@ O resumo financeiro do **documento pré-acerto** ganha o campo novo **`excedente
 - **Devolução a pagar** (`ContaPagar` detalhe/resumo): `origem` continua `"DEVOLUCAO_CLIENTE"` (+ `excedenteId`); novo campo **`excedenteOrigem`** (`"ACERTO"` | `"PRE_ACERTO"`; nulo se não for devolução). Descrição do título: `DEVOLUÇÃO - CONS. Nº X - PRÉ-ACERTO Nº Y`.
 
 ## 7) Estorno do recebimento que gerou excedente
-`POST /recebimentos/{id}/estornar` (igual): se o excedente está `A_DESTINAR`, é **cancelado junto** (evento no histórico); se já foi destinado (CRÉDITO ou DEVOLUÇÃO) o estorno é **bloqueado** com 400:
+`POST /contas-receber/recebimentos/{id}/estornar` (igual): se o excedente está `A_DESTINAR`, é **cancelado junto** (evento no histórico); se já foi destinado (CRÉDITO ou DEVOLUÇÃO) o estorno é **bloqueado** com 400:
 *"O recebimento gerou um excedente já destinado (crédito|devolução). Desfaça o destino do excedente antes de estornar o recebimento."*
 Idem ao **cancelar o título**.
 
@@ -66,7 +66,7 @@ Idem ao **cancelar o título**.
 O excedente do acerto continua = recebido (principal abatido dos títulos do pré-acerto) − valor do acerto. O excedente do pré-acerto é dinheiro recebido **acima** do principal do título e **não entra** nessa conta; o mesmo dinheiro nunca vira dois excedentes.
 
 ## 9) Fluxo de Caixa e Indicadores
-O caixa realizado usa o valor total pago do recebimento (já inclui o excedente) por data de recebimento; o excedente não é receita prevista e não gera entrada duplicada (uma única movimentação de banco). Detalhe da conferência no relatório do backend.
+O Fluxo de Caixa realizado soma o `valor_total` do recebimento por data de recebimento: **inclui o excedente** (é dinheiro que entrou no banco), na categoria do título do pré-acerto. Não é receita prevista (o previsto usa só o saldo em aberto do título) e não há entrada duplicada (uma única movimentação de banco). Destinar como crédito ou devolução não altera o caixa já realizado; a devolução paga sairá como despesa na data do pagamento do título a pagar.
 
 ## Erros (todos `RestErrorMenssage`, campo `menssage`)
 - 409 excedente sem `aceitaExcedente` (texto acima).

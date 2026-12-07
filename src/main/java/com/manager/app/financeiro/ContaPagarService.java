@@ -474,7 +474,7 @@ public class ContaPagarService {
                 .orElseThrow(() -> new ItemInvalidoException("A categoria \"" + CATEGORIA_DEVOLUCAO + "\" não foi encontrada. Contate o administrador."));
         com.manager.app.cliente.Cliente cliente = e.getCliente();
         ContaPagar c = new ContaPagar();
-        c.setDescricao("DEVOLUÇÃO - CONS. Nº " + e.getConsignacao().getId() + " - ACERTO Nº " + e.getAcerto().getId());
+        c.setDescricao("DEVOLUÇÃO - CONS. Nº " + e.getConsignacao().getId() + (e.getAcerto() != null ? " - ACERTO Nº " + e.getAcerto().getId() : " - PRÉ-ACERTO Nº " + e.getPreAcertoId()));
         c.setFavorecido(nomeDoCliente(cliente));
         c.setCliente(cliente);
         c.setExcedenteId(e.getId());
@@ -488,7 +488,7 @@ public class ContaPagarService {
         c.setNumero(repository.proximoNumero());
         repository.save(c);
         registrar(c, "CRIACAO", "Título de devolução ao cliente criado no valor de " + MovimentacaoBancoService.moeda(c.getValor()) + ", com vencimento em "
-                + TextoUtils.data(venc) + ". Origem: excedente nº " + e.getId() + " do acerto nº " + e.getAcerto().getId() + ".", usuario);
+                + TextoUtils.data(venc) + ". Origem: excedente nº " + e.getId() + (e.getAcerto() != null ? " do acerto nº " + e.getAcerto().getId() : " do pré-acerto nº " + e.getPreAcertoId()) + ".", usuario);
         return c;
     }
 

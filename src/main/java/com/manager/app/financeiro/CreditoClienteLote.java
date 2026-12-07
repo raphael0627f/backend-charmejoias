@@ -20,7 +20,7 @@ import java.time.LocalDateTime;
 @NoArgsConstructor
 public class CreditoClienteLote {
 
-    public enum Origem { EXCEDENTE_ACERTO, LANCAMENTO_MANUAL }
+    public enum Origem { EXCEDENTE_ACERTO, EXCEDENTE_PRE_ACERTO, LANCAMENTO_MANUAL }
 
     public enum Situacao { ATIVO, DESFEITO }
 

@@ -20,12 +20,19 @@ public final class RecebimentoDTOs {
             @NotNull(message = "O banco é obrigatório.") Long bancoId,
             @NotNull(message = "A forma de pagamento é obrigatória.") Long formaPagamentoId,
             @Size(max = 500, message = "A observação deve ter no máximo 500 caracteres.") String observacao,
-            Long linkId) {
+            Long linkId,
+            // true = o usuário confirmou o aviso de excedente (valor acima do saldo de título de pré-acerto)
+            Boolean aceitaExcedente) {
     }
 
     // aviso só existe quando o saldo do banco ficou negativo (possível apenas no estorno)
     public record Resultado(ContaReceberDetalheDTO.Recebimento recebimento, ContaReceberDetalheDTO titulo,
-                            @JsonInclude(JsonInclude.Include.NON_NULL) String aviso) {
+                            @JsonInclude(JsonInclude.Include.NON_NULL) String aviso,
+                            // excedente do pré-acerto gerado pelo recebimento (nulo quando não houve)
+                            ExcedenteDTOs.Resumo excedente) {
+        public Resultado(ContaReceberDetalheDTO.Recebimento recebimento, ContaReceberDetalheDTO titulo, String aviso) {
+            this(recebimento, titulo, aviso, null);
+        }
     }
 
     public record Lote(List<Long> ids, LocalDate dataRecebimento, Long bancoId, Long formaPagamentoId,

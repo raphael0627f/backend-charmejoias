@@ -23,7 +23,7 @@ public record ContaReceberDetalheDTO(Long id, Long numero, String descricao, Con
                                      UsuarioResumoDTO createdBy, UsuarioResumoDTO updatedBy, List<ContaReceberAnexoDTO> anexos,
                                      @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL) String aviso,
                                      BigDecimal totalPago, BigDecimal totalPrincipal, BigDecimal totalJuros, BigDecimal totalMulta, BigDecimal totalDesconto,
-                                     BigDecimal totalTaxaCliente, BigDecimal valorCreditoAplicado, boolean creditoAplicado, ConsignacaoOrigem consignacao) {
+                                     BigDecimal totalTaxaCliente, BigDecimal valorCreditoAplicado, boolean creditoAplicado, ConsignacaoOrigem consignacao, boolean permiteExcedente) {
 
     // aviso formal opcional (hoje só no cancelamento de título com link de pagamento ativo)
     public ContaReceberDetalheDTO comAviso(String novoAviso) {
@@ -31,7 +31,7 @@ public record ContaReceberDetalheDTO(Long id, Long numero, String descricao, Con
                 centroCusto, formaPrevista, valor, valorRecebido, valorAberto, emissao, competencia, vencimento, documento, observacao, situacao,
                 situacaoExibicao, grupoParcelamentoId, parcelaNumero, parcelaTotal, cancelamento, motivoCancelamento, dataCancelamento, canceladoPor,
                 recebimentos, parcelas, eventos, createdAt, updatedAt, createdBy, updatedBy, anexos, novoAviso,
-                totalPago, totalPrincipal, totalJuros, totalMulta, totalDesconto, totalTaxaCliente, valorCreditoAplicado, creditoAplicado, consignacao);
+                totalPago, totalPrincipal, totalJuros, totalMulta, totalDesconto, totalTaxaCliente, valorCreditoAplicado, creditoAplicado, consignacao, permiteExcedente);
     }
 
     // documento de origem na consignação (nulo quando o título não vem de consignação): valores do pré-acerto/acerto e o valor deste título (parcela)
@@ -47,7 +47,7 @@ public record ContaReceberDetalheDTO(Long id, Long numero, String descricao, Con
                               BigDecimal valorTotal, ContaReceberResumoDTO.Ref banco, ContaReceberResumoDTO.Ref formaPagamento, String observacao,
                               String situacao, boolean estornado, String estornoMotivo, LocalDateTime estornadoEm, UsuarioResumoDTO estornadoPor,
                               LocalDateTime createdAt, UsuarioResumoDTO createdBy, Long movimentacaoId, String origem,
-                              BigDecimal valorTaxaCliente, boolean automatico) {
+                              BigDecimal valorTaxaCliente, boolean automatico, BigDecimal valorExcedente) {
     }
 
     public record Evento(Long id, String evento, String detalhe, UsuarioResumoDTO usuario, LocalDateTime dataHora) {

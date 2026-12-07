@@ -44,7 +44,10 @@ public class ContaReceberRecebimentoService {
     private final ExcedenteAcertoService excedenteService;
     private final CreditoAplicacaoService creditoAplicacaoService;
 
-    private record Aplicado(ContaReceberRecebimento recebimento, MovimentacaoBanco movimentacao) {
+    private record Aplicado(ContaReceberRecebimento recebimento, MovimentacaoBanco movimentacao, com.manager.app.financeiro.dto.ExcedenteDTOs.Resumo excedente) {
+        Aplicado(ContaReceberRecebimento recebimento, MovimentacaoBanco movimentacao) {
+            this(recebimento, movimentacao, null);
+        }
     }
 
     // ---------- recebimento individual ----------
@@ -58,8 +61,10 @@ public class ContaReceberRecebimentoService {
         Banco banco = bancoRepository.findByIdForUpdate(r.bancoId()).orElseThrow(() -> new ItemInvalidoException("O banco informado não foi encontrado."));
         FormaPagamento forma = formaPagamentoRepository.findById(r.formaPagamentoId())
                 .orElseThrow(() -> new ItemInvalidoException("A forma de pagamento informada não foi encontrada."));
-        Aplicado a = aplicar(titulo, banco, forma, r.dataRecebimento(), r.valorPrincipal(), r.juros(), r.multa(), r.desconto(), r.observacao(), link);
-        return new RecebimentoDTOs.Resultado(mapper.recebimento(a.recebimento(), a.movimentacao().getId()), contaReceberService.detalhe(titulo), null);
+        // excedente só no recebimento MANUAL de título de pré-acerto (o link/baixa automática e os demais títulos continuam recusando valor acima do saldo)
+        Aplicado a = aplicar(titulo, banco, forma, r.dataRecebimento(), r.valorPrincipal(), r.juros(), r.multa(), r.desconto(), r.observacao(), link,
+                ContaReceberMapper.permiteExcedente(titulo), r.aceitaExcedente());
+        return new RecebimentoDTOs.Resultado(mapper.recebimento(a.recebimento(), a.movimentacao().getId()), contaReceberService.detalhe(titulo), null, a.excedente());
     }
 
     // recebimento no mesmo ato da geração do título (chamado dentro da transação de quem gerou): mesmas regras e mesmo bloqueio do recebimento normal
@@ -84,9 +89,15 @@ public class ContaReceberRecebimentoService {
 
     private Aplicado aplicar(ContaReceber titulo, Banco banco, FormaPagamento forma, LocalDate data, BigDecimal principal, BigDecimal juros,
                              BigDecimal multa, BigDecimal desconto, String observacao, com.manager.app.infinitepay.ContaReceberLinkPagamento link) {
+        return aplicar(titulo, banco, forma, data, principal, juros, multa, desconto, observacao, link, false, null);
+    }
+
+    private Aplicado aplicar(ContaReceber titulo, Banco banco, FormaPagamento forma, LocalDate data, BigDecimal principal, BigDecimal juros,
+                             BigDecimal multa, BigDecimal desconto, String observacao, com.manager.app.infinitepay.ContaReceberLinkPagamento link,
+                             boolean permiteExcedente, Boolean aceitaExcedente) {
         Usuario usuario = auditor.getCurrentAuditor().orElse(null);
         RecebimentoCalculo.ResultadoRecebimento r = RecebimentoCalculo.receber(titulo, banco, forma, data, principal, juros, multa, desconto, observacao,
-                usuario, LocalDate.now());
+                usuario, LocalDate.now(), permiteExcedente, aceitaExcedente);
         ContaReceberRecebimento recebimento = recebimentoRepository.save(r.recebimento());
         MovimentacaoBanco mov = r.movimentacao();
         mov.setRecebimentoId(recebimento.getId());
@@ -100,7 +111,13 @@ public class ContaReceberRecebimentoService {
         if (link != null) linkCicloVida.marcarPago(link, recebimento.getId(), "Recebimento registrado com o link.");
         linkCicloVida.aoQuitar(titulo);
         excedenteService.sincronizarPorTitulo(titulo);
-        return new Aplicado(recebimento, mov);
+        com.manager.app.financeiro.dto.ExcedenteDTOs.Resumo excedente = null;
+        if (r.excedente().signum() > 0) {
+            excedente = excedenteService.criarDoRecebimento(titulo, recebimento, r.excedente());
+            registrar(titulo, "EXCEDENTE_GERADO", "Valor pago acima do saldo em aberto: " + MovimentacaoBancoService.moeda(r.excedente())
+                    + " registrados como excedente do pré-acerto (nº " + excedente.id() + "), a destinar como crédito ou devolução.", usuario);
+        }
+        return new Aplicado(recebimento, mov, excedente);
     }
 
     // baixa automática pelo link de pagamento (webhook confirmado pelo payment_check). O título já vem bloqueado de quem chama. SEM usuário (createdBy nulo):
@@ -165,6 +182,8 @@ public class ContaReceberRecebimentoService {
             excedenteService.sincronizarPorTitulo(titulo);
             return new RecebimentoDTOs.Resultado(mapper.recebimento(recebimento, null), contaReceberService.detalhe(titulo), null);
         }
+        // excedente do pré-acerto gerado por este recebimento: A_DESTINAR é cancelado junto; já destinado bloqueia o estorno
+        excedenteService.cancelarDoRecebimento(recebimentoId, motivo);
         MovimentacaoBanco original = movimentacaoRepository.findByRecebimentoIdAndOrigem(recebimentoId, OrigemMovimentacao.RECEBIMENTO_CONTA_RECEBER).stream().findFirst()
                 .orElseThrow(() -> new ItemInvalidoException("A movimentação bancária deste recebimento não foi localizada."));
         Banco banco = bancoRepository.findByIdForUpdate(original.getBanco().getId()).orElseThrow();

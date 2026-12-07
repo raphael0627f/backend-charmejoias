@@ -11,7 +11,7 @@ public final class ExcedenteDTOs {
     private ExcedenteDTOs() {}
 
     // bloco "excedente" do GET /acertos-consignacao/{id}/financeiro (nulo quando o acerto não gerou excedente)
-    public record Resumo(Long id, BigDecimal valor, String situacao, String destino, LocalDateTime criadoEm) {
+    public record Resumo(Long id, BigDecimal valor, String situacao, String destino, LocalDateTime criadoEm, String origem) {
     }
 
     // proposta de ajuste do título do pré-acerto (opção B), no GET do acerto ainda não confirmado: exige aceite explícito na confirmação
@@ -20,7 +20,8 @@ public final class ExcedenteDTOs {
     }
 
     public record Item(Long id, BigDecimal valor, String situacao, String destino, Long acertoId, Long consignacaoId,
-                       ContaReceberResumoDTO.ClienteRef cliente, LocalDateTime criadoEm, LocalDateTime atualizadoEm) {
+                       ContaReceberResumoDTO.ClienteRef cliente, LocalDateTime criadoEm, LocalDateTime atualizadoEm,
+                       String origem, Long preAcertoId, Long contaReceberId, Long recebimentoId) {
     }
 
     public record Evento(Long id, String evento, String detalhe, UsuarioResumoDTO usuario, LocalDateTime dataHora) {
