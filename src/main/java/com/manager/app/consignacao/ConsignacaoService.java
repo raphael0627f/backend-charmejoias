@@ -78,6 +78,7 @@ public class ConsignacaoService {
     private final UsuarioAuditorAware usuarioAuditorAware;
     private final com.manager.app.preacerto.PreAcertoConsignacaoRepository preAcertoConsignacaoRepository;
     private final com.manager.app.montagem.MontagemMostruarioRepository montagemMostruarioRepository;
+    private final com.manager.app.cidade.CidadeService cidadeService;
 
     // logo dos relatórios de consignação, buscada numa pasta fora do projeto (mesmo nível da
     // pasta de XMLs de NFe) - se o arquivo não existir lá, o relatório sai sem logo em vez de
@@ -90,7 +91,21 @@ public class ConsignacaoService {
                                       LocalDate dataPreAcertoInicio, LocalDate dataPreAcertoFim,
                                       LocalDate dataAcertoInicio, LocalDate dataAcertoFim,
                                       Pageable pageable){
+        return findAll(busca, modoBusca, clienteId, temCliente, temAcerto, confirmada, cancelada, dataEntregaInicio, dataEntregaFim,
+                dataPreAcertoInicio, dataPreAcertoFim, dataAcertoInicio, dataAcertoFim, null, pageable);
+    }
+
+    // cidadeId (id de /cidades): consignações cujo cliente tem essa cidade no endereço principal (404 se a cidade não existe)
+    public Page<Consignacao> findAll(String busca, ModoBusca modoBusca, UUID clienteId, Boolean temCliente, Boolean temAcerto, Boolean confirmada, Boolean cancelada,
+                                      LocalDate dataEntregaInicio, LocalDate dataEntregaFim,
+                                      LocalDate dataPreAcertoInicio, LocalDate dataPreAcertoFim,
+                                      LocalDate dataAcertoInicio, LocalDate dataAcertoFim, Long cidadeId,
+                                      Pageable pageable){
         Specification<Consignacao> spec = comBusca(busca, modoBusca);
+
+        if (cidadeId != null) {
+            spec = SpecificationUtils.and(spec, com.manager.app.cliente.ClienteCidadeSpecs.consignacaoDoClienteNaCidade(cidadeService.findById(cidadeId).getIbge()));
+        }
 
         if (clienteId != null) {
             Specification<Consignacao> clienteIdSpec = (root, query, cb) -> cb.equal(root.get("cliente").get("id"), clienteId);
@@ -158,8 +173,17 @@ public class ConsignacaoService {
                                                      LocalDate dataPreAcertoInicio, LocalDate dataPreAcertoFim,
                                                      LocalDate dataAcertoInicio, LocalDate dataAcertoFim,
                                                      Pageable pageable){
+        return findAllResumo(busca, modoBusca, clienteId, temCliente, temAcerto, confirmada, cancelada, dataEntregaInicio, dataEntregaFim,
+                dataPreAcertoInicio, dataPreAcertoFim, dataAcertoInicio, dataAcertoFim, null, pageable);
+    }
+
+    public Page<ConsignacaoResumoDTO> findAllResumo(String busca, ModoBusca modoBusca, UUID clienteId, Boolean temCliente, Boolean temAcerto, Boolean confirmada, Boolean cancelada,
+                                                     LocalDate dataEntregaInicio, LocalDate dataEntregaFim,
+                                                     LocalDate dataPreAcertoInicio, LocalDate dataPreAcertoFim,
+                                                     LocalDate dataAcertoInicio, LocalDate dataAcertoFim, Long cidadeId,
+                                                     Pageable pageable){
         Page<Consignacao> pagina = findAll(busca, modoBusca, clienteId, temCliente, temAcerto, confirmada, cancelada,
-                dataEntregaInicio, dataEntregaFim, dataPreAcertoInicio, dataPreAcertoFim, dataAcertoInicio, dataAcertoFim, pageable);
+                dataEntregaInicio, dataEntregaFim, dataPreAcertoInicio, dataPreAcertoFim, dataAcertoInicio, dataAcertoFim, cidadeId, pageable);
 
         List<Long> ids = pagina.getContent().stream().map(Consignacao::getId).toList();
 

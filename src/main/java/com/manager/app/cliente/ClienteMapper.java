@@ -20,5 +20,17 @@ public interface ClienteMapper {
 
     @Mapping(target = "createdAt", source = "createdAt")
     @Mapping(target = "updatedAt", source = "updatedAt")
+    @Mapping(target = "cidadeNome", expression = "java(cidadeNomeDe(entity))")
+    @Mapping(target = "cidadeUf", expression = "java(cidadeUfDe(entity))")
     ClienteResponseDTO toResponseDTO(Cliente entity);
+
+    default String cidadeNomeDe(Cliente entity) {
+        var e = entity.getEnderecoPrincipal();
+        return e == null || e.getMunicipio() == null || e.getMunicipio().isBlank() ? null : e.getMunicipio();
+    }
+
+    default String cidadeUfDe(Cliente entity) {
+        var e = entity.getEnderecoPrincipal();
+        return e == null || e.getUf() == null || e.getUf().isBlank() ? null : e.getUf();
+    }
 }

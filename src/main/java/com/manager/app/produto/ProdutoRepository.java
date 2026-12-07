@@ -45,4 +45,20 @@ public interface ProdutoRepository  extends JpaRepository<Produto, UUID>, JpaSpe
 
     @Query("select p from Produto p where p.ativo = true and upper(p.referencia) = upper(:termo)")
     List<Produto> buscarExataPorReferencia(@Param("termo") String termo);
+
+    // versão em lote da busca exata (mesma regra): SKU/código de barras do produto ou de variação ATIVA; códigos já em maiúsculas
+    @Query("""
+            select distinct p from Produto p
+            left join p.variacoes v
+            where p.ativo = true
+            and (
+                upper(p.sku) in :codigos
+                or upper(p.codigoBarras) in :codigos
+                or (v.ativo = true and (upper(v.sku) in :codigos or upper(v.codigoBarras) in :codigos))
+            )
+            """)
+    List<Produto> buscarExataPorSkuOuCodigoBarrasEmLote(@Param("codigos") java.util.Collection<String> codigos);
+
+    @Query("select p from Produto p where p.ativo = true and upper(p.referencia) in :codigos")
+    List<Produto> buscarExataPorReferenciaEmLote(@Param("codigos") java.util.Collection<String> codigos);
 }

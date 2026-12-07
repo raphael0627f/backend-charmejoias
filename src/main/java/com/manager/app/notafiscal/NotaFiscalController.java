@@ -111,13 +111,13 @@ public class NotaFiscalController {
     @GetMapping(value = "/{id}/xml")
     public ResponseEntity<byte[]> baixarXml(@PathVariable Long id){
         byte[] xml = service.baixarArtefato(id, "xml_authorized");
-        return ResponseEntity.ok().contentType(MediaType.APPLICATION_XML).body(xml);
+        return xmlComoAnexo(xml, nomeBase(id) + ".xml");
     }
 
     @GetMapping(value = "/{id}/xml-correcao")
     public ResponseEntity<byte[]> baixarXmlCorrecao(@PathVariable Long id){
         byte[] xml = service.baixarArtefato(id, "xml_correction");
-        return ResponseEntity.ok().contentType(MediaType.APPLICATION_XML).body(xml);
+        return xmlComoAnexo(xml, nomeBase(id) + "-correcao.xml");
     }
 
     // gera o DANFE a partir do XML já salvo localmente (não bate na Contora) - se o arquivo não
@@ -209,9 +209,33 @@ public class NotaFiscalController {
     @GetMapping(value = "/xmls/{nomeArquivo}")
     public ResponseEntity<byte[]> baixarXmlPorNome(@PathVariable String nomeArquivo){
         byte[] xml = xmlStorageService.carregar(nomeArquivo);
+        return xmlComoAnexo(xml, nomeArquivo);
+    }
+
+    // XML sempre como ANEXO (o navegador baixa em vez de abrir): application/xml + Content-Disposition: attachment; filename="<nome seguro>.xml"
+    static ResponseEntity<byte[]> xmlComoAnexo(byte[] xml, String nome) {
         return ResponseEntity.ok()
                 .contentType(MediaType.APPLICATION_XML)
-                .header("Content-Disposition", "attachment; filename=" + nomeArquivo)
+                .header(org.springframework.http.HttpHeaders.CONTENT_DISPOSITION,
+                        org.springframework.http.ContentDisposition.attachment().filename(nomeSeguro(nome)).build().toString())
+                .header("X-Content-Type-Options", "nosniff")
                 .body(xml);
+    }
+
+    // só letras, números, ponto, hífen e sublinhado; sem caminhos
+    static String nomeSeguro(String nome) {
+        if (nome == null || nome.isBlank()) return "nota-fiscal.xml";
+        String base = nome.replace((char) 92, (char) 47);
+        base = base.substring(base.lastIndexOf('/') + 1).replaceAll("[^A-Za-z0-9._-]", "_");
+        if (base.isBlank() || base.equals(".xml")) base = "nota-fiscal.xml";
+        return base.toLowerCase().endsWith(".xml") ? base : base + ".xml";
+    }
+
+    // nome do arquivo: chave de acesso da nota; sem chave, série-número; sem nada, o id
+    private String nomeBase(Long id) {
+        var nota = service.findById(id);
+        if (nota.getChaveAcesso() != null && !nota.getChaveAcesso().isBlank()) return nota.getChaveAcesso().trim();
+        if (nota.getNumero() != null) return "nfe-" + (nota.getSerie() != null ? nota.getSerie() + "-" : "") + nota.getNumero();
+        return "nfe-" + id;
     }
 }

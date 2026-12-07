@@ -31,6 +31,7 @@ public class ProdutoController {
 
     private final ProdutoService service;
     private final ProdutoMapper mapper;
+    private final ProdutoResolucaoCodigos resolucaoCodigos;
 
     @GetMapping
     public ResponseEntity<Page<ProdutoResponseDTO>> findAll(
@@ -62,6 +63,19 @@ public class ProdutoController {
     @GetMapping(value = "/busca-exata")
     public ResponseEntity<List<ProdutoResponseDTO>> buscaExata(@RequestParam String termo){
         return ResponseEntity.ok(service.buscarExata(termo).stream().map(mapper::toResponseDTO).toList());
+    }
+
+    // colar lista de códigos no pedido: resolve em lote (mesma regra da busca exata), até 500 códigos
+    @PostMapping(value = "/resolver-codigos")
+    public ResponseEntity<com.manager.app.produto.dto.ResolverCodigosDTOs.Resposta> resolverCodigos(
+            @RequestBody @Valid com.manager.app.produto.dto.ResolverCodigosDTOs.Request request){
+        var resolucoes = resolucaoCodigos.resolver(request.codigos());
+        var resultados = resolucoes.stream().map(r -> new com.manager.app.produto.dto.ResolverCodigosDTOs.Resultado(
+                r.codigo(), !r.produtos().isEmpty(),
+                r.produtos().isEmpty() ? null : mapper.toResponseDTO(r.produtos().get(0)), r.variacaoId(),
+                r.produtos().stream().map(mapper::toResponseDTO).toList())).toList();
+        int encontrados = (int) resultados.stream().filter(com.manager.app.produto.dto.ResolverCodigosDTOs.Resultado::encontrado).count();
+        return ResponseEntity.ok(new com.manager.app.produto.dto.ResolverCodigosDTOs.Resposta(resultados, resultados.size(), encontrados, resultados.size() - encontrados));
     }
 
     @PostMapping(value = "/variacoes/preview")

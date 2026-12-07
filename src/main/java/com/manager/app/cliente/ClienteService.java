@@ -32,9 +32,19 @@ public class ClienteService {
     private final EnderecoService enderecoService;
     private final ClienteValidation validation;
     private final GrupoValidation grupoValidation;
+    private final com.manager.app.cidade.CidadeService cidadeService;
 
     public Page<Cliente> findAll(String busca, ModoBusca modoBusca, Boolean ativo, List<Long> gruposIds, Pageable pageable){
+        return findAll(busca, modoBusca, ativo, gruposIds, null, pageable);
+    }
+
+    // cidadeId (id de /cidades): clientes cuja cidade do endereço principal é essa (404 se a cidade não existe)
+    public Page<Cliente> findAll(String busca, ModoBusca modoBusca, Boolean ativo, List<Long> gruposIds, Long cidadeId, Pageable pageable){
         Specification<Cliente> spec = Specification.where(comBusca(busca, modoBusca));
+
+        if (cidadeId != null) {
+            spec = spec.and(ClienteCidadeSpecs.clienteNaCidade(cidadeService.findById(cidadeId).getIbge()));
+        }
 
         if (ativo != null) {
             spec = spec.and((root, query, cb) -> cb.equal(root.get("ativo"), ativo));

@@ -31,6 +31,8 @@ import java.util.UUID;
         "observacao",
         "dataNascimento",
         "ativo",
+        "cidadeNome",
+        "cidadeUf",
         "enderecos",
         "grupos",
         "createdAt",
@@ -53,6 +55,9 @@ public class ClienteResponseDTO {
     private String observacao;
     private LocalDate dataNascimento;
     private boolean ativo;
+    // cidade/UF do endereço principal (nulos sem endereço principal)
+    private String cidadeNome;
+    private String cidadeUf;
     private List<Endereco> enderecos;
     private List<Grupo> grupos;
     private LocalDateTime createdAt;
