@@ -31,8 +31,9 @@ public class ClienteController {
             @RequestParam(required = false) ModoBusca modoBusca,
             @RequestParam(required = false) Boolean ativo,
             @RequestParam(required = false) List<Long> gruposIds,
+            @RequestParam(required = false) Long cidadeId,
             @PageableDefault(size = 20, sort = "id") Pageable pageable){
-        return ResponseEntity.ok(service.findAll(busca, modoBusca, ativo, gruposIds, pageable).map(mapper::toResponseDTO));
+        return ResponseEntity.ok(service.findAll(busca, modoBusca, ativo, gruposIds, cidadeId, pageable).map(mapper::toResponseDTO));
     }
 
     @GetMapping(value = "/{id}")

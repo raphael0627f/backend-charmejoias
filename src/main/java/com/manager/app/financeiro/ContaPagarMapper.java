@@ -15,12 +15,25 @@ import java.util.List;
 public class ContaPagarMapper {
 
     private final FinanceiroMapper mapper;
+    private final ExcedenteAcertoRepository excedenteRepository;
+
+    // origem do excedente da devolução: tipo (ACERTO | PRE_ACERTO), número do documento (o que o usuário enxerga) e consignação; tudo nulo nos demais títulos
+    private record OrigemExcedente(String tipo, Long documentoId, Long consignacaoId) {
+    }
+
+    private OrigemExcedente origemExcedente(ContaPagar c) {
+        if (c.getExcedenteId() == null) return new OrigemExcedente(null, null, null);
+        return excedenteRepository.findById(c.getExcedenteId()).map(e -> new OrigemExcedente(e.getOrigem().name(),
+                e.getOrigem() == ExcedenteAcerto.Origem.PRE_ACERTO ? e.getPreAcertoId() : (e.getAcerto() == null ? null : e.getAcerto().getId()),
+                e.getConsignacao() == null ? null : e.getConsignacao().getId())).orElse(new OrigemExcedente(null, null, null));
+    }
 
     public ContaPagarResumoDTO resumo(ContaPagar c, LocalDate hoje) {
         return resumo(c, hoje, 0);
     }
 
     public ContaPagarResumoDTO resumo(ContaPagar c, LocalDate hoje, int quantidadeAnexos) {
+        OrigemExcedente origem = origemExcedente(c);
         return new ContaPagarResumoDTO(c.getId(), c.getNumero(), c.getDescricao(), c.getFavorecido(), categoria(c.getCategoria()),
                 c.getCentroCusto() == null ? null : new ContaPagarResumoDTO.Ref(c.getCentroCusto().getId(), c.getCentroCusto().getNome()),
                 c.getFormaPrevista() == null ? null : new ContaPagarResumoDTO.Ref(c.getFormaPrevista().getId(), c.getFormaPrevista().getNome()),
@@ -30,7 +43,7 @@ public class ContaPagarMapper {
                 ContaPagarCalculo.situacaoExibicao(c.getSituacao(), c.getVencimento(), hoje), c.getGrupoParcelamentoId(),
                 c.getParcelaNumero(), c.getParcelaTotal(), c.getCancelamentoMotivo(), c.getCancelamentoEm(), quantidadeAnexos, c.getRecorrenciaId(), c.isEstimado(),
                 c.getCliente() == null ? null : new ContaReceberResumoDTO.ClienteRef(c.getCliente().getId(), c.getCliente().getCodigo(), c.getCliente().getNome(), ContaReceberMapper.documentoDe(c.getCliente())),
-                c.getExcedenteId(), c.getExcedenteId() == null ? "MANUAL" : "DEVOLUCAO_CLIENTE");
+                c.getExcedenteId(), c.getExcedenteId() == null ? "MANUAL" : "DEVOLUCAO_CLIENTE", origem.tipo(), origem.tipo(), origem.documentoId(), origem.consignacaoId());
     }
 
     public ContaPagarDetalheDTO detalhe(ContaPagar c, LocalDate hoje, List<ContaPagarPagamento> pagamentos, List<ContaPagar> parcelas,
@@ -46,7 +59,7 @@ public class ContaPagarMapper {
                 parcelas.stream().map(p -> resumo(p, hoje, anexosPorTitulo.getOrDefault(p.getId(), 0))).toList(),
                 eventos.stream().map(e -> new ContaPagarDetalheDTO.Evento(e.getId(), e.getEvento(), e.getDetalhe(),
                         mapper.usuario(e.getUsuario()), e.getDataHora())).toList(),
-                c.getCreatedAt(), c.getUpdatedAt(), mapper.usuario(c.getCreatedBy()), mapper.usuario(c.getUpdatedBy()), recorrencia, anexos.stream().map(this::anexo).toList(), c.isEstimado(), r.cliente(), r.excedenteId(), r.origem());
+                c.getCreatedAt(), c.getUpdatedAt(), mapper.usuario(c.getCreatedBy()), mapper.usuario(c.getUpdatedBy()), recorrencia, anexos.stream().map(this::anexo).toList(), c.isEstimado(), r.cliente(), r.excedenteId(), r.origem(), r.excedenteOrigem(), r.documentoOrigemTipo(), r.documentoOrigemId(), r.consignacaoId());
     }
 
     public AnexoDTO anexo(ContaPagarAnexo a) {

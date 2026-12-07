@@ -106,6 +106,47 @@ public class ExcedenteAcertoService {
         });
     }
 
+    // ---------- excedente do PRÉ-ACERTO (recebimento manual acima do saldo do título) ----------
+
+    // cria o excedente A_DESTINAR do recebimento. Chamado na transação do recebimento. Independe do acerto: NÃO entra em sincronizar() (que usa o principal abatido).
+    @Transactional
+    public ExcedenteDTOs.Resumo criarDoRecebimento(ContaReceber titulo, ContaReceberRecebimento recebimento, BigDecimal valor) {
+        BigDecimal v = CalculoFinanceiro.arredondar(valor);
+        if (v.signum() <= 0) throw new ItemInvalidoException("O valor do excedente deve ser maior que zero.");
+        if (titulo.getPreAcerto() == null) throw new ItemInvalidoException("Somente título de pré-acerto gera excedente no recebimento.");
+        Cliente cliente = titulo.getCliente() != null ? titulo.getCliente() : titulo.getPreAcerto().getConsignacao().getCliente();
+        if (cliente == null) throw new ItemInvalidoException("O título do pré-acerto não possui cliente para receber o excedente.");
+        if (!cliente.isAtivo()) throw new ItemInvalidoException("O cliente \"" + cliente.getNome() + "\" está desativado.");
+        ExcedenteAcerto e = new ExcedenteAcerto();
+        e.setOrigem(ExcedenteAcerto.Origem.PRE_ACERTO);
+        e.setConsignacao(titulo.getConsignacao() != null ? titulo.getConsignacao() : titulo.getPreAcerto().getConsignacao());
+        e.setCliente(cliente);
+        e.setValor(v);
+        e.setRecebimentoId(recebimento.getId());
+        e.setPreAcertoId(titulo.getPreAcerto().getId());
+        e.setContaReceberId(titulo.getId());
+        repository.save(e);
+        registrar(e, "EXCEDENTE_CRIADO", "Excedente de " + MovimentacaoBancoService.moeda(v) + " gerado no recebimento nº " + recebimento.getId() + " do título nº " + titulo.getNumero()
+                + " (pré-acerto nº " + titulo.getPreAcerto().getId() + "): valor pago acima do saldo em aberto. Situação: a destinar.", auditor.getCurrentAuditor().orElse(null));
+        return new ExcedenteDTOs.Resumo(e.getId(), v, e.getSituacao().name(), null, e.getCreatedAt(), e.getOrigem().name());
+    }
+
+    // estorno do recebimento: excedente A_DESTINAR é cancelado junto; já destinado (crédito ou devolução) bloqueia o estorno. Sem excedente, nada a fazer.
+    @Transactional
+    public void cancelarDoRecebimento(Long recebimentoId, String motivo) {
+        repository.findByRecebimentoIdForUpdate(recebimentoId).ifPresent(e -> {
+            if (e.getSituacao() == ExcedenteAcerto.Situacao.CREDITO || e.getSituacao() == ExcedenteAcerto.Situacao.DEVOLUCAO) {
+                throw new ItemInvalidoException("O recebimento gerou um excedente já destinado (" + (e.getSituacao() == ExcedenteAcerto.Situacao.CREDITO ? "crédito" : "devolução")
+                        + "). Desfaça o destino do excedente antes de estornar o recebimento.");
+            }
+            if (e.getSituacao() == ExcedenteAcerto.Situacao.CANCELADO) return;
+            e.setSituacao(ExcedenteAcerto.Situacao.CANCELADO);
+            e.setUpdatedAt(LocalDateTime.now());
+            repository.save(e);
+            registrar(e, "EXCEDENTE_CANCELADO", "Excedente cancelado: o recebimento nº " + recebimentoId + " foi estornado. Motivo: " + motivo, auditor.getCurrentAuditor().orElse(null));
+        });
+    }
+
     public void sincronizarPorTitulo(ContaReceber titulo) {
         if (titulo.getPreAcerto() == null || titulo.getConsignacao() == null) return;
         sincronizar(titulo.getConsignacao().getId());
@@ -117,7 +158,15 @@ public class ExcedenteAcertoService {
     public ExcedenteDTOs.Resumo resumoDoAcerto(Long acertoId) {
         return repository.findByAcertoId(acertoId).filter(e -> e.getSituacao() != ExcedenteAcerto.Situacao.CANCELADO)
                 .map(e -> new ExcedenteDTOs.Resumo(e.getId(), CalculoFinanceiro.arredondar(e.getValor()), e.getSituacao().name(),
-                        e.getDestino() == null ? null : e.getDestino().name(), e.getCreatedAt())).orElse(null);
+                        e.getDestino() == null ? null : e.getDestino().name(), e.getCreatedAt(), e.getOrigem().name())).orElse(null);
+    }
+
+    // excedentes do pré-acerto (um por recebimento que passou do saldo), sem os cancelados
+    @Transactional(readOnly = true)
+    public List<ExcedenteDTOs.Resumo> resumosDoPreAcerto(Long preAcertoId) {
+        return repository.findByPreAcertoIdOrderByIdAsc(preAcertoId).stream().filter(e -> e.getSituacao() != ExcedenteAcerto.Situacao.CANCELADO)
+                .map(e -> new ExcedenteDTOs.Resumo(e.getId(), CalculoFinanceiro.arredondar(e.getValor()), e.getSituacao().name(),
+                        e.getDestino() == null ? null : e.getDestino().name(), e.getCreatedAt(), e.getOrigem().name())).toList();
     }
 
     @Transactional(readOnly = true)
@@ -135,7 +184,8 @@ public class ExcedenteAcertoService {
                 ou.add(SpecificationUtils.likeIgnoreCase(cb, cliente.get("codigo"), termo, ModoBusca.MEIO));
                 ou.add(SpecificationUtils.likeIgnoreCase(cb, cliente.get("nome"), termo, ModoBusca.MEIO));
                 if (numero != null) {
-                    ou.add(cb.equal(root.get("acerto").get("id"), numero));
+                    ou.add(cb.equal(root.join("acerto", JoinType.LEFT).get("id"), numero));
+                    ou.add(cb.equal(root.get("preAcertoId"), numero));
                     ou.add(cb.equal(root.get("consignacao").get("id"), numero));
                 }
                 return cb.or(ou.toArray(new jakarta.persistence.criteria.Predicate[0]));
@@ -166,8 +216,8 @@ public class ExcedenteAcertoService {
     private ExcedenteDTOs.Item item(ExcedenteAcerto e) {
         Cliente c = e.getCliente();
         return new ExcedenteDTOs.Item(e.getId(), CalculoFinanceiro.arredondar(e.getValor()), e.getSituacao().name(), e.getDestino() == null ? null : e.getDestino().name(),
-                e.getAcerto().getId(), e.getConsignacao().getId(), new ContaReceberResumoDTO.ClienteRef(c.getId(), c.getCodigo(), c.getNome(), ContaReceberMapper.documentoDe(c)),
-                e.getCreatedAt(), e.getUpdatedAt());
+                e.getAcerto() == null ? null : e.getAcerto().getId(), e.getConsignacao().getId(), new ContaReceberResumoDTO.ClienteRef(c.getId(), c.getCodigo(), c.getNome(), ContaReceberMapper.documentoDe(c)),
+                e.getCreatedAt(), e.getUpdatedAt(), e.getOrigem().name(), e.getPreAcertoId(), e.getContaReceberId(), e.getRecebimentoId());
     }
 
     private void registrar(ExcedenteAcerto e, String evento, String detalhe, Usuario usuario) {

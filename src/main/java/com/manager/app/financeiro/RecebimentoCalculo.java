@@ -13,7 +13,12 @@ public final class RecebimentoCalculo {
 
     private RecebimentoCalculo() {}
 
-    public record ResultadoRecebimento(ContaReceberRecebimento recebimento, MovimentacaoBanco movimentacao) {}
+    // excedente: parte do valor informado acima do saldo (só título de pré-acerto com aceite); zero nos demais casos
+    public record ResultadoRecebimento(ContaReceberRecebimento recebimento, MovimentacaoBanco movimentacao, BigDecimal excedente) {
+        public ResultadoRecebimento(ContaReceberRecebimento recebimento, MovimentacaoBanco movimentacao) {
+            this(recebimento, movimentacao, BigDecimal.ZERO.setScale(CalculoFinanceiro.ESCALA));
+        }
+    }
 
     public static BigDecimal valorTotal(BigDecimal principal, BigDecimal juros, BigDecimal multa, BigDecimal desconto) {
         return PagamentoCalculo.valorTotal(principal, juros, multa, desconto);
@@ -32,6 +37,15 @@ public final class RecebimentoCalculo {
     // valida e aplica o recebimento: atualiza valor recebido e situação do título e devolve o recebimento e a movimentação de ENTRADA (ainda não gravados)
     public static ResultadoRecebimento receber(ContaReceber titulo, Banco banco, FormaPagamento forma, LocalDate dataRecebimento, BigDecimal principal,
                                                BigDecimal juros, BigDecimal multa, BigDecimal desconto, String observacao, Usuario usuario, LocalDate hoje) {
+        return receber(titulo, banco, forma, dataRecebimento, principal, juros, multa, desconto, observacao, usuario, hoje, false, null);
+    }
+
+    // permiteExcedente (recebimento manual de título de pré-acerto): o principal informado pode superar o saldo em aberto; o principal que abate o título fica
+    // limitado ao saldo e a diferença é o excedente (entra no banco junto: valorTotal = principalAbatido + excedente + juros + multa - desconto). Exige o aceite
+    // explícito do usuário (aceitaExcedente = true); sem ele nada é gravado e a resposta é 409 com a pergunta.
+    public static ResultadoRecebimento receber(ContaReceber titulo, Banco banco, FormaPagamento forma, LocalDate dataRecebimento, BigDecimal principal,
+                                               BigDecimal juros, BigDecimal multa, BigDecimal desconto, String observacao, Usuario usuario, LocalDate hoje,
+                                               boolean permiteExcedente, Boolean aceitaExcedente) {
         validarTitulo(titulo);
         BigDecimal p = CalculoFinanceiro.validarValorPositivo(principal);
         BigDecimal j = PagamentoCalculo.opcional(juros, "juros");
@@ -44,13 +58,23 @@ public final class RecebimentoCalculo {
         if (!forma.isAtivo()) throw new ItemInvalidoException("A forma de pagamento \"" + forma.getNome() + "\" está desativada.");
 
         BigDecimal aberto = ContaReceberCalculo.valorAberto(titulo.getSituacao(), titulo.getValor(), titulo.getValorRecebido());
+        BigDecimal excedente = BigDecimal.ZERO.setScale(CalculoFinanceiro.ESCALA);
+        BigDecimal principalInformado = p;
         if (p.compareTo(aberto) > 0) {
-            throw new ItemInvalidoException("O valor principal não pode ser superior ao valor em aberto (" + MovimentacaoBancoService.moeda(aberto) + ").");
+            if (!permiteExcedente) {
+                throw new ItemInvalidoException("O valor principal não pode ser superior ao valor em aberto (" + MovimentacaoBancoService.moeda(aberto) + ").");
+            }
+            excedente = p.subtract(aberto);
+            if (!Boolean.TRUE.equals(aceitaExcedente)) {
+                throw new com.manager.app.shared.exception.ObjetoEmUsoException("O valor informado supera o saldo em aberto em " + MovimentacaoBancoService.moeda(excedente)
+                        + "; a diferença de " + MovimentacaoBancoService.moeda(excedente) + " será registrada como excedente a destinar (crédito ou devolução). Confirme para prosseguir.");
+            }
+            p = aberto;
         }
         if (d.compareTo(p.add(j).add(m)) > 0) {
             throw new ItemInvalidoException("O desconto não pode ser superior à soma do valor principal, dos juros e da multa.");
         }
-        BigDecimal total = valorTotal(p, j, m, d);
+        BigDecimal total = valorTotal(principalInformado, j, m, d);
         if (total.signum() <= 0) throw new ItemInvalidoException("O valor total do recebimento deve ser maior que zero.");
 
         ContaReceberRecebimento r = new ContaReceberRecebimento();
@@ -61,6 +85,7 @@ public final class RecebimentoCalculo {
         r.setMulta(m);
         r.setDesconto(d);
         r.setValorTotal(total);
+        r.setValorExcedente(excedente);
         r.setBanco(banco);
         r.setFormaPagamento(forma);
         r.setObservacao(observacao == null || observacao.isBlank() ? null : observacao.trim());
@@ -70,9 +95,10 @@ public final class RecebimentoCalculo {
 
         MovimentacaoBanco entrada = CalculoFinanceiro.movimentacao(banco, dataRecebimento, TipoMovimentacao.ENTRADA, total,
                 OrigemMovimentacao.RECEBIMENTO_CONTA_RECEBER,
-                "Recebimento do título nº " + titulo.getNumero() + " - " + titulo.getDescricao() + " - " + ContaReceberMapper.pagadorExibicao(titulo), usuario);
+                "Recebimento do título nº " + titulo.getNumero() + " - " + titulo.getDescricao() + " - " + ContaReceberMapper.pagadorExibicao(titulo)
+                        + (excedente.signum() > 0 ? " (inclui excedente de " + MovimentacaoBancoService.moeda(excedente) + ")" : ""), usuario);
         entrada.setContaReceberId(titulo.getId());
-        return new ResultadoRecebimento(r, entrada);
+        return new ResultadoRecebimento(r, entrada, excedente);
     }
 
     // saldo integral em aberto (recebimento em lote); zero = nada a receber

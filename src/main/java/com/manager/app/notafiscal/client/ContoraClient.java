@@ -57,7 +57,7 @@ public class ContoraClient {
         } catch (RestClientResponseException e) {
             String existente = extrairCompanyIdDeConflito(e);
             if (existente == null) {
-                throw new ContoraApiException("Erro na API da Contora: " + e.getStatusCode() + " - " + e.getResponseBodyAsString());
+                throw new ContoraApiException("Erro na API da Contora: " + e.getStatusCode() + " - " + e.getResponseBodyAsString(), e.getStatusCode().value(), false);
             }
             // CNPJ já cadastrado manualmente no painel da Contora - reaproveita o cadastro existente
             contoraCompanyId = existente;
@@ -425,7 +425,10 @@ public class ContoraClient {
         try {
             return chamada.get();
         } catch (RestClientResponseException e) {
-            throw new ContoraApiException("Erro na API da Contora: " + e.getStatusCode() + " - " + e.getResponseBodyAsString());
+            throw new ContoraApiException("Erro na API da Contora: " + e.getStatusCode() + " - " + e.getResponseBodyAsString(), e.getStatusCode().value(), false);
+        } catch (org.springframework.web.client.ResourceAccessException e) {
+            // sem resposta (rede, DNS, tempo esgotado)
+            throw new ContoraApiException("Sem resposta da Contora: " + e.getClass().getSimpleName(), null, true);
         }
     }
 }

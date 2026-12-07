@@ -93,7 +93,7 @@ public class ContaPagarAnexoService {
     public void excluir(Long id, Collection<String> permissoes) {
         ContaPagarAnexo encontrado = repository.findById(id).orElseThrow(() -> new ObjetoNaoEncontradoException("Anexo não encontrado."));
         String exigida = encontrado.getTipo() == TipoAnexo.COMPROVANTE ? "CONTA_PAGAR_PAGAR" : "CONTA_PAGAR_GERENCIAR";
-        if (!permissoes.contains(exigida)) throw new AccessDeniedException("Acesso negado.");
+        if (!permissoes.contains(exigida)) throw new com.manager.app.security.AcessoNegadoException(com.manager.app.security.MensagensAcesso.exigindo("remover este anexo", exigida), "exige " + exigida);
         ContaPagar titulo = contaPagarRepository.findByIdForUpdate(encontrado.getContaPagar().getId())
                 .orElseThrow(() -> new ObjetoNaoEncontradoException("Título não encontrado."));
         ContaPagarAnexo a = repository.findById(id).orElseThrow(() -> new ObjetoNaoEncontradoException("Anexo não encontrado."));

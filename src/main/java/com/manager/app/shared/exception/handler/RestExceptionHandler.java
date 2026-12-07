@@ -188,8 +188,11 @@ public class RestExceptionHandler extends ResponseEntityExceptionHandler {
 
     @ExceptionHandler(ContoraApiException.class)
     private ResponseEntity<RestErrorMenssage> contoraApiError(ContoraApiException exception, WebRequest request){
-        HttpStatus status = HttpStatus.BAD_GATEWAY;
-        RestErrorMenssage response = new RestErrorMenssage(new Date(), status, exception.getMessage(),request.getDescription(false));
+        String rota = request.getDescription(false);
+        // o detalhe técnico (sem token) fica só no log; ao usuário vai sempre texto formal em português
+        log.warn("Falha no provedor fiscal em {}: status do provedor {}; {}", rota, exception.getStatusProvedor(), MensagensProvedorFiscal.semSegredos(exception.getMessage()));
+        HttpStatus status = MensagensProvedorFiscal.statusDe(exception);
+        RestErrorMenssage response = new RestErrorMenssage(new Date(), status, MensagensProvedorFiscal.mensagemDe(exception, rota), rota);
         return ResponseEntity.status(status).body(response);
     }
 
@@ -253,7 +256,11 @@ public class RestExceptionHandler extends ResponseEntityExceptionHandler {
     @ExceptionHandler(AccessDeniedException.class)
     private ResponseEntity<RestErrorMenssage> accessDeniedError(AccessDeniedException exception, WebRequest request){
         HttpStatus status = HttpStatus.FORBIDDEN;
-        RestErrorMenssage response = new RestErrorMenssage(new Date(), status, "Acesso negado.", request.getDescription(false));
+        // mensagem formal ao usuário; a permissão exigida (nome interno) fica só no log
+        String mensagem = exception instanceof com.manager.app.security.AcessoNegadoException e ? e.getMessage() : com.manager.app.security.MensagensAcesso.PADRAO;
+        log.warn("Acesso negado em {}: {}", request.getDescription(false),
+                exception instanceof com.manager.app.security.AcessoNegadoException e ? e.getDetalheTecnico() : exception.getMessage());
+        RestErrorMenssage response = new RestErrorMenssage(new Date(), status, mensagem, request.getDescription(false));
         return ResponseEntity.status(status).body(response);
     }
 

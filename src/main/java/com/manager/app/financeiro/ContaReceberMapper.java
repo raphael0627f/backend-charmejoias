@@ -35,7 +35,12 @@ public class ContaReceberMapper {
                 c.getVencimento(), c.getDocumento(), c.getSituacao(),
                 ContaReceberCalculo.situacaoExibicao(c.getSituacao(), c.getVencimento(), hoje), c.getGrupoParcelamentoId(),
                 c.getParcelaNumero(), c.getParcelaTotal(), c.getCancelamentoMotivo(), c.getCancelamentoEm(), quantidadeAnexos,
-                CalculoFinanceiro.arredondar(pago.total()), CalculoFinanceiro.arredondar(pago.credito()));
+                CalculoFinanceiro.arredondar(pago.total()), CalculoFinanceiro.arredondar(pago.credito()), permiteExcedente(c));
+    }
+
+    // só título de pré-acerto, ainda com saldo (não cancelado nem quitado), aceita valor acima do saldo no recebimento manual
+    public static boolean permiteExcedente(ContaReceber c) {
+        return c.getPreAcerto() != null && c.getSituacao() != SituacaoContaReceber.CANCELADO && c.getSituacao() != SituacaoContaReceber.RECEBIDO;
     }
 
     public ContaReceberDetalheDTO detalhe(ContaReceber c, LocalDate hoje, List<ContaReceber> parcelas, List<ContaReceberEvento> eventos,
@@ -63,7 +68,7 @@ public class ContaReceberMapper {
                 c.getCreatedAt(), c.getUpdatedAt(), mapper.usuario(c.getCreatedBy()), mapper.usuario(c.getUpdatedBy()), anexos.stream().map(this::anexo).toList(), null,
                 CalculoFinanceiro.arredondar(pago.total()), CalculoFinanceiro.arredondar(pago.principal()), CalculoFinanceiro.arredondar(pago.juros()),
                 CalculoFinanceiro.arredondar(pago.multa()), CalculoFinanceiro.arredondar(pago.desconto()), CalculoFinanceiro.arredondar(pago.taxaCliente()),
-                CalculoFinanceiro.arredondar(pago.credito()), pago.creditoAplicado(), consignacao);
+                CalculoFinanceiro.arredondar(pago.credito()), pago.creditoAplicado(), consignacao, r.permiteExcedente());
     }
 
     public ContaReceberAnexoDTO anexo(ContaReceberAnexo a) {
@@ -77,7 +82,8 @@ public class ContaReceberMapper {
                 b.isCredito() ? new ContaReceberResumoDTO.Ref(null, "Crédito do cliente") : new ContaReceberResumoDTO.Ref(b.getFormaPagamento().getId(), b.getFormaPagamento().getNome()), b.getObservacao(),
                 b.isEstornada() ? "ESTORNADO" : "ATIVO", b.isEstornada(), b.getEstornoMotivo(), b.getEstornadaEm(), mapper.usuario(b.getEstornadaPor()),
                 b.getCreatedAt(), mapper.usuario(b.getCreatedBy()), movimentacaoId, b.getOrigem().name(),
-                b.getValorTaxaCliente() == null ? BigDecimal.ZERO : b.getValorTaxaCliente(), b.isAutomatico());
+                b.getValorTaxaCliente() == null ? BigDecimal.ZERO : b.getValorTaxaCliente(), b.isAutomatico(),
+                b.getValorExcedente() == null ? BigDecimal.ZERO : b.getValorExcedente());
     }
 
     // documento do cliente: CPF do cadastro ou, na falta dele, o campo documento

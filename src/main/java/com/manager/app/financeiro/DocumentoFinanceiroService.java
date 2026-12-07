@@ -166,7 +166,12 @@ public class DocumentoFinanceiroService {
         BigDecimal taxaTotal = CalculoFinanceiro.arredondar(taxaPorTitulo.values().stream().reduce(BigDecimal.ZERO, BigDecimal::add));
         // acerto com excedente persistido: a destinar -> orienta a destinar; já destinado -> sem aviso; sem excedente persistido mantém o aviso de titulado acima do valor
         ExcedenteDTOs.Resumo excedenteAcerto = preAcerto ? null : excedenteService.resumoDoAcerto(d.id());
-        String aviso = excedenteAcerto == null ? DocumentoFinanceiroCalculo.aviso(d.tipo(), saldo)
+        List<ExcedenteDTOs.Resumo> excedentesPreAcerto = preAcerto ? excedenteService.resumosDoPreAcerto(d.id()) : List.of();
+        ExcedenteDTOs.Resumo preADestinar = excedentesPreAcerto.stream().filter(x -> "A_DESTINAR".equals(x.situacao())).findFirst().orElse(null);
+        String aviso = preADestinar != null
+                ? "O pré-acerto possui excedente a destinar de " + MovimentacaoBancoService.moeda(excedentesPreAcerto.stream().filter(x -> "A_DESTINAR".equals(x.situacao()))
+                        .map(ExcedenteDTOs.Resumo::valor).reduce(BigDecimal.ZERO, BigDecimal::add)) + ": gere crédito ou devolução."
+                : excedenteAcerto == null ? DocumentoFinanceiroCalculo.aviso(d.tipo(), saldo)
                 : ("A_DESTINAR".equals(excedenteAcerto.situacao()) ? DocumentoFinanceiroCalculo.avisoExcedenteADestinar(excedenteAcerto.valor()) : null);
         return new DocumentoFinanceiroDTOs.Resumo(d.tipo().name(), d.id(), d.consignacao() == null ? null : d.consignacao().getId(),
                 cliente == null ? null : cliente.getCodigo(), cliente == null ? null : cliente.getNome(), d.valor(), titulado, recebido, saldo.saldoATitular(), saldo.excedente(),
@@ -176,7 +181,7 @@ public class DocumentoFinanceiroService {
                 preAcerto || d.confirmado() ? null : ajustePreAcertoService.ajusteProposto(ativosDaConsignacao, d.valor()),
                 !comLinkAtivo.isEmpty(), taxaTotal, !taxaPorTitulo.isEmpty(),
                 CalculoFinanceiro.arredondar(pagoDocumento), CalculoFinanceiro.arredondar(creditoDocumento), creditoDocumento.signum() > 0,
-                valores.valorVendido(), valores.valorComissao(), valores.valorAPagar(), titulosConsignacao, totalConsignacao);
+                valores.valorVendido(), valores.valorComissao(), valores.valorAPagar(), titulosConsignacao, totalConsignacao, excedentesPreAcerto);
     }
 
     // soma da consignação inteira (todos os documentos); cancelados contam só na quantidade

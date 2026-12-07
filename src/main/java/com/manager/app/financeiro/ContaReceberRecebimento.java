@@ -39,6 +39,10 @@ public class ContaReceberRecebimento {
     private BigDecimal desconto = BigDecimal.ZERO;
     private BigDecimal valorTotal;
 
+    // parte do valor pago que superou o saldo do título (só título de pré-acerto): não abate o título, vira excedente A_DESTINAR
+    @Column(name = "valor_excedente")
+    private BigDecimal valorExcedente = BigDecimal.ZERO;
+
     // BANCO: entra no caixa (banco e forma obrigatórios, gera movimentação). INFINITEPAY: baixa automática pelo link de pagamento, também entra no caixa
     // (banco e forma obrigatórios), com usuário nulo. CREDITO_CLIENTE: aplicação de crédito, sem banco, sem forma e fora do caixa.
     public enum Origem { BANCO, CREDITO_CLIENTE, INFINITEPAY }

@@ -41,7 +41,8 @@ public final class DocumentoFinanceiroDTOs {
                          boolean existeLinkAutomaticoAtivo, BigDecimal valorTaxaClienteTotal, boolean pagoPeloLink,
                          BigDecimal valorPago, BigDecimal valorCreditoAplicado, boolean creditoAplicado,
                          BigDecimal valorVendido, BigDecimal valorComissao, BigDecimal valorAPagar,
-                         List<TituloConsignacao> titulosConsignacao, TotalConsignacao totalConsignacao) {
+                         List<TituloConsignacao> titulosConsignacao, TotalConsignacao totalConsignacao,
+                         List<ExcedenteDTOs.Resumo> excedentesPreAcerto) {
     }
 
     // todos os campos são opcionais; sem corpo valem os padrões (título simples com vencimento hoje)

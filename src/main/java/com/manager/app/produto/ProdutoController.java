@@ -31,6 +31,7 @@ public class ProdutoController {
 
     private final ProdutoService service;
     private final ProdutoMapper mapper;
+    private final ProdutoResolucaoCodigos resolucaoCodigos;
 
     @GetMapping
     public ResponseEntity<Page<ProdutoResponseDTO>> findAll(
@@ -62,6 +63,26 @@ public class ProdutoController {
     @GetMapping(value = "/busca-exata")
     public ResponseEntity<List<ProdutoResponseDTO>> buscaExata(@RequestParam String termo){
         return ResponseEntity.ok(service.buscarExata(termo).stream().map(mapper::toResponseDTO).toList());
+    }
+
+    // colar lista de códigos no pedido: resolve em lote (mesma regra da busca exata), até 500 códigos
+    @PostMapping(value = "/resolver-codigos")
+    public ResponseEntity<com.manager.app.produto.dto.ResolverCodigosDTOs.Resposta> resolverCodigos(
+            @RequestBody @Valid com.manager.app.produto.dto.ResolverCodigosDTOs.Request request){
+        var resolucoes = resolucaoCodigos.resolver(request.codigos());
+        var resultados = resolucoes.stream().map(r -> {
+            boolean achou = !r.produtos().isEmpty();
+            String status = achou ? "ENCONTRADO" : (r.inativo() != null ? "INATIVO" : "NAO_ENCONTRADO");
+            var inativo = r.inativo() == null ? null : new com.manager.app.produto.dto.ResolverCodigosDTOs.ProdutoInativo(
+                    r.inativo().getId(), r.inativo().getNome(), r.inativo().getSku(), r.inativo().getCodigoBarras(), r.inativo().getReferencia());
+            return new com.manager.app.produto.dto.ResolverCodigosDTOs.Resultado(r.codigo(), achou,
+                    achou ? mapper.toResponseDTO(r.produtos().get(0)) : null, r.variacaoId(),
+                    r.produtos().stream().map(mapper::toResponseDTO).toList(), status, inativo);
+        }).toList();
+        int encontrados = (int) resultados.stream().filter(x -> "ENCONTRADO".equals(x.status())).count();
+        int inativos = (int) resultados.stream().filter(x -> "INATIVO".equals(x.status())).count();
+        return ResponseEntity.ok(new com.manager.app.produto.dto.ResolverCodigosDTOs.Resposta(resultados, resultados.size(), encontrados,
+                resultados.size() - encontrados - inativos, inativos));
     }
 
     @PostMapping(value = "/variacoes/preview")

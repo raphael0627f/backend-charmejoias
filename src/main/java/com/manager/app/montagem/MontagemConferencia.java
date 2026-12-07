@@ -16,6 +16,7 @@ import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -27,6 +28,12 @@ import java.util.UUID;
 // Os produtos do pedido não são "cobertos" pelo que a consignação já tem: consignação com 3 do produto e pedido
 // com 4 -> inclui os 4, totalizando 7. O que já foi incluído fica registrado por item de pedido
 // (MontagemItemIncluido), por isso a conferência parte do pendente de cada item.
+// Registros novos guardam o produto/variação do item no momento da inclusão e só valem enquanto: (a) o item do
+// pedido ainda aponta para esse produto/variação (troca de vínculo na separação devolve o item a pendente) e (b) o
+// total incluído por (consignação, produto, variação) não excede o que a consignação tem hoje desse produto/variação
+// (o excedente é descontado dos registros mais recentes primeiro). Consignação que não está mais na montagem não
+// conta. Limite: não distingue unidade pré-existente na consignação de unidade do pedido (resultado conservador).
+// Registros legados (sem produto gravado) seguem o comportamento antigo.
 // Só olha pedidos do tipo PRODUTO e não cancelados; itens totalmente cancelados não contam.
 // Pedidos de O.S. não têm os produtos conferidos (só precisam estar separados).
 @Component
@@ -70,11 +77,58 @@ public class MontagemConferencia {
 
     // quanto já foi incluído, por item de pedido, nas consignações desta montagem
     private Map<Long, Integer> incluidoPorItem(MontagemMostruario montagem){
+        Map<Long, PedidoProduto> itens = new HashMap<>();
+        for (Pedido pedido : montagem.getPedidos()) {
+            for (PedidoProduto item : pedido.getProdutos()) {
+                itens.put(item.getId(), item);
+            }
+        }
+        Map<String, Integer> existente = new HashMap<>();
+        for (var consignacao : montagem.getConsignacoes()) {
+            if (Boolean.TRUE.equals(consignacao.getCancelada())) continue;
+            for (var cp : consignacao.getProdutos()) {
+                if (cp.getProduto() == null) continue;
+                existente.merge(hash(consignacao.getId(), cp.getProduto().getId(),
+                        cp.getProdutoVariacao() != null ? cp.getProdutoVariacao().getId() : null),
+                        cp.getQuantidade() != null ? cp.getQuantidade() : 0, Integer::sum);
+            }
+        }
+        Set<Long> consignacoesDaMontagem = new HashSet<>();
+        montagem.getConsignacoes().forEach(c -> consignacoesDaMontagem.add(c.getId()));
+
+        List<MontagemItemIncluido> registros = new ArrayList<>(itemIncluidoRepository.findByMontagemId(montagem.getId()));
+        // mais antigo primeiro: o limite pelo conteúdo real reduz os mais recentes
+        registros.sort(java.util.Comparator
+                .comparing(MontagemItemIncluido::getCreatedAt, java.util.Comparator.nullsFirst(java.util.Comparator.naturalOrder()))
+                .thenComparing(MontagemItemIncluido::getId, java.util.Comparator.nullsFirst(java.util.Comparator.naturalOrder())));
+
+        boolean congelada = montagem.getStatus() == StatusMontagem.CONCLUIDA || montagem.getStatus() == StatusMontagem.CANCELADA;
         Map<Long, Integer> mapa = new HashMap<>();
-        for (MontagemItemIncluido registro : itemIncluidoRepository.findByMontagemId(montagem.getId())) {
-            mapa.merge(registro.getPedidoProdutoId(), registro.getQuantidade(), Integer::sum);
+        Map<String, Integer> restante = new HashMap<>(existente);
+        for (MontagemItemIncluido registro : registros) {
+            int quantidade = registro.getQuantidade() != null ? registro.getQuantidade() : 0;
+            if (registro.getProdutoId() == null || congelada) { // legado, ou montagem concluída/cancelada (não muda)
+                mapa.merge(registro.getPedidoProdutoId(), quantidade, Integer::sum);
+                continue;
+            }
+            PedidoProduto item = itens.get(registro.getPedidoProdutoId());
+            if (item == null || item.getProduto() == null
+                    || !registro.getProdutoId().equals(item.getProduto().getId())
+                    || !java.util.Objects.equals(registro.getProdutoVariacaoId(),
+                            item.getProdutoVariacao() != null ? item.getProdutoVariacao().getId() : null)) {
+                continue; // troca de vínculo: o registro não vale mais para o item
+            }
+            if (!consignacoesDaMontagem.contains(registro.getConsignacaoId())) continue;
+            String h = hash(registro.getConsignacaoId(), registro.getProdutoId(), registro.getProdutoVariacaoId());
+            int valido = Math.min(quantidade, restante.getOrDefault(h, 0));
+            restante.merge(h, -valido, Integer::sum);
+            if (valido > 0) mapa.merge(registro.getPedidoProdutoId(), valido, Integer::sum);
         }
         return mapa;
+    }
+
+    private static String hash(Long consignacaoId, UUID produtoId, Long variacaoId){
+        return consignacaoId + "|" + chave(produtoId, variacaoId);
     }
 
     // itens de pedido com produto cadastrado e a quantidade que ainda falta incluir (disponível - já incluído)

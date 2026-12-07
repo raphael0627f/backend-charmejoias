@@ -42,7 +42,7 @@ public class CreditoClienteService {
     public void destinar(Long excedenteId, String destino, java.time.LocalDate vencimentoDevolucao) {
         String d = destino == null ? "" : destino.trim().toUpperCase();
         if (!d.equals("CREDITO") && !d.equals("DEVOLUCAO")) throw new ItemInvalidoException("Destino inválido. Use CREDITO ou DEVOLUCAO.");
-        if (d.equals("DEVOLUCAO")) exigirAutoridade("CONTA_PAGAR_GERENCIAR");
+        if (d.equals("DEVOLUCAO")) exigirAutoridade("CONTA_PAGAR_GERENCIAR", "devolver o excedente ao cliente");
         ExcedenteAcerto e = excedenteRepository.findByIdForUpdate(excedenteId).orElseThrow(() -> new ObjetoNaoEncontradoException("Excedente não encontrado."));
         if (e.getSituacao() != ExcedenteAcerto.Situacao.A_DESTINAR) {
             throw new ItemInvalidoException("Somente excedente a destinar pode receber destino. Situação atual: " + e.getSituacao().name() + ".");
@@ -62,12 +62,13 @@ public class CreditoClienteService {
         }
         CreditoClienteLote lote = new CreditoClienteLote();
         lote.setCliente(e.getCliente());
-        lote.setOrigemTipo(CreditoClienteLote.Origem.EXCEDENTE_ACERTO);
+        boolean dePreAcerto = e.getOrigem() == ExcedenteAcerto.Origem.PRE_ACERTO;
+        lote.setOrigemTipo(dePreAcerto ? CreditoClienteLote.Origem.EXCEDENTE_PRE_ACERTO : CreditoClienteLote.Origem.EXCEDENTE_ACERTO);
         lote.setOrigemId(e.getId());
         lote.setValorOriginal(CalculoFinanceiro.arredondar(e.getValor()));
         lote.setCreatedBy(usuario);
         loteRepository.save(lote);
-        movimento(lote, CreditoClienteMovimento.Tipo.ENTRADA, lote.getValorOriginal(), "Excedente do acerto Nº " + e.getAcerto().getId() + " (consignação Nº " + e.getConsignacao().getId() + ") destinado como crédito.", usuario);
+        movimento(lote, CreditoClienteMovimento.Tipo.ENTRADA, lote.getValorOriginal(), (dePreAcerto ? "Excedente do pré-acerto Nº " + e.getPreAcertoId() : "Excedente do acerto Nº " + e.getAcerto().getId()) + " (consignação Nº " + e.getConsignacao().getId() + ") destinado como crédito.", usuario);
         e.setSituacao(ExcedenteAcerto.Situacao.CREDITO);
         e.setDestino(ExcedenteAcerto.Destino.CREDITO);
         e.setDestinadoEm(LocalDateTime.now());
@@ -130,7 +131,7 @@ public class CreditoClienteService {
         CreditoClienteLote lote = loteRepository.findByIdForUpdate(loteId).filter(l -> l.getCliente().getId().equals(clienteId))
                 .orElseThrow(() -> new ObjetoNaoEncontradoException("Lote de crédito não encontrado."));
         if (lote.getOrigemTipo() != CreditoClienteLote.Origem.LANCAMENTO_MANUAL) {
-            throw new ItemInvalidoException("Este crédito veio de um excedente de acerto. Desfaça o destino pelo excedente.");
+            throw new ItemInvalidoException("Este crédito veio de um excedente. Desfaça o destino pelo excedente.");
         }
         if (lote.getSituacao() == CreditoClienteLote.Situacao.DESFEITO) throw new ItemInvalidoException("O lançamento já foi desfeito.");
         exigirNaoUtilizado(lote);
@@ -174,7 +175,7 @@ public class CreditoClienteService {
             if ((de != null && dia.isBefore(de)) || (ate != null && dia.isAfter(ate))) continue;
             todos.add(new CreditoClienteDTOs.Movimento(m.getId(), m.getTipo().name(), CalculoFinanceiro.arredondar(m.getValor()), m.getLote().getId(), m.getContaReceberId(),
                     m.getRecebimentoId(), m.getMotivo(), usuarioMapper.toResumoDTO(m.getUsuario()), m.getDataHora(), CalculoFinanceiro.arredondar(saldo),
-                    origem(m.getLote())[0], origem(m.getLote())[1]));
+                    origem(m.getLote())[0], origem(m.getLote())[1], origem(m.getLote())[2]));
         }
         Collections.reverse(todos);
         int tamanho = Math.max(1, Math.min(size, 200));
@@ -184,10 +185,10 @@ public class CreditoClienteService {
         return new CreditoClienteDTOs.Extrato(CalculoFinanceiro.arredondar(saldo), fatia, pagina, tamanho, todos.size(), (int) Math.ceil(todos.size() / (double) tamanho));
     }
 
-    private static void exigirAutoridade(String permissao) {
+    private static void exigirAutoridade(String permissao, String acao) {
         var autenticacao = org.springframework.security.core.context.SecurityContextHolder.getContext().getAuthentication();
         boolean ok = autenticacao != null && autenticacao.getAuthorities().stream().anyMatch(a -> permissao.equals(a.getAuthority()));
-        if (!ok) throw new org.springframework.security.access.AccessDeniedException("Acesso negado.");
+        if (!ok) throw new com.manager.app.security.AcessoNegadoException(com.manager.app.security.MensagensAcesso.exigindo(acao, permissao), "exige " + permissao);
     }
 
     private void exigirCliente(UUID clienteId) {
@@ -197,13 +198,14 @@ public class CreditoClienteService {
     private CreditoClienteDTOs.Lote lote(CreditoClienteLote l) {
         return new CreditoClienteDTOs.Lote(l.getId(), l.getOrigemTipo().name(), l.getOrigemId(), CalculoFinanceiro.arredondar(l.getValorOriginal()),
                 CalculoFinanceiro.arredondar(l.getValorUtilizado()), CalculoFinanceiro.arredondar(l.getDisponivel()), l.getSituacao().name(), l.getMotivo(), l.getCreatedAt(),
-                usuarioMapper.toResumoDTO(l.getCreatedBy()), origem(l)[0], origem(l)[1]);
+                usuarioMapper.toResumoDTO(l.getCreatedBy()), origem(l)[0], origem(l)[1], origem(l)[2]);
     }
 
     // acerto e consignação de origem do lote (somente lote de excedente de acerto); {null, null} nos demais
     private Long[] origem(CreditoClienteLote l) {
-        if (l.getOrigemTipo() != CreditoClienteLote.Origem.EXCEDENTE_ACERTO || l.getOrigemId() == null) return new Long[]{null, null};
-        return excedenteRepository.findById(l.getOrigemId()).map(e -> new Long[]{e.getAcerto().getId(), e.getConsignacao().getId()}).orElse(new Long[]{null, null});
+        if (l.getOrigemTipo() == CreditoClienteLote.Origem.LANCAMENTO_MANUAL || l.getOrigemId() == null) return new Long[]{null, null, null};
+        return excedenteRepository.findById(l.getOrigemId()).map(e -> new Long[]{e.getAcerto() == null ? null : e.getAcerto().getId(), e.getConsignacao().getId(), e.getPreAcertoId()})
+                .orElse(new Long[]{null, null, null});
     }
 
     private void movimento(CreditoClienteLote lote, CreditoClienteMovimento.Tipo tipo, BigDecimal valor, String motivo, Usuario usuario) {

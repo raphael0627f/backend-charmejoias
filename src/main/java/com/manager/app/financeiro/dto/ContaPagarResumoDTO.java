@@ -13,7 +13,8 @@ public record ContaPagarResumoDTO(Long id, Long numero, String descricao, String
                                   String competencia, LocalDate vencimento, String documento, SituacaoContaPagar situacao,
                                   SituacaoExibicaoContaPagar situacaoExibicao, UUID grupoParcelamentoId, Integer parcelaNumero,
                                   Integer parcelaTotal, String motivoCancelamento, LocalDateTime dataCancelamento, int quantidadeAnexos,
-                                  Long recorrenciaId, boolean estimado, ContaReceberResumoDTO.ClienteRef cliente, Long excedenteId, String origem) {
+                                  Long recorrenciaId, boolean estimado, ContaReceberResumoDTO.ClienteRef cliente, Long excedenteId, String origem, String excedenteOrigem,
+                                  String documentoOrigemTipo, Long documentoOrigemId, Long consignacaoId) {
 
     public record Ref(Long id, String nome) {
     }

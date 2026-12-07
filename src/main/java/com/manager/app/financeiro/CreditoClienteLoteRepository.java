@@ -25,7 +25,7 @@ public interface CreditoClienteLoteRepository extends JpaRepository<CreditoClien
     Optional<CreditoClienteLote> findByIdForUpdate(@Param("id") Long id);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
-    @Query("select l from CreditoClienteLote l where l.origemTipo = com.manager.app.financeiro.CreditoClienteLote.Origem.EXCEDENTE_ACERTO and l.origemId = :excedenteId and l.situacao = com.manager.app.financeiro.CreditoClienteLote.Situacao.ATIVO")
+    @Query("select l from CreditoClienteLote l where l.origemTipo in (com.manager.app.financeiro.CreditoClienteLote.Origem.EXCEDENTE_ACERTO, com.manager.app.financeiro.CreditoClienteLote.Origem.EXCEDENTE_PRE_ACERTO) and l.origemId = :excedenteId and l.situacao = com.manager.app.financeiro.CreditoClienteLote.Situacao.ATIVO")
     Optional<CreditoClienteLote> findAtivoDoExcedenteForUpdate(@Param("excedenteId") Long excedenteId);
 
     @Query("select coalesce(sum(l.valorOriginal - l.valorUtilizado), 0) from CreditoClienteLote l where l.cliente.id = :clienteId and l.situacao = com.manager.app.financeiro.CreditoClienteLote.Situacao.ATIVO")

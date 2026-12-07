@@ -24,11 +24,14 @@ public class ExcedenteAcerto {
 
     public enum Destino { CREDITO, DEVOLUCAO }
 
+    // ACERTO: nasce na confirmação do acerto. PRE_ACERTO: nasce do recebimento manual acima do saldo do título do pré-acerto
+    public enum Origem { ACERTO, PRE_ACERTO }
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "acerto_id")
     private com.manager.app.acertoconsignacao.AcertoConsignacao acerto;
 
@@ -41,6 +44,19 @@ public class ExcedenteAcerto {
     private Cliente cliente;
 
     private BigDecimal valor;
+
+    @Enumerated(EnumType.STRING)
+    private Origem origem = Origem.ACERTO;
+
+    // só no excedente do pré-acerto
+    @Column(name = "recebimento_id")
+    private Long recebimentoId;
+
+    @Column(name = "pre_acerto_id")
+    private Long preAcertoId;
+
+    @Column(name = "conta_receber_id")
+    private Long contaReceberId;
 
     @Enumerated(EnumType.STRING)
     private Situacao situacao = Situacao.A_DESTINAR;

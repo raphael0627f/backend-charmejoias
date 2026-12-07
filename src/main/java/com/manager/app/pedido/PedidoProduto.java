@@ -40,6 +40,11 @@ public class PedidoProduto {
     // "já separado" na lista de separação - só muda com o pedido em SEPARACAO
     private boolean separado;
 
+    // o item aceita trocar o vínculo com produto na separação (avulso ou vindo de avulso); a marca fica mesmo
+    // depois da troca por produto de outra categoria
+    @Column(name = "aceita_troca_vinculo", nullable = false)
+    private boolean aceitaTrocaVinculo;
+
 
     @ManyToOne
     @JoinColumn(name = "produto_id")
