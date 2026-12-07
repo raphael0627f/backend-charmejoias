@@ -398,15 +398,28 @@ public class MontagemMostruarioService {
         }
         consignacaoService.adicionarProdutos(consignacaoId, new ArrayList<>(somados.values()));
 
+        // o índice único (montagem, item de pedido) permite um registro por item: se já existe (inválido por troca de
+        // produto, limitado pelo conteúdo da consignação ou legado), ele é ATUALIZADO em vez de inserir outro
         LocalDateTime agora = LocalDateTime.now();
+        Map<Long, MontagemItemIncluido> existentes = new java.util.HashMap<>();
+        for (MontagemItemIncluido r : itemIncluidoRepository.findByMontagemId(montagemId)) {
+            existentes.put(r.getPedidoProdutoId(), r);
+        }
         for (var p : pendentes) {
-            MontagemItemIncluido registro = new MontagemItemIncluido();
-            registro.setMontagemId(montagemId);
+            Long variacaoId = p.item().getProdutoVariacao() != null ? p.item().getProdutoVariacao().getId() : null;
+            MontagemItemIncluido registro = existentes.get(p.item().getId());
+            if (registro == null) {
+                registro = new MontagemItemIncluido();
+                registro.setMontagemId(montagemId);
+                registro.setPedidoProdutoId(p.item().getId());
+                registro.setQuantidade(p.pendente());
+            } else {
+                // o que continua valendo (p.incluido) mais o que entrou agora, nunca acima do disponível
+                registro.setQuantidade(Math.min(p.incluido() + p.pendente(), p.disponivel()));
+            }
             registro.setConsignacaoId(consignacaoId);
-            registro.setPedidoProdutoId(p.item().getId());
-            registro.setQuantidade(p.pendente());
             registro.setProdutoId(p.item().getProduto().getId());
-            registro.setProdutoVariacaoId(p.item().getProdutoVariacao() != null ? p.item().getProdutoVariacao().getId() : null);
+            registro.setProdutoVariacaoId(variacaoId);
             registro.setCreatedAt(agora);
             itemIncluidoRepository.save(registro);
         }
