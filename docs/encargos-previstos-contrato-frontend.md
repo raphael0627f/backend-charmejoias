@@ -85,3 +85,22 @@ Response: um item por consignação, na ordem pedida:
 - Títulos gerados pelo acerto não entram.
 
 Erros: 400 "Informe as consignações.", "A lista de consignações contém um identificador inválido.", "Informe no máximo 500 consignações por vez."
+
+## 7) Card "Valores" do detalhe
+| item | Receber (`GET /contas-receber/{id}`) | Pagar (`GET /contas-pagar/{id}`) |
+|---|---|---|
+| principal do título | `valor` | `valor` |
+| Juros | `totalJuros + jurosPrevistoRestante` | idem |
+| Multa | `totalMulta + multaPrevistaRestante` | idem |
+| Descontos | `totalDesconto + descontoPrevistoRestante` | idem |
+| Valor a pagar | `valor + Juros + Multa − Descontos` | idem |
+| Valor pago | `totalPago` (inclui crédito; sem a taxa do link) | `totalPago` (**novo**) |
+| Valor em aberto | `totalPrevisto` (cancelado: "—") | idem |
+
+Em Pagar, `valorPago` continua sendo **só o principal**; foram incluídos no detalhe `totalPago`, `totalPrincipal`, `totalJuros`, `totalMulta` e `totalDesconto` (pagamentos não estornados).
+
+`Valor a pagar = Valor pago + Valor em aberto` fecha, exceto:
+- **excedente do pré-acerto:** `totalPago` inclui o valor pago a mais. A diferença é a soma de `recebimentos[].valorExcedente` dos recebimentos não estornados (mostrar em nota);
+- **cancelado:** não há valor em aberto.
+
+Documento de origem (`consignacao`): `valorVendido`, `valorComissao` e `valorAPagar` (= vendido − comissão, nunca negativo). O pré-acerto e o acerto têm um único campo de desconto, que **é** a comissão: não existe um "desconto do documento" separado.

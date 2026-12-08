@@ -61,6 +61,7 @@ public class ContaPagarMapper {
         ContaPagarResumoDTO r = resumo(c, hoje, anexosPorTitulo.getOrDefault(c.getId(), 0), TotaisPagamento.de(c.getId(), pagamentos));
         ContaPagarDetalheDTO.Cancelamento cancelamento = c.getCancelamentoEm() == null ? null
                 : new ContaPagarDetalheDTO.Cancelamento(c.getCancelamentoMotivo(), c.getCancelamentoEm(), mapper.usuario(c.getCanceladoPor()));
+        List<ContaPagarPagamento> ativos = pagamentos.stream().filter(p -> !p.isEstornada()).toList();
         return new ContaPagarDetalheDTO(r.id(), r.numero(), r.descricao(), r.favorecido(), r.categoria(), r.centroCusto(), r.formaPrevista(),
                 r.valor(), r.valorPago(), r.valorAberto(), r.emissao(), r.competencia(), r.vencimento(), r.documento(), c.getLinhaDigitavel(),
                 c.getObservacao(), r.situacao(), r.situacaoExibicao(), r.grupoParcelamentoId(), r.parcelaNumero(), r.parcelaTotal(),
@@ -70,7 +71,14 @@ public class ContaPagarMapper {
                         mapper.usuario(e.getUsuario()), e.getDataHora())).toList(),
                 c.getCreatedAt(), c.getUpdatedAt(), mapper.usuario(c.getCreatedBy()), mapper.usuario(c.getUpdatedBy()), recorrencia, anexos.stream().map(this::anexo).toList(), c.isEstimado(), r.cliente(), r.excedenteId(), r.origem(), r.excedenteOrigem(), r.documentoOrigemTipo(), r.documentoOrigemId(), r.consignacaoId(),
                 r.jurosPrevisto(), r.multaPrevista(), r.descontoPrevisto(), r.jurosPrevistoRestante(), r.multaPrevistaRestante(), r.descontoPrevistoRestante(),
-                r.totalPrevisto());
+                r.totalPrevisto(), soma(ativos, ContaPagarPagamento::getValorTotal), soma(ativos, ContaPagarPagamento::getValorPrincipal),
+                soma(ativos, ContaPagarPagamento::getJuros), soma(ativos, ContaPagarPagamento::getMulta), soma(ativos, ContaPagarPagamento::getDesconto));
+    }
+
+    private static java.math.BigDecimal soma(List<ContaPagarPagamento> pagamentos,
+                                             java.util.function.Function<ContaPagarPagamento, java.math.BigDecimal> campo) {
+        return CalculoFinanceiro.arredondar(pagamentos.stream().map(campo).filter(java.util.Objects::nonNull)
+                .reduce(java.math.BigDecimal.ZERO, java.math.BigDecimal::add));
     }
 
     public AnexoDTO anexo(ContaPagarAnexo a) {

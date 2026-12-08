@@ -21,7 +21,9 @@ public record ContaPagarDetalheDTO(Long id, Long numero, String descricao, Strin
                                    boolean estimado, ContaReceberResumoDTO.ClienteRef cliente, Long excedenteId, String origem, String excedenteOrigem,
                                    String documentoOrigemTipo, Long documentoOrigemId, Long consignacaoId,
                                    BigDecimal jurosPrevisto, BigDecimal multaPrevista, BigDecimal descontoPrevisto,
-                                   BigDecimal jurosPrevistoRestante, BigDecimal multaPrevistaRestante, BigDecimal descontoPrevistoRestante, BigDecimal totalPrevisto) {
+                                   BigDecimal jurosPrevistoRestante, BigDecimal multaPrevistaRestante, BigDecimal descontoPrevistoRestante, BigDecimal totalPrevisto,
+                                   // somas dos pagamentos não estornados (totalPago = principal + juros + multa - desconto)
+                                   BigDecimal totalPago, BigDecimal totalPrincipal, BigDecimal totalJuros, BigDecimal totalMulta, BigDecimal totalDesconto) {
 
     // posicao = ordem do título na série; totalGerado = ocorrências já geradas
     public record RecorrenciaResumo(Long id, com.manager.app.financeiro.PeriodicidadeRecorrencia periodicidade, boolean ativa,
