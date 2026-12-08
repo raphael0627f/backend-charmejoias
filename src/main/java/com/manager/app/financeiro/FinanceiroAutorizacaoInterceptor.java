@@ -26,7 +26,7 @@ public class FinanceiroAutorizacaoInterceptor implements HandlerInterceptor, Web
     public void addInterceptors(InterceptorRegistry registry) {
         registry.addInterceptor(this).addPathPatterns("/bancos/**", "/categorias-despesa/**", "/formas-pagamento/**", "/centros-custo/**",
                 "/movimentacoes-banco/**", "/contas-pagar/**", "/categorias-receita/**", "/contas-receber/**",
-                "/pre-acertos-consignacao/*/financeiro", "/pre-acertos-consignacao/*/titulos",
+                "/pre-acertos-consignacao/*/financeiro", "/pre-acertos-consignacao/*/titulos", "/pre-acertos-consignacao/situacao-financeira",
                 "/acertos-consignacao/*/financeiro", "/acertos-consignacao/*/titulos", "/infinitepay/**", "/links-pagamento/**", "/excedentes-acerto/**", "/clientes/*/credito/**");
     }
 

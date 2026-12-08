@@ -52,6 +52,9 @@ public interface ContaReceberRepository extends JpaRepository<ContaReceber, Long
     @Query("select c from ContaReceber c where c.consignacao.id = :consignacaoId and c.situacao <> com.manager.app.financeiro.SituacaoContaReceber.CANCELADO order by c.id")
     List<ContaReceber> findAtivosDaConsignacao(@Param("consignacaoId") Long consignacaoId);
 
+    @Query("select c from ContaReceber c where c.preAcerto.id in :ids and c.situacao <> com.manager.app.financeiro.SituacaoContaReceber.CANCELADO")
+    List<ContaReceber> findAtivosDosPreAcertos(@Param("ids") java.util.Collection<Long> ids);
+
     @Query("select count(c) > 0 from ContaReceber c where c.preAcerto.id = :id and c.situacao <> com.manager.app.financeiro.SituacaoContaReceber.CANCELADO")
     boolean existsPreAcertoAtivo(@Param("id") Long preAcertoId);
 

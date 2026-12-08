@@ -28,7 +28,20 @@ public record ContaPagarRequestDTO(
         Recorrencia recorrencia,
         Boolean valorVariavel,
         Boolean confirmarDados,
-        UUID clienteId) {
+        UUID clienteId,
+        // previstos opcionais; com parcelamento são os totais. No PUT, ausente mantém o valor atual (0 remove). Recorrência e lançamento em lote não aceitam
+        BigDecimal jurosPrevisto,
+        BigDecimal multaPrevista,
+        BigDecimal descontoPrevisto) {
+
+    // sem previstos
+    public ContaPagarRequestDTO(String descricao, String favorecido, Long categoriaId, Long centroCustoId, BigDecimal valor, LocalDate emissao,
+                                String competencia, LocalDate vencimento, String documento, Long formaPrevistaId, String linhaDigitavel,
+                                String observacao, Parcelamento parcelamento, Recorrencia recorrencia, Boolean valorVariavel, Boolean confirmarDados,
+                                UUID clienteId) {
+        this(descricao, favorecido, categoriaId, centroCustoId, valor, emissao, competencia, vencimento, documento, formaPrevistaId, linhaDigitavel,
+                observacao, parcelamento, recorrencia, valorVariavel, confirmarDados, clienteId, null, null, null);
+    }
 
     // clienteId: cliente como favorecido, somente em lançamento individual (simples ou parcelado); ausente = favorecido avulso (texto). No PUT, ausente torna o título avulso.
     // valorVariavel (raiz ou no bloco recorrencia): ocorrências estimadas; confirmarDados: só no PUT, confirma valor/vencimento de título estimado

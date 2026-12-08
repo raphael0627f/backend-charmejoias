@@ -70,7 +70,8 @@ public class VerificarPagamentoService {
         if (pago != null) return new RevisaoDTOs.VerificarResposta("PAGAMENTO_REGISTRADO", "Pagamento confirmado e registrado.", detalhe, pago.getRecebimentoId());
         List<Long> ids = todos.stream().map(ContaReceberLinkPagamento::getId).toList();
         boolean emRevisao = !ids.isEmpty() && eventos.findByLinkIdInOrderByIdDesc(ids).stream()
-                .anyMatch(e -> e.getStatus() == InfinitePayEvento.Status.REVISAO && e.getResolvidoEm() == null);
+                .anyMatch(e -> e.getStatus() == InfinitePayEvento.Status.REVISAO && e.getResolvidoEm() == null
+                        && MotivoRevisao.de(e.getMotivoCodigo()) != MotivoRevisao.EVENTO_INFORMATIVO);
         if (emRevisao) return new RevisaoDTOs.VerificarResposta("EM_REVISAO", "Há um pagamento deste título aguardando revisão do administrador.", detalhe, null);
         boolean tentandoDeNovo = !ids.isEmpty() && eventos.findByLinkIdInOrderByIdDesc(ids).stream().anyMatch(e -> e.getStatus() == InfinitePayEvento.Status.ERRO_TEMPORARIO);
         if (tentandoDeNovo) return new RevisaoDTOs.VerificarResposta("EM_ANDAMENTO", "A confirmação do pagamento na InfinitePay está em nova tentativa. Consulte novamente em instantes.", detalhe, null);

@@ -318,4 +318,61 @@ class RevisaoInfinitePayServiceTest {
         assertTrue(RevisaoInfinitePayService.avisoConfirmadoSemBaixa("BANCO_DESATIVADO", "x").contains("banco de destino do link está desativado"));
         assertTrue(RevisaoInfinitePayService.avisoConfirmadoSemBaixa("VALOR_MENOR", "Valor pago menor que o cobrado").startsWith("O pagamento foi confirmado, mas não foi baixado"));
     }
+
+    @Test
+    void aplicarValorMenorEmLinkComEncargosEhRecusado() {
+        link.setValorPrincipal(new BigDecimal("14.00"));
+        link.setJuros(new BigDecimal("1.00"));
+        ev.setMotivoCodigo("VALOR_MENOR");
+        doReturn(new InfinitePayClient.PagamentoVerificado(true, true, 1500, 1400, 1, "pix")).when(client)
+                .verificarPagamento(anyString(), anyString(), anyString(), anyString(), anyString());
+        ItemInvalidoException e = assertThrows(ItemInvalidoException.class, () -> service.aplicar(3L, new RevisaoDTOs.AplicarRequest(null, 11L, null)));
+        assertTrue(e.getMessage().contains("Registre o recebimento no título")); // direto, sem pedir confirmação
+        verify(recebimentoService, never()).receberAutomatico(any(), anyLong(), any(), any(), any(), any(), any(), any(), any());
+        verify(recebimentoService, never()).receberAutomaticoComposto(any(), anyLong(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any());
+    }
+
+    @Test
+    void aplicarPagoIntegralEmLinkComEncargosSeparaAComposicao() {
+        link.setValorPrincipal(new BigDecimal("14.00"));
+        link.setJuros(new BigDecimal("2.00"));
+        link.setMulta(new BigDecimal("0.50"));
+        link.setDesconto(new BigDecimal("1.50"));
+        ContaReceberRecebimento rec = new ContaReceberRecebimento();
+        rec.setId(98L);
+        when(recebimentoService.receberAutomaticoComposto(any(), anyLong(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any())).thenReturn(rec);
+        when(formaRepo.findById(11L)).thenReturn(Optional.of(forma()));
+        service.aplicar(3L, new RevisaoDTOs.AplicarRequest(null, 11L, null));
+        verify(recebimentoService).receberAutomaticoComposto(eq(titulo), eq(1L), any(), any(), eq(new BigDecimal("14.00")), eq(new BigDecimal("2.00")),
+                eq(new BigDecimal("0.50")), eq(new BigDecimal("1.50")), eq(new BigDecimal("0.10")), anyString(), eq(link), eq("T1"));
+        verify(recebimentoService, never()).receberAutomatico(any(), anyLong(), any(), any(), any(), any(), any(), any(), any());
+        assertEquals(98L, ev.getRecebimentoId());
+    }
+
+    @Test
+    void avisoAntigoSemVinculoMostraTituloEClienteSemLiberarAcoesDeBaixa() {
+        ev.setLink(null);
+        ev.setOrderNsu("CR-7-0");
+        ev.setEvento("payment_failed");
+        ev.setMotivoCodigo("EVENTO_INFORMATIVO");
+        ev.setMotivo("texto antigo");
+        titulo.setNumero(42L);
+        titulo.setPagadorNome("Pagador de teste");
+        when(links.findIdByOrderNsu("CR-7-0")).thenReturn(Optional.of(5L));
+        RevisaoDTOs.Detalhe d = service.detalhe(3L);
+        assertEquals(42L, d.tituloNumero());
+        assertEquals("Pagador de teste", d.clienteNome());
+        assertTrue(d.motivo().contains("NÃO foi aprovado"));
+        assertTrue(d.motivo().contains("nenhum valor foi recebido"));
+        assertEquals(java.util.List.of("IGNORAR"), d.acoesPermitidas());
+        assertNull(ev.getLink()); // só leitura
+        assertThrows(ItemInvalidoException.class, () -> service.aplicar(3L, null));
+        assertThrows(ItemInvalidoException.class, () -> service.reprocessar(3L, new RevisaoDTOs.ReprocessarRequest(true)));
+        // estorno/cancelamento mantêm o texto gravado
+        ev.setEvento("refunded");
+        ev.setMotivo(BaixaAutomaticaCalculo.motivoSinal("refunded"));
+        d = service.detalhe(3L);
+        assertEquals(42L, d.tituloNumero());
+        assertFalse(d.motivo().contains("nenhum valor"));
+    }
 }

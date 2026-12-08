@@ -14,7 +14,9 @@ public record ContaPagarResumoDTO(Long id, Long numero, String descricao, String
                                   SituacaoExibicaoContaPagar situacaoExibicao, UUID grupoParcelamentoId, Integer parcelaNumero,
                                   Integer parcelaTotal, String motivoCancelamento, LocalDateTime dataCancelamento, int quantidadeAnexos,
                                   Long recorrenciaId, boolean estimado, ContaReceberResumoDTO.ClienteRef cliente, Long excedenteId, String origem, String excedenteOrigem,
-                                  String documentoOrigemTipo, Long documentoOrigemId, Long consignacaoId) {
+                                  String documentoOrigemTipo, Long documentoOrigemId, Long consignacaoId,
+                                  BigDecimal jurosPrevisto, BigDecimal multaPrevista, BigDecimal descontoPrevisto,
+                                  BigDecimal jurosPrevistoRestante, BigDecimal multaPrevistaRestante, BigDecimal descontoPrevistoRestante, BigDecimal totalPrevisto) {
 
     public record Ref(Long id, String nome) {
     }

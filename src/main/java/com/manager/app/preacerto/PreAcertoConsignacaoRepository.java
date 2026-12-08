@@ -18,6 +18,9 @@ public interface PreAcertoConsignacaoRepository extends JpaRepository<PreAcertoC
     @Query("select p from PreAcertoConsignacao p where p.consignacao.id in :ids")
     List<PreAcertoConsignacao> findDasConsignacoes(@Param("ids") java.util.Collection<Long> ids);
 
+    @Query("select p from PreAcertoConsignacao p join fetch p.consignacao c where c.id in :ids and (c.cancelada is null or c.cancelada = false)")
+    List<PreAcertoConsignacao> findNaoCanceladosDasConsignacoes(@Param("ids") java.util.Collection<Long> ids);
+
     // id da consignação do pré-acerto sem carregar a entidade (lista vazia = pré-acerto inexistente; elemento nulo = sem consignação)
     @Query("select c.id from PreAcertoConsignacao p left join p.consignacao c where p.id = :id")
     java.util.List<Long> consignacaoIdDe(@Param("id") Long id);

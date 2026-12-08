@@ -23,7 +23,9 @@ public record ContaReceberDetalheDTO(Long id, Long numero, String descricao, Con
                                      UsuarioResumoDTO createdBy, UsuarioResumoDTO updatedBy, List<ContaReceberAnexoDTO> anexos,
                                      @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL) String aviso,
                                      BigDecimal totalPago, BigDecimal totalPrincipal, BigDecimal totalJuros, BigDecimal totalMulta, BigDecimal totalDesconto,
-                                     BigDecimal totalTaxaCliente, BigDecimal valorCreditoAplicado, boolean creditoAplicado, ConsignacaoOrigem consignacao, boolean permiteExcedente) {
+                                     BigDecimal totalTaxaCliente, BigDecimal valorCreditoAplicado, boolean creditoAplicado, ConsignacaoOrigem consignacao, boolean permiteExcedente,
+                                     BigDecimal jurosPrevisto, BigDecimal multaPrevista, BigDecimal descontoPrevisto,
+                                     BigDecimal jurosPrevistoRestante, BigDecimal multaPrevistaRestante, BigDecimal descontoPrevistoRestante, BigDecimal totalPrevisto) {
 
     // aviso formal opcional (hoje só no cancelamento de título com link de pagamento ativo)
     public ContaReceberDetalheDTO comAviso(String novoAviso) {
@@ -31,7 +33,8 @@ public record ContaReceberDetalheDTO(Long id, Long numero, String descricao, Con
                 centroCusto, formaPrevista, valor, valorRecebido, valorAberto, emissao, competencia, vencimento, documento, observacao, situacao,
                 situacaoExibicao, grupoParcelamentoId, parcelaNumero, parcelaTotal, cancelamento, motivoCancelamento, dataCancelamento, canceladoPor,
                 recebimentos, parcelas, eventos, createdAt, updatedAt, createdBy, updatedBy, anexos, novoAviso,
-                totalPago, totalPrincipal, totalJuros, totalMulta, totalDesconto, totalTaxaCliente, valorCreditoAplicado, creditoAplicado, consignacao, permiteExcedente);
+                totalPago, totalPrincipal, totalJuros, totalMulta, totalDesconto, totalTaxaCliente, valorCreditoAplicado, creditoAplicado, consignacao, permiteExcedente,
+                jurosPrevisto, multaPrevista, descontoPrevisto, jurosPrevistoRestante, multaPrevistaRestante, descontoPrevistoRestante, totalPrevisto);
     }
 
     // documento de origem na consignação (nulo quando o título não vem de consignação): valores do pré-acerto/acerto e o valor deste título (parcela)

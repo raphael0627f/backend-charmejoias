@@ -18,6 +18,11 @@ public interface ContaPagarPagamentoRepository extends JpaRepository<ContaPagarP
     @Query("select distinct b.contaPagar.id from ContaPagarPagamento b where b.contaPagar.id in :ids and b.estornada = false")
     List<Long> titulosComPagamentoAtivo(@Param("ids") java.util.Collection<Long> ids);
 
+    // juros, multa e desconto já aplicados por título (pagamentos não estornados): base do previsto restante
+    @Query("select new com.manager.app.financeiro.TotaisPagamento(b.contaPagar.id, coalesce(sum(b.juros), 0), coalesce(sum(b.multa), 0), coalesce(sum(b.desconto), 0)) "
+            + "from ContaPagarPagamento b where b.contaPagar.id in :ids and b.estornada = false group by b.contaPagar.id")
+    List<TotaisPagamento> totaisPorTitulo(@Param("ids") java.util.Collection<Long> ids);
+
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select b from ContaPagarPagamento b where b.id = :id")
     Optional<ContaPagarPagamento> findByIdForUpdate(@Param("id") Long id);

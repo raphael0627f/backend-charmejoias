@@ -308,6 +308,8 @@ public class BaixaAutomaticaService {
                     return null;
                 }
                 case SINAL -> {
+                    // só vincula o link para a revisão mostrar título e cliente: nada muda no título nem no link
+                    if (p.orderNsu() != null) linkRepository.findIdByOrderNsu(p.orderNsu()).flatMap(linkRepository::findById).ifPresent(ev::setLink);
                     concluir(ev, InfinitePayEvento.Status.REVISAO, MotivoRevisao.EVENTO_INFORMATIVO, BaixaAutomaticaCalculo.motivoSinal(p.evento()));
                     r.revisao++;
                     return null;
@@ -387,7 +389,7 @@ public class BaixaAutomaticaService {
                     java.math.BigDecimal.ZERO);
         } else {
             d = BaixaAutomaticaCalculo.decidir(new BaixaAutomaticaCalculo.LinkInfo(link.getStatus(), link.getModo(), link.getValor(), link.getTransactionNsu(),
-                            link.getBanco() != null && link.getBanco().isAtivo(), link.getDescontoPix(), link.getDescontoCartao(), captura),
+                            link.getBanco() != null && link.getBanco().isAtivo(), link.getDescontoPix(), link.getDescontoCartao(), captura, link.principal()),
                     new BaixaAutomaticaCalculo.TituloInfo(titulo.getSituacao(), ContaReceberCalculo.valorAberto(titulo.getSituacao(), titulo.getValor(), titulo.getValorRecebido())),
                     v, p.transactionNsu(), forma != null);
         }
@@ -395,7 +397,11 @@ public class BaixaAutomaticaService {
             case BAIXAR -> {
                 var payloadObs = new BaixaAutomaticaCalculo.Payload(true, p.evento(), p.orderNsu(), p.transactionNsu(), p.slug(), check.amount(),
                         check.paidAmount(), captura, check.installments() != null ? check.installments() : p.installments(), List.of());
-                var rec = d.desconto().signum() > 0
+                var rec = link.temEncargos()
+                        ? recebimentoService.receberAutomaticoComposto(titulo, link.getBanco().getId(), forma, LocalDate.now(LinkPagamentoCalculo.FUSO), link.principal(),
+                                link.getJuros(), link.getMulta(), link.getDesconto().add(d.desconto()), d.taxaCliente(),
+                                BaixaAutomaticaCalculo.observacao(payloadObs, d.taxaCliente(), d.desconto()), link, p.transactionNsu())
+                        : d.desconto().signum() > 0
                         ? recebimentoService.receberAutomaticoComDesconto(titulo, link.getBanco().getId(), forma, LocalDate.now(LinkPagamentoCalculo.FUSO), link.getValor(),
                                 d.taxaCliente(), d.desconto(), BaixaAutomaticaCalculo.observacao(payloadObs, d.taxaCliente(), d.desconto()), link, p.transactionNsu())
                         : recebimentoService.receberAutomatico(titulo, link.getBanco().getId(), forma, LocalDate.now(LinkPagamentoCalculo.FUSO), link.getValor(), d.taxaCliente(),

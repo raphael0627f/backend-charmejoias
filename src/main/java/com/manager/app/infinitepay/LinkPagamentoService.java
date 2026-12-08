@@ -79,8 +79,15 @@ public class LinkPagamentoService {
         BigDecimal descontoPix = LinkPagamentoCalculo.validarDesconto("do PIX", req.descontoPix() != null ? req.descontoPix() : padrao.getDescontoPix());
         BigDecimal descontoCartao = LinkPagamentoCalculo.validarDesconto("do cartão", req.descontoCartao() != null ? req.descontoCartao() : padrao.getDescontoCartao());
         if (!pix && descontoPix.signum() > 0) throw new ItemInvalidoException("O desconto do PIX não pode ser informado com o PIX desabilitado.");
+        com.manager.app.financeiro.EncargosPrevistos.Restante restante = null;
+        if (!titulo.encargosPrevistos().vazio()) {
+            com.manager.app.financeiro.TotaisRecebimento aplicado = recebimentoRepository.totaisPorTitulo(List.of(titulo.getId())).stream().findFirst()
+                    .orElse(com.manager.app.financeiro.TotaisRecebimento.ZERO);
+            restante = titulo.encargosPrevistos().restante(aplicado.juros(), aplicado.multa(), aplicado.desconto(), saldo);
+        }
+        LinkPagamentoCalculo.Composicao composicao = LinkPagamentoCalculo.compor(req.valor(), saldo, restante);
         LinkPagamentoCalculo.Dados dados = new LinkPagamentoCalculo.Dados(
-                LinkPagamentoCalculo.validarValor(req.valor(), saldo),
+                composicao.valor(),
                 LinkPagamentoCalculo.validarDescricao(req.descricao(), titulo.getDescricao()),
                 LinkPagamentoCalculo.validarValidade(req.validade(), LocalDate.now(LinkPagamentoCalculo.FUSO)),
                 req.pagamentoUnico() != null ? req.pagamentoUnico() : padrao.isPagamentoUnico(),
@@ -101,7 +108,7 @@ public class LinkPagamentoService {
         // duplo clique: mesmo título, mesmos dados, janela curta => devolve o link existente em vez de criar outro
         LocalDateTime limite = LocalDateTime.now().minusMinutes(JANELA_DUPLO_CLIQUE_MINUTOS);
         for (ContaReceberLinkPagamento existente : repository.findByContaReceberIdAndStatusAndCriadoEmAfter(titulo.getId(), StatusLinkPagamento.ATIVO, limite)) {
-            if (LinkPagamentoCalculo.mesmosDados(dados, existente) && existente.getModo() == modo
+            if (LinkPagamentoCalculo.mesmosDados(dados, existente) && LinkPagamentoCalculo.mesmaComposicao(composicao, existente) && existente.getModo() == modo
                     && java.util.Objects.equals(banco == null ? null : banco.getId(), existente.getBanco() == null ? null : existente.getBanco().getId())) {
                 return new Resultado(resposta(existente, padrao, true), true);
             }
@@ -115,6 +122,10 @@ public class LinkPagamentoService {
         l.setOrderNsu(orderNsu);
         l.setUrl(criado.url());
         l.setValor(dados.valor());
+        l.setValorPrincipal(composicao.principal());
+        l.setJuros(composicao.juros());
+        l.setMulta(composicao.multa());
+        l.setDesconto(composicao.desconto());
         l.setDescricao(dados.descricao());
         l.setValidade(dados.validade());
         l.setPagamentoUnico(dados.pagamentoUnico());
@@ -134,6 +145,8 @@ public class LinkPagamentoService {
         l.setCriadoEm(LocalDateTime.now());
         l = repository.save(l);
         cicloVida.registrar(titulo, "LINK_PAGAMENTO_GERADO", "Link de pagamento nº " + l.getId() + " gerado no valor de " + LinkPagamentoCalculo.moeda(l.getValor())
+                + (l.temEncargos() ? " (principal " + LinkPagamentoCalculo.moeda(l.principal()) + ", juros " + LinkPagamentoCalculo.moeda(l.getJuros())
+                        + ", multa " + LinkPagamentoCalculo.moeda(l.getMulta()) + ", desconto " + LinkPagamentoCalculo.moeda(l.getDesconto()) + ")" : "")
                 + " (" + (l.getValidade() == null ? "sem validade" : "válido até " + LinkPagamentoCalculo.data(l.getValidade()))
                 + "; PIX " + (l.isPixHabilitado() ? "habilitado" : "desabilitado") + "; pagamento " + (l.isPagamentoUnico() ? "único" : "não único")
                 + (modo == ModoLinkPagamento.AUTOMATICO ? "; baixa automática no banco " + banco.getNome() : "; baixa manual") + ").");
@@ -242,6 +255,7 @@ public class LinkPagamentoService {
                 l.getStatus().name(), l.getRecebimentoId(), l.getCriadoEm(), usuarioResumoMapper.toResumoDTO(l.getCriadoPor()), reaproveitado,
                 LinkPagamentoCalculo.renderizar(padrao.getTextoWhatsapp(), LinkPagamentoCalculo.TEXTO_WHATSAPP_PADRAO, nome, l.getValor(), l.getDescricao(), l.getUrl(), l.getValidade()),
                 LinkPagamentoCalculo.renderizar(padrao.getTextoEmail(), LinkPagamentoCalculo.TEXTO_EMAIL_PADRAO, nome, l.getValor(), l.getDescricao(), l.getUrl(), l.getValidade()),
-                l.getModo().name(), l.getBanco() == null ? null : l.getBanco().getId(), l.getBanco() == null ? null : l.getBanco().getNome(), l.getTransactionNsu());
+                l.getModo().name(), l.getBanco() == null ? null : l.getBanco().getId(), l.getBanco() == null ? null : l.getBanco().getNome(), l.getTransactionNsu(),
+                l.principal(), l.getJuros(), l.getMulta(), l.getDesconto());
     }
 }

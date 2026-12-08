@@ -50,7 +50,13 @@ public final class BaixaAutomaticaCalculo {
 
     // descontoPix/descontoCartao: percentuais configurados no link (nulo = sem desconto); meio: capture_method confirmado (pix, credit_card)
     public record LinkInfo(StatusLinkPagamento status, ModoLinkPagamento modo, BigDecimal valor, String transactionNsuPago, boolean bancoAtivo,
-                           BigDecimal descontoPix, BigDecimal descontoCartao, String meio) {
+                           BigDecimal descontoPix, BigDecimal descontoCartao, String meio, BigDecimal principal) {
+        // principal nulo = link sem composição (o valor inteiro é principal)
+        public LinkInfo(StatusLinkPagamento status, ModoLinkPagamento modo, BigDecimal valor, String transactionNsuPago, boolean bancoAtivo,
+                        BigDecimal descontoPix, BigDecimal descontoCartao, String meio) {
+            this(status, modo, valor, transactionNsuPago, bancoAtivo, descontoPix, descontoCartao, meio, null);
+        }
+
         public LinkInfo(StatusLinkPagamento status, ModoLinkPagamento modo, BigDecimal valor, String transactionNsuPago, boolean bancoAtivo) {
             this(status, modo, valor, transactionNsuPago, bancoAtivo, null, null, null);
         }
@@ -151,11 +157,16 @@ public final class BaixaAutomaticaCalculo {
 
     public static final String MOTIVO_SEM_TRANSACAO = "Aviso de pagamento sem identificador de transação e sem aviso completo posterior. O payload bruto foi guardado para diagnóstico.";
 
+    public static boolean pagamentoRecusado(String evento) {
+        return "payment_failed".equals(evento) || "failed".equals(evento);
+    }
+
     public static String motivoSinal(String evento) {
         return switch (evento == null ? "" : evento) {
             case "refunded" -> "A InfinitePay informou ESTORNO (refunded) de um pagamento. Nenhuma ação automática foi feita: confira o recebimento e, se for o caso, estorne-o manualmente.";
             case "canceled", "cancelled" -> "A InfinitePay informou o CANCELAMENTO (canceled) da cobrança. Nenhuma ação automática foi feita.";
-            default -> "A InfinitePay informou falha no pagamento (" + (evento == null || evento.isBlank() ? "payment_failed" : evento) + "). Nenhuma ação automática foi feita.";
+            default -> "O pagamento NÃO foi aprovado pela InfinitePay (" + (evento == null || evento.isBlank() ? "payment_failed" : evento)
+                    + ") e nenhum valor foi recebido. Nenhuma ação automática foi feita: o título e o link permanecem como estavam.";
         };
     }
 
@@ -198,7 +209,7 @@ public final class BaixaAutomaticaCalculo {
                 return Decisao.revisao(MotivoRevisao.VALOR_MENOR, "Valor pago (" + moeda(v.paidAmount()) + ") menor que o valor da cobrança (" + moeda(v.amount()) + "): possível desconto de PIX ou cartão.");
             }
         }
-        if (titulo.saldoEmAberto().compareTo(link.valor()) < 0) {
+        if (titulo.saldoEmAberto().compareTo(link.principal() == null ? link.valor() : link.principal()) < 0) {
             return Decisao.revisao(MotivoRevisao.SALDO_INSUFICIENTE, "O saldo em aberto do título (" + moeda(centavos(titulo.saldoEmAberto())) + ") é menor que o valor pago pelo link.");
         }
         if (!formaMapeada) {

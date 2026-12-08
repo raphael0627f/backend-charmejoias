@@ -26,16 +26,20 @@ public class ContaReceberMapper {
     }
 
     public ContaReceberResumoDTO resumo(ContaReceber c, LocalDate hoje, int quantidadeAnexos, TotaisRecebimento pago) {
+        BigDecimal aberto = ContaReceberCalculo.valorAberto(c.getSituacao(), c.getValor(), c.getValorRecebido());
+        EncargosPrevistos previstos = c.encargosPrevistos();
+        EncargosPrevistos.Restante restante = previstos.restante(pago.juros(), pago.multa(), pago.desconto(), aberto);
         return new ContaReceberResumoDTO(c.getId(), c.getNumero(), c.getDescricao(), cliente(c.getCliente()), c.getPagadorNome(),
                 c.getPagadorDocumento(), pagadorExibicao(c), c.getCliente() == null ? "AVULSO" : "CLIENTE", origem(c), categoria(c.getCategoria()),
                 c.getCentroCusto() == null ? null : new ContaReceberResumoDTO.Ref(c.getCentroCusto().getId(), c.getCentroCusto().getNome()),
                 c.getFormaPrevista() == null ? null : new ContaReceberResumoDTO.Ref(c.getFormaPrevista().getId(), c.getFormaPrevista().getNome()),
                 CalculoFinanceiro.arredondar(c.getValor()), CalculoFinanceiro.arredondar(c.getValorRecebido()),
-                ContaReceberCalculo.valorAberto(c.getSituacao(), c.getValor(), c.getValorRecebido()), c.getEmissao(), c.getCompetencia(),
+                aberto, c.getEmissao(), c.getCompetencia(),
                 c.getVencimento(), c.getDocumento(), c.getSituacao(),
                 ContaReceberCalculo.situacaoExibicao(c.getSituacao(), c.getVencimento(), hoje), c.getGrupoParcelamentoId(),
                 c.getParcelaNumero(), c.getParcelaTotal(), c.getCancelamentoMotivo(), c.getCancelamentoEm(), quantidadeAnexos,
-                CalculoFinanceiro.arredondar(pago.total()), CalculoFinanceiro.arredondar(pago.credito()), permiteExcedente(c));
+                CalculoFinanceiro.arredondar(pago.total()), CalculoFinanceiro.arredondar(pago.credito()), permiteExcedente(c),
+                previstos.juros(), previstos.multa(), previstos.desconto(), restante.juros(), restante.multa(), restante.desconto(), restante.total());
     }
 
     // só título de pré-acerto, ainda com saldo (não cancelado nem quitado), aceita valor acima do saldo no recebimento manual
@@ -68,7 +72,9 @@ public class ContaReceberMapper {
                 c.getCreatedAt(), c.getUpdatedAt(), mapper.usuario(c.getCreatedBy()), mapper.usuario(c.getUpdatedBy()), anexos.stream().map(this::anexo).toList(), null,
                 CalculoFinanceiro.arredondar(pago.total()), CalculoFinanceiro.arredondar(pago.principal()), CalculoFinanceiro.arredondar(pago.juros()),
                 CalculoFinanceiro.arredondar(pago.multa()), CalculoFinanceiro.arredondar(pago.desconto()), CalculoFinanceiro.arredondar(pago.taxaCliente()),
-                CalculoFinanceiro.arredondar(pago.credito()), pago.creditoAplicado(), consignacao, r.permiteExcedente());
+                CalculoFinanceiro.arredondar(pago.credito()), pago.creditoAplicado(), consignacao, r.permiteExcedente(),
+                r.jurosPrevisto(), r.multaPrevista(), r.descontoPrevisto(), r.jurosPrevistoRestante(), r.multaPrevistaRestante(), r.descontoPrevistoRestante(),
+                r.totalPrevisto());
     }
 
     public ContaReceberAnexoDTO anexo(ContaReceberAnexo a) {

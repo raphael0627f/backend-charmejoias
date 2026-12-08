@@ -417,4 +417,48 @@ class LinkPagamentoServicosTest {
                 () -> comEmail.enviarEmail(1L, new InfinitePayDTOs.EnviarEmailRequest(List.of("maria@exemplo.com"), null, null)));
         verifyNoInteractions(emailService);
     }
+
+    // ---------- juros, multa e desconto previstos ----------
+
+    private ContaReceber comPrevistos(long id, String valor, String juros, String multa, String desconto) {
+        ContaReceber t = titulo(id, SituacaoContaReceber.ABERTO, valor, "0");
+        t.definirEncargosPrevistos(com.manager.app.financeiro.EncargosPrevistos.de(new BigDecimal(juros), new BigDecimal(multa), new BigDecimal(desconto)));
+        when(client.criarLink(eq(CHAVE), anyMap())).thenReturn(new InfinitePayClient.LinkCriado("https://checkout.simulado/x", "{}"));
+        return t;
+    }
+
+    @Test
+    void linkDoSaldoInteiroCobraOPrevistoEGuardaAComposicao() {
+        configurar();
+        comPrevistos(8, "100.00", "5", "3", "2");
+        InfinitePayDTOs.LinkResponse l = service.gerar(8L, null).link();
+        assertEquals(new BigDecimal("106.00"), l.valor());
+        assertEquals(new BigDecimal("100.00"), l.valorPrincipal());
+        assertEquals(new BigDecimal("5.00"), l.juros());
+        assertEquals(new BigDecimal("3.00"), l.multa());
+        assertEquals(new BigDecimal("2.00"), l.desconto());
+        assertTrue(salvos.get(0).temEncargos());
+        @SuppressWarnings("unchecked") ArgumentCaptor<Map<String, Object>> pedido = ArgumentCaptor.forClass(Map.class);
+        verify(client).criarLink(eq(CHAVE), pedido.capture());
+        assertTrue(pedido.getValue().get("items").toString().contains("price=10600"));
+    }
+
+    @Test
+    void linkParcialNaoLevaEncargosEValorAcimaDoSaldoContinuaRecusado() {
+        configurar();
+        comPrevistos(9, "100.00", "5", "3", "0");
+        InfinitePayDTOs.LinkResponse l = service.gerar(9L, new InfinitePayDTOs.LinkRequest(null, new BigDecimal("40"), null, null, null, null, null, null, null, null)).link();
+        assertEquals(new BigDecimal("40.00"), l.valor());
+        assertEquals(new BigDecimal("40.00"), l.valorPrincipal());
+        assertEquals(new BigDecimal("0.00"), l.juros());
+        assertThrows(ItemInvalidoException.class, () -> service.gerar(9L,
+                new InfinitePayDTOs.LinkRequest(null, new BigDecimal("108"), null, null, null, null, null, null, null, null)));
+    }
+
+    @Test
+    void linkAnteriorSemComposicaoContinuaComoPrincipal() {
+        ContaReceberLinkPagamento antigo = link(1, titulo(10, SituacaoContaReceber.ABERTO, "10.00", "0"), StatusLinkPagamento.ATIVO);
+        assertEquals(new BigDecimal("10.00"), antigo.principal());
+        assertFalse(antigo.temEncargos());
+    }
 }

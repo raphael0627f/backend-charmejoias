@@ -41,6 +41,8 @@ public class ContaPagarLoteService {
                 if (item.parcelamento() != null) throw new ItemInvalidoException("O lançamento em lote não aceita parcelamento.");
                 if (item.recorrencia() != null) throw new ItemInvalidoException("O lançamento em lote não aceita recorrência.");
                 if (item.clienteId() != null) throw new ItemInvalidoException("O lançamento em lote não aceita cliente como favorecido. Informe o favorecido em texto.");
+                EncargosPrevistos.informados(item.jurosPrevisto(), item.multaPrevista(), item.descontoPrevisto(), EncargosPrevistos.NENHUM)
+                        .exigirVazio("O lançamento em lote não aceita juros, multa ou desconto previstos.");
                 Set<ConstraintViolation<ContaPagarRequestDTO>> violacoes = validator.validate(item);
                 if (!violacoes.isEmpty()) {
                     ConstraintViolation<ContaPagarRequestDTO> v = violacoes.stream().min(Comparator.comparing(c -> c.getPropertyPath().toString())).get();

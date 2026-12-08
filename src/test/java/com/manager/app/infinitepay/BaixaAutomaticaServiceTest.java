@@ -348,4 +348,110 @@ class BaixaAutomaticaServiceTest {
         assertEquals(1, r.getBaixados());
         assertEquals(InfinitePayEvento.Status.IGNORADO, banco.get(1L).getStatus());
     }
+
+    private void linkComEncargos() {
+        link.setValorPrincipal(new BigDecimal("15.00"));
+        link.setJuros(new BigDecimal("2.00"));
+        link.setMulta(new BigDecimal("1.00"));
+        link.setDesconto(new BigDecimal("0.50"));
+        link.setValor(new BigDecimal("17.50"));
+        ContaReceberRecebimento rec = new ContaReceberRecebimento();
+        rec.setId(99L);
+        when(recebimentoService.receberAutomaticoComposto(any(), anyLong(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any())).thenReturn(rec);
+    }
+
+    @Test
+    void baixaDeLinkComEncargosSeparaPrincipalJurosMultaEDesconto() {
+        linkComEncargos();
+        fila(item(1, "paid", pagamento("paid", "CR-7-0", "T1", 1750, 1750), "T1"));
+        confirmaPago(1750, 1750);
+        assertEquals(1, service.ciclo().getBaixados());
+        verify(recebimentoService).receberAutomaticoComposto(eq(titulo), eq(1L), any(), any(), eq(new BigDecimal("15.00")), eq(new BigDecimal("2.00")),
+                eq(new BigDecimal("1.00")), eq(new BigDecimal("0.50")), eq(new BigDecimal("0.00")), anyString(), eq(link), eq("T1"));
+    }
+
+    @Test
+    void linkComEncargosSomaODescontoPercentualEPagamentoAposBaixaParcialVaiParaRevisao() {
+        linkComEncargos();
+        link.setDescontoCartao(new BigDecimal("10"));
+        fila(item(1, "paid", pagamento("paid", "CR-7-0", "T1", 1750, 1575), "T1"));
+        confirmaPago(1750, 1575);
+        service.ciclo();
+        verify(recebimentoService).receberAutomaticoComposto(any(), anyLong(), any(), any(), eq(new BigDecimal("15.00")), any(), any(),
+                eq(new BigDecimal("2.25")), any(), anyString(), any(), anyString());
+
+        // saldo menor que o principal do link (houve baixa manual): revisão
+        banco.clear();
+        titulo.setSituacao(SituacaoContaReceber.RECEBIDO_PARCIAL);
+        titulo.setValorRecebido(new BigDecimal("5.00"));
+        link.setStatus(StatusLinkPagamento.ATIVO);
+        clearInvocations(recebimentoService);
+        fila(item(2, "paid", pagamento("paid", "CR-7-0", "T2", 1750, 1750), "T2"));
+        confirmaPago(1750, 1750);
+        assertEquals(1, service.ciclo().getRevisao());
+        verifyNoInteractions(recebimentoService);
+    }
+
+    @Test
+    void avisosDaInfinitePayVinculamOLinkSemBaixarNemMudarStatus() {
+        int n = 0;
+        for (String evento : List.of("payment_failed", "refunded", "canceled")) {
+            banco.clear();
+            n++;
+            fila(item(n, evento, pagamento(evento, "CR-7-0", "S" + n, 1500, 1500), "S" + n));
+            assertEquals(1, service.ciclo().getRevisao());
+            assertSame(link, unico().getLink());
+            assertEquals(MotivoRevisao.EVENTO_INFORMATIVO.name(), unico().getMotivoCodigo());
+            assertEquals(evento.equals("payment_failed"), unico().getMotivo().contains("nenhum valor foi recebido"));
+        }
+        assertEquals(StatusLinkPagamento.ATIVO, link.getStatus());
+        assertEquals(SituacaoContaReceber.ABERTO, titulo.getSituacao());
+        verifyNoInteractions(recebimentoService);
+    }
+
+    // baixa composta de ponta a ponta com o serviço de recebimento REAL (só os repositórios são simulados)
+    @Test
+    void baixaCompostaRealGravaAComposicaoEAbateSoOPrincipal() {
+        linkComEncargos();
+        var recebimentos = mock(com.manager.app.financeiro.ContaReceberRecebimentoRepository.class);
+        var movimentacoes = mock(com.manager.app.financeiro.MovimentacaoBancoRepository.class);
+        var bancos = mock(com.manager.app.financeiro.BancoRepository.class);
+        when(bancos.findByIdForUpdate(1L)).thenReturn(Optional.of(link.getBanco()));
+        when(recebimentos.save(any())).thenAnswer(i -> {
+            ContaReceberRecebimento r = i.getArgument(0);
+            r.setId(77L);
+            return r;
+        });
+        FormaPagamento forma = new FormaPagamento();
+        forma.setId(11L);
+        forma.setNome("Cartão de crédito");
+        forma.setAtivo(true);
+        when(automatico.formaPorCaptura(anyString())).thenReturn(forma);
+        titulo.setNumero(7L);
+        titulo.setDescricao("Venda");
+        titulo.setPagadorNome("Pagador de teste");
+        ContaReceberRecebimentoService real = new ContaReceberRecebimentoService(contaReceberService,
+                mock(com.manager.app.financeiro.ContaReceberRepository.class), recebimentos, mock(com.manager.app.financeiro.ContaReceberEventoRepository.class),
+                movimentacoes, bancos, null, null, null, null, tm, mock(LinkPagamentoCicloVida.class),
+                mock(com.manager.app.financeiro.ExcedenteAcertoService.class), null);
+        BaixaAutomaticaService comServicoReal = new BaixaAutomaticaService(receptor, automatico, configuracao, client, eventos, links, contaReceberService, real, trava,
+                JsonMapper.builder().build(), tm);
+        fila(item(1, "paid", pagamento("paid", "CR-7-0", "T1", 1750, 1750), "T1"));
+        confirmaPago(1750, 1750);
+
+        assertEquals(1, comServicoReal.ciclo().getBaixados());
+
+        var rec = org.mockito.ArgumentCaptor.forClass(ContaReceberRecebimento.class);
+        verify(recebimentos).save(rec.capture());
+        assertEquals(new BigDecimal("15.00"), rec.getValue().getValorPrincipal());
+        assertEquals(new BigDecimal("2.00"), rec.getValue().getJuros());
+        assertEquals(new BigDecimal("1.00"), rec.getValue().getMulta());
+        assertEquals(new BigDecimal("0.50"), rec.getValue().getDesconto());
+        assertEquals(new BigDecimal("17.50"), rec.getValue().getValorTotal());
+        var mov = org.mockito.ArgumentCaptor.forClass(com.manager.app.financeiro.MovimentacaoBanco.class);
+        verify(movimentacoes).save(mov.capture());
+        assertEquals(new BigDecimal("17.50"), mov.getValue().getValor());
+        assertEquals(0, new BigDecimal("15.00").compareTo(titulo.getValorRecebido()));
+        assertEquals(SituacaoContaReceber.RECEBIDO, titulo.getSituacao());
+    }
 }

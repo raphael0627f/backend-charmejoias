@@ -133,8 +133,16 @@ public class ContaReceberRecebimentoService {
     public ContaReceberRecebimento receberAutomaticoComDesconto(ContaReceber titulo, Long bancoId, FormaPagamento forma, LocalDate data, BigDecimal principal,
                                                                 BigDecimal taxaCliente, BigDecimal desconto, String observacao,
                                                                 com.manager.app.infinitepay.ContaReceberLinkPagamento link, String transactionNsu) {
+        return receberAutomaticoComposto(titulo, bancoId, forma, data, principal, null, null, desconto, taxaCliente, observacao, link, transactionNsu);
+    }
+
+    // composição gravada no link (principal, juros, multa, desconto): só o principal abate o título
+    @Transactional
+    public ContaReceberRecebimento receberAutomaticoComposto(ContaReceber titulo, Long bancoId, FormaPagamento forma, LocalDate data, BigDecimal principal,
+                                                             BigDecimal juros, BigDecimal multa, BigDecimal desconto, BigDecimal taxaCliente, String observacao,
+                                                             com.manager.app.infinitepay.ContaReceberLinkPagamento link, String transactionNsu) {
         Banco banco = bancoRepository.findByIdForUpdate(bancoId).orElseThrow(() -> new ItemInvalidoException("O banco de destino do link não foi encontrado."));
-        RecebimentoCalculo.ResultadoRecebimento r = RecebimentoCalculo.receber(titulo, banco, forma, data, principal, null, null,
+        RecebimentoCalculo.ResultadoRecebimento r = RecebimentoCalculo.receber(titulo, banco, forma, data, principal, juros, multa,
                 desconto != null && desconto.signum() > 0 ? desconto : null, observacao, null, LocalDate.now());
         ContaReceberRecebimento rec = r.recebimento();
         rec.setOrigem(ContaReceberRecebimento.Origem.INFINITEPAY);
@@ -242,7 +250,11 @@ public class ContaReceberRecebimentoService {
         FormaPagamento forma = formaPagamentoRepository.findById(r.formaPagamentoId())
                 .orElseThrow(() -> new ItemInvalidoException("A forma de pagamento informada não foi encontrada."));
         BigDecimal saldo = RecebimentoCalculo.saldoIntegral(titulo);
-        Aplicado a = aplicar(titulo, banco, forma, r.dataRecebimento(), saldo, null, null, null, r.observacao());
+        // aplica o que resta dos previstos do título (zero quando não há)
+        TotaisRecebimento aplicado = titulo.encargosPrevistos().vazio() ? TotaisRecebimento.ZERO
+                : recebimentoRepository.totaisPorTitulo(List.of(id)).stream().findFirst().orElse(TotaisRecebimento.ZERO);
+        EncargosPrevistos.Restante resto = titulo.encargosPrevistos().restante(aplicado.juros(), aplicado.multa(), aplicado.desconto(), saldo);
+        Aplicado a = aplicar(titulo, banco, forma, r.dataRecebimento(), saldo, resto.juros(), resto.multa(), resto.desconto(), r.observacao());
         return new RecebimentoDTOs.ItemLote(id, titulo.getNumero(), true, a.recebimento().getId(), a.recebimento().getValorTotal(),
                 ContaReceberCalculo.valorAberto(titulo.getSituacao(), titulo.getValor(), titulo.getValorRecebido()), titulo.getSituacao().name(), null);
     }
