@@ -1,0 +1,60 @@
+# Juros, multa e desconto previstos no título (6.9) — contrato para o front
+
+Branch `feat/encargos-previstos` · migration **V89** · sem prefixo `/api` · erros em `RestErrorMenssage` (`menssage`).
+
+## 1) Criar e editar (receber e pagar)
+`POST/PUT /contas-receber` e `POST/PUT /contas-pagar` aceitam três campos opcionais (decimal, até 2 casas, ≥ 0):
+`jurosPrevisto`, `multaPrevista`, `descontoPrevisto`.
+
+- Criação: ausente = 0.
+- Edição (PUT): **ausente = mantém o valor atual**; para remover, envie `0`.
+- Com `parcelamento`, são os **totais**: o backend divide igualmente, com a diferença de centavos na última (inclusive quando os valores das parcelas são personalizados).
+- Desconto deve ser **menor** que valor + juros + multa (em cada título/parcela). Senão: 400 "O desconto previsto deve ser inferior à soma do valor, dos juros e da multa."
+- Edição permitida enquanto o título não estiver quitado nem cancelado. No título quitado (que só permite alterar a observação), enviar valor diferente → 400.
+- Título editado com recebimento parcial: pode reduzir o previsto abaixo do já aplicado (o restante fica 0).
+
+Não aceitam previstos (valor diferente de 0 → 400):
+- títulos gerados pelo sistema (consignação, pré-acerto, acerto, devolução de excedente): "Títulos gerados pelo sistema não admitem juros, multa ou desconto previstos.";
+- criação de **recorrência** (`POST /contas-pagar` com `recorrencia`);
+- **lançamento em lote** de Contas a Pagar (a linha é recusada).
+
+Título de recorrência já existente aceita previstos na edição individual, sem propagar à série.
+Duplicar título: não há rota própria no backend; o front cria um título novo e, se quiser copiar os previstos, envia os três campos.
+
+## 2) Resposta do título (lista, detalhe e parcelas)
+| campo | significado |
+|---|---|
+| `jurosPrevisto`, `multaPrevista`, `descontoPrevisto` | o que foi digitado no título |
+| `jurosPrevistoRestante`, `multaPrevistaRestante`, `descontoPrevistoRestante` | max(0, previsto − aplicado nos recebimentos/pagamentos não estornados) |
+| `totalPrevisto` | saldo em aberto + juros restante + multa restante − desconto restante |
+
+- Título quitado ou cancelado: restantes e `totalPrevisto` = 0.
+- O desconto restante é limitado a saldo + juros + multa restantes − 0,01 (o total nunca zera nem fica negativo).
+- Estorno devolve o restante automaticamente.
+- `valorAberto`, totais da lista, Fluxo de Caixa e inadimplência **não mudam** (só principal).
+
+## 3) Receber / pagar
+- Individual: **request sem mudança**; `juros`, `multa`, `desconto` são os valores **finais** (previsto + acrescentado, calculado no front). Pré-preencher "Previsto no título" com os `...Restante`.
+- Em lote: request sem mudança; o backend aplica o restante de cada título. `valorRecebido`/`valorPago` de cada item e o total da resposta já incluem os encargos. Não há endpoint de prévia: o total antes de confirmar é a soma de `totalPrevisto` dos títulos selecionados.
+
+## 4) Link de pagamento InfinitePay
+`POST` de geração (mesma rota e corpo):
+- `valor` continua sendo o **PRINCIPAL** (de 1,00 até o saldo em aberto). **Não** envie o total com encargos.
+- Ausente ou igual ao saldo em aberto → o link cobra `totalPrevisto` (principal + restantes). Menor que o saldo → link parcial, **sem encargos**.
+- Limites: principal ≤ saldo (como antes); com encargos, o **total cobrado** deve ser ≥ 1,00.
+
+`LinkResponse`:
+| campo | significado |
+|---|---|
+| `valor` | **total cobrado** no link (o que o cliente paga; usado nos textos de WhatsApp/e-mail) |
+| `valorPrincipal` | parte que abate o título |
+| `juros`, `multa`, `desconto` | composição; `valor = valorPrincipal + juros + multa − desconto` |
+
+Links anteriores: `valorPrincipal = valor` e encargos 0. A composição fica gravada no link e não muda se o título for editado depois.
+Atenção: `descontoPix`/`descontoCartao` continuam sendo **percentuais** da InfinitePay; `desconto` é o valor em reais da composição.
+
+**Recebimento manual com `linkId`:** preencha `valorPrincipal` = `link.valorPrincipal` e `juros`/`multa`/`desconto` = os do link (na tela, como "Previsto"); o usuário pode ajustar (por exemplo, somar ao desconto o desconto de PIX/cartão efetivamente concedido). Se o saldo em aberto hoje for menor que `link.valorPrincipal`, limite o principal ao saldo.
+
+**Baixa automática:** separa principal, juros, multa e desconto pela composição do link (o desconto percentual de PIX/cartão, quando houver, soma-se ao desconto).
+
+**Revisão InfinitePay, ação Aplicar:** em link **com encargos** e valor pago **menor** que o cobrado → 400 "O link inclui juros, multa ou desconto e o valor pago é menor que o cobrado. Registre o recebimento no título, informando o link de pagamento e os valores correspondentes." (links sem encargos não mudam).
