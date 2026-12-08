@@ -325,9 +325,13 @@ public class RevisaoInfinitePayService {
                 if (!Boolean.TRUE.equals(req.confirmarValorMenor())) {
                     throw new ItemInvalidoException("O valor pago é menor que o cobrado. Confirme a baixa do valor efetivamente pago para continuar.");
                 }
+                if (link.temEncargos()) {
+                    throw new ItemInvalidoException("O link inclui juros, multa ou desconto e o valor pago é menor que o cobrado. Registre o recebimento no título, "
+                            + "informando o link de pagamento e os valores correspondentes.");
+                }
                 principal = BigDecimal.valueOf(check.paidAmount()).movePointLeft(2);
             } else {
-                principal = link.getValor();
+                principal = link.principal();
                 taxa = BigDecimal.valueOf(check.paidAmount() - check.amount()).movePointLeft(2);
             }
             BigDecimal aberto = ContaReceberCalculo.valorAberto(titulo.getSituacao(), titulo.getValor(), titulo.getValorRecebido());
@@ -343,7 +347,10 @@ public class RevisaoInfinitePayService {
             String obs = BaixaAutomaticaCalculo.observacao(new BaixaAutomaticaCalculo.Payload(true, p.evento(), p.orderNsu(), p.transactionNsu(), p.slug(), check.amount(),
                     check.paidAmount(), captura, check.installments() != null ? check.installments() : p.installments(), List.of()), taxa);
             obs = (obs.length() > 470 ? obs.substring(0, 470) : obs) + " Aplicado após revisão.";
-            ContaReceberRecebimento rec = recebimentoService.receberAutomatico(titulo, banco.getId(), forma, data, principal, taxa, obs, link, p.transactionNsu());
+            ContaReceberRecebimento rec = link.temEncargos()
+                    ? recebimentoService.receberAutomaticoComposto(titulo, banco.getId(), forma, data, principal, link.getJuros(), link.getMulta(), link.getDesconto(),
+                            taxa, obs, link, p.transactionNsu())
+                    : recebimentoService.receberAutomatico(titulo, banco.getId(), forma, data, principal, taxa, obs, link, p.transactionNsu());
             e.setStatus(InfinitePayEvento.Status.PROCESSADO);
             e.setRecebimentoId(rec.getId());
             e.setResolvidoEm(LocalDateTime.now());

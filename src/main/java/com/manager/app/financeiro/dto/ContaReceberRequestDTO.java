@@ -25,7 +25,19 @@ public record ContaReceberRequestDTO(
         @Size(max = 60, message = "O documento deve ter no máximo 60 caracteres.") String documento,
         Long formaPrevistaId,
         @Size(max = 1000, message = "A observação deve ter no máximo 1000 caracteres.") String observacao,
-        Parcelamento parcelamento) {
+        Parcelamento parcelamento,
+        // previstos opcionais; com parcelamento são os totais. No PUT, ausente mantém o valor atual (0 remove)
+        BigDecimal jurosPrevisto,
+        BigDecimal multaPrevista,
+        BigDecimal descontoPrevisto) {
+
+    // sem previstos (títulos gerados pelo sistema)
+    public ContaReceberRequestDTO(String descricao, UUID clienteId, String pagadorNome, String pagadorDocumento, Long categoriaId, Long centroCustoId,
+                                  BigDecimal valor, LocalDate emissao, String competencia, LocalDate vencimento, String documento, Long formaPrevistaId,
+                                  String observacao, Parcelamento parcelamento) {
+        this(descricao, clienteId, pagadorNome, pagadorDocumento, categoriaId, centroCustoId, valor, emissao, competencia, vencimento, documento,
+                formaPrevistaId, observacao, parcelamento, null, null, null);
+    }
 
     public record Parcelamento(Integer quantidade, LocalDate primeiroVencimento, IntervaloParcelamento intervalo,
                                List<LocalDate> datas, List<BigDecimal> valores) {

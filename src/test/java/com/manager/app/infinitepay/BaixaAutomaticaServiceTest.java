@@ -348,4 +348,47 @@ class BaixaAutomaticaServiceTest {
         assertEquals(1, r.getBaixados());
         assertEquals(InfinitePayEvento.Status.IGNORADO, banco.get(1L).getStatus());
     }
+
+    private void linkComEncargos() {
+        link.setValorPrincipal(new BigDecimal("15.00"));
+        link.setJuros(new BigDecimal("2.00"));
+        link.setMulta(new BigDecimal("1.00"));
+        link.setDesconto(new BigDecimal("0.50"));
+        link.setValor(new BigDecimal("17.50"));
+        ContaReceberRecebimento rec = new ContaReceberRecebimento();
+        rec.setId(99L);
+        when(recebimentoService.receberAutomaticoComposto(any(), anyLong(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any())).thenReturn(rec);
+    }
+
+    @Test
+    void baixaDeLinkComEncargosSeparaPrincipalJurosMultaEDesconto() {
+        linkComEncargos();
+        fila(item(1, "paid", pagamento("paid", "CR-7-0", "T1", 1750, 1750), "T1"));
+        confirmaPago(1750, 1750);
+        assertEquals(1, service.ciclo().getBaixados());
+        verify(recebimentoService).receberAutomaticoComposto(eq(titulo), eq(1L), any(), any(), eq(new BigDecimal("15.00")), eq(new BigDecimal("2.00")),
+                eq(new BigDecimal("1.00")), eq(new BigDecimal("0.50")), eq(new BigDecimal("0.00")), anyString(), eq(link), eq("T1"));
+    }
+
+    @Test
+    void linkComEncargosSomaODescontoPercentualEPagamentoAposBaixaParcialVaiParaRevisao() {
+        linkComEncargos();
+        link.setDescontoCartao(new BigDecimal("10"));
+        fila(item(1, "paid", pagamento("paid", "CR-7-0", "T1", 1750, 1575), "T1"));
+        confirmaPago(1750, 1575);
+        service.ciclo();
+        verify(recebimentoService).receberAutomaticoComposto(any(), anyLong(), any(), any(), eq(new BigDecimal("15.00")), any(), any(),
+                eq(new BigDecimal("2.25")), any(), anyString(), any(), anyString());
+
+        // saldo menor que o principal do link (houve baixa manual): revisão
+        banco.clear();
+        titulo.setSituacao(SituacaoContaReceber.RECEBIDO_PARCIAL);
+        titulo.setValorRecebido(new BigDecimal("5.00"));
+        link.setStatus(StatusLinkPagamento.ATIVO);
+        clearInvocations(recebimentoService);
+        fila(item(2, "paid", pagamento("paid", "CR-7-0", "T2", 1750, 1750), "T2"));
+        confirmaPago(1750, 1750);
+        assertEquals(1, service.ciclo().getRevisao());
+        verifyNoInteractions(recebimentoService);
+    }
 }

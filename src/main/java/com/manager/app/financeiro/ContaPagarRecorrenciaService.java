@@ -300,9 +300,11 @@ public class ContaPagarRecorrenciaService {
         CategoriaDespesa pai = g.getCategoria().getPai();
         ContaPagarResumoDTO.CategoriaRef categoria = new ContaPagarResumoDTO.CategoriaRef(g.getCategoria().getId(), g.getCategoria().getNome(),
                 pai == null ? null : pai.getId(), pai == null ? null : pai.getNome());
-        List<ContaPagarResumoDTO> proximas = contaPagarRepository
+        List<ContaPagar> futuras = contaPagarRepository
                 .findTop6ByRecorrenciaIdAndSituacaoNotAndVencimentoGreaterThanEqualOrderByVencimentoAscIdAsc(g.getId(), SituacaoContaPagar.CANCELADO, hoje).stream()
-                .limit(PROXIMAS).map(t -> mapper.resumo(t, hoje)).toList();
+                .limit(PROXIMAS).toList();
+        java.util.Map<Long, TotaisPagamento> aplicados = TotaisPagamento.porTitulo(pagamentoRepository, futuras.stream().map(ContaPagar::getId).toList());
+        List<ContaPagarResumoDTO> proximas = futuras.stream().map(t -> mapper.resumo(t, hoje, 0, TotaisPagamento.de(aplicados, t.getId()))).toList();
         List<ContaPagarDetalheDTO.Evento> eventos = eventoRegraRepository.findByRecorrenciaIdOrderByIdAsc(g.getId()).stream()
                 .map(e -> new ContaPagarDetalheDTO.Evento(e.getId(), e.getEvento(), e.getDetalhe(), financeiroMapper.usuario(e.getUsuario()), e.getDataHora())).toList();
         return new RecorrenciaDTOs.Regra(g.getId(), g.getPeriodicidade(), g.getDataInicio(), g.getDataFim(), g.isAtiva(), g.isValorVariavel(), g.getDescricao(), g.getFavorecido(),

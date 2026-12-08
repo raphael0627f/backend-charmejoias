@@ -54,7 +54,9 @@ public final class InfinitePayDTOs {
                                BigDecimal descontoPix, BigDecimal descontoCartao, boolean exigeEnderecoEntrega, ClienteResponse cliente,
                                String status, Long recebimentoId, LocalDateTime criadoEm, UsuarioResumoDTO criadoPor, boolean reaproveitado,
                                String textoWhatsapp, String textoEmail,
-                               String modo, Long bancoId, String bancoNome, String transactionNsu) {
+                               String modo, Long bancoId, String bancoNome, String transactionNsu,
+                               // composição do valor cobrado (valor = valorPrincipal + juros + multa - desconto)
+                               BigDecimal valorPrincipal, BigDecimal juros, BigDecimal multa, BigDecimal desconto) {
     }
 
     public record MarcarPagoRequest(Long recebimentoId,

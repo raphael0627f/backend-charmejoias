@@ -318,4 +318,17 @@ class RevisaoInfinitePayServiceTest {
         assertTrue(RevisaoInfinitePayService.avisoConfirmadoSemBaixa("BANCO_DESATIVADO", "x").contains("banco de destino do link está desativado"));
         assertTrue(RevisaoInfinitePayService.avisoConfirmadoSemBaixa("VALOR_MENOR", "Valor pago menor que o cobrado").startsWith("O pagamento foi confirmado, mas não foi baixado"));
     }
+
+    @Test
+    void aplicarValorMenorEmLinkComEncargosEhRecusado() {
+        link.setValorPrincipal(new BigDecimal("14.00"));
+        link.setJuros(new BigDecimal("1.00"));
+        ev.setMotivoCodigo("VALOR_MENOR");
+        doReturn(new InfinitePayClient.PagamentoVerificado(true, true, 1500, 1400, 1, "pix")).when(client)
+                .verificarPagamento(anyString(), anyString(), anyString(), anyString(), anyString());
+        ItemInvalidoException e = assertThrows(ItemInvalidoException.class, () -> service.aplicar(3L, new RevisaoDTOs.AplicarRequest(null, 11L, true)));
+        assertTrue(e.getMessage().contains("Registre o recebimento no título"));
+        verify(recebimentoService, never()).receberAutomatico(any(), anyLong(), any(), any(), any(), any(), any(), any(), any());
+        verify(recebimentoService, never()).receberAutomaticoComposto(any(), anyLong(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any());
+    }
 }

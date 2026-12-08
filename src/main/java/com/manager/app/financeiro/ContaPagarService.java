@@ -91,13 +91,18 @@ public class ContaPagarService {
         UUID grupo = null;
 
         if (r.recorrencia() == null) RecorrenciaCalculo.valorVariavel(r); // recusa o indicador de valor variável fora de recorrência
+        EncargosPrevistos previstos = EncargosPrevistos.informados(r.jurosPrevisto(), r.multaPrevista(), r.descontoPrevisto(), EncargosPrevistos.NENHUM);
         if (r.recorrencia() != null) {
+            previstos.exigirVazio("Lançamento recorrente não admite juros, multa ou desconto previstos. Informe-os na edição do título gerado.");
             return recorrenciaService.criar(base, r, hoje, emissao);
         }
         if (r.parcelamento() == null) {
             if (r.vencimento() == null) throw new ItemInvalidoException("O vencimento é obrigatório.");
             String linha = LinhaDigitavel.normalizar(r.linhaDigitavel());
-            titulos.add(novo(base, base.valor(), base.descricao(), emissao, competenciaInformada, r.vencimento(), linha, null, null, null));
+            previstos.validar(base.valor());
+            ContaPagar unico = novo(base, base.valor(), base.descricao(), emissao, competenciaInformada, r.vencimento(), linha, null, null, null);
+            unico.definirEncargosPrevistos(previstos);
+            titulos.add(unico);
         } else {
             ContaPagarRequestDTO.Parcelamento p = r.parcelamento();
             ContaPagarCalculo.validarQuantidade(p.quantidade());
@@ -110,13 +115,17 @@ public class ContaPagarService {
             List<BigDecimal> valores = p.valores() == null || p.valores().isEmpty()
                     ? ContaPagarCalculo.dividir(base.valor(), quantidade)
                     : ContaPagarCalculo.validarValores(p.valores(), base.valor(), quantidade);
+            List<EncargosPrevistos> porParcela = previstos.dividir(quantidade);
             grupo = UUID.randomUUID();
             for (int i = 0; i < quantidade; i++) {
                 String descricao = ContaPagarCalculo.descricaoParcela(base.descricao(), i + 1, quantidade);
                 if (descricao.length() > 200) {
                     throw new ItemInvalidoException("A descrição, acrescida do sufixo da parcela, excede 200 caracteres.");
                 }
-                titulos.add(novo(base, valores.get(i), descricao, emissao, competenciaInformada, datas.get(i), null, grupo, i + 1, quantidade));
+                porParcela.get(i).validar(valores.get(i));
+                ContaPagar parcela = novo(base, valores.get(i), descricao, emissao, competenciaInformada, datas.get(i), null, grupo, i + 1, quantidade);
+                parcela.definirEncargosPrevistos(porParcela.get(i));
+                titulos.add(parcela);
             }
         }
 
@@ -157,7 +166,7 @@ public class ContaPagarService {
     private String detalheCriacao(ContaPagar c) {
         String parcela = c.getParcelaNumero() == null ? "" : " (parcela " + c.getParcelaNumero() + "/" + c.getParcelaTotal() + ")";
         return "Título criado no valor de " + MovimentacaoBancoService.moeda(c.getValor()) + ", com vencimento em "
-                + TextoUtils.data(c.getVencimento()) + parcela + ".";
+                + TextoUtils.data(c.getVencimento()) + parcela + "." + ContaReceberService.descricaoPrevistos(c.encargosPrevistos());
     }
 
     // ---------- consulta ----------
@@ -197,7 +206,9 @@ public class ContaPagarService {
         if (!campo.equals("numero")) sort = sort.and(Sort.by(Sort.Direction.ASC, "numero"));
         Page<ContaPagar> resultado = repository.findAll(spec, PageRequest.of(pagina, tamanho, sort));
         Map<Long, Integer> anexos = contagemAnexos(resultado.getContent().stream().map(ContaPagar::getId).toList());
-        List<ContaPagarResumoDTO> itens = resultado.getContent().stream().map(c -> mapper.resumo(c, hoje, anexos.getOrDefault(c.getId(), 0))).toList();
+        Map<Long, TotaisPagamento> aplicados = TotaisPagamento.porTitulo(pagamentoRepository, resultado.getContent().stream().map(ContaPagar::getId).toList());
+        List<ContaPagarResumoDTO> itens = resultado.getContent().stream()
+                .map(c -> mapper.resumo(c, hoje, anexos.getOrDefault(c.getId(), 0), TotaisPagamento.de(aplicados, c.getId()))).toList();
         return new ContaPagarListaResponseDTO(itens, pagina, tamanho, resultado.getTotalElements(), resultado.getTotalPages(),
                 new ContaPagarListaResponseDTO.Periodo(de, ate), totais(spec, hoje));
     }
@@ -252,7 +263,8 @@ public class ContaPagarService {
         List<Long> ids = new java.util.ArrayList<>(parcelas.stream().map(ContaPagar::getId).toList());
         ids.add(c.getId());
         return mapper.detalhe(c, LocalDate.now(), pagamentos, parcelas, eventoRepository.findByContaPagarIdOrderByIdAsc(c.getId()), movimentacoes,
-                contagemAnexos(ids), anexoRepository.findByContaPagarIdOrderByIdAsc(c.getId()), recorrenciaService.resumoDoTitulo(c));
+                contagemAnexos(ids), anexoRepository.findByContaPagarIdOrderByIdAsc(c.getId()), recorrenciaService.resumoDoTitulo(c),
+                TotaisPagamento.porTitulo(pagamentoRepository, parcelas.stream().map(ContaPagar::getId).toList()));
     }
 
     private Map<Long, Integer> contagemAnexos(List<Long> ids) {
@@ -300,6 +312,9 @@ public class ContaPagarService {
         String competencia = r.competencia() == null || r.competencia().isBlank() ? c.getCompetencia() : ContaPagarCalculo.validarCompetencia(r.competencia());
         String linha = LinhaDigitavel.normalizar(r.linhaDigitavel());
 
+        EncargosPrevistos previstos = EncargosPrevistos.informados(r.jurosPrevisto(), r.multaPrevista(), r.descontoPrevisto(), c.encargosPrevistos());
+        if (c.getExcedenteId() != null) previstos.exigirVazio(ContaReceberService.MSG_PREVISTOS_AUTOMATICO);
+
         List<String> alteracoes = new ArrayList<>();
         PagamentoCalculo.Confirmacao confirmacao = null;
         if (c.getSituacao() == SituacaoContaPagar.PAGO) {
@@ -310,7 +325,8 @@ public class ContaPagarService {
                     || c.getValor().compareTo(base.valor()) != 0 || !c.getVencimento().equals(vencimento) || !c.getEmissao().equals(emissao)
                     || !Objects.equals(c.getCompetencia(), competencia) || !Objects.equals(c.getDocumento(), base.documento())
                     || !Objects.equals(c.getLinhaDigitavel(), linha)
-                    || !Objects.equals(idCliente(c.getCliente()), idCliente(clienteNovo));
+                    || !Objects.equals(idCliente(c.getCliente()), idCliente(clienteNovo))
+                    || !c.encargosPrevistos().iguais(previstos);
             if (outrosCampos) {
                 throw new ItemInvalidoException("O título pago permite alterar apenas a observação. Para alterar os demais dados, estorne o pagamento antes.");
             }
@@ -340,6 +356,9 @@ public class ContaPagarService {
             diff(alteracoes, "documento", c.getDocumento(), base.documento());
             diff(alteracoes, "linha digitável", c.getLinhaDigitavel(), linha);
             diff(alteracoes, "observação", c.getObservacao(), base.observacao());
+            previstos.validar(base.valor());
+            ContaReceberService.diffPrevistos(alteracoes, c.encargosPrevistos(), previstos);
+            c.definirEncargosPrevistos(previstos);
 
             c.setDescricao(base.descricao());
             c.setFavorecido(base.favorecido());

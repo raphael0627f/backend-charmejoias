@@ -148,7 +148,11 @@ public class ContaPagarPagamentoService {
         FormaPagamento forma = formaPagamentoRepository.findById(r.formaPagamentoId())
                 .orElseThrow(() -> new ItemInvalidoException("A forma de pagamento informada não foi encontrada."));
         BigDecimal saldo = PagamentoCalculo.saldoIntegral(titulo);
-        Aplicada a = aplicar(titulo, banco, forma, r.dataPagamento(), saldo, null, null, null, r.observacao());
+        // aplica o que resta dos previstos do título (zero quando não há)
+        TotaisPagamento aplicado = titulo.encargosPrevistos().vazio() ? TotaisPagamento.ZERO
+                : TotaisPagamento.de(TotaisPagamento.porTitulo(pagamentoRepository, List.of(id)), id);
+        EncargosPrevistos.Restante resto = titulo.encargosPrevistos().restante(aplicado.juros(), aplicado.multa(), aplicado.desconto(), saldo);
+        Aplicada a = aplicar(titulo, banco, forma, r.dataPagamento(), saldo, resto.juros(), resto.multa(), resto.desconto(), r.observacao());
         return new PagamentoDTOs.ItemLote(id, titulo.getNumero(), true, a.pagamento().getId(), a.pagamento().getValorTotal(),
                 ContaPagarCalculo.valorAberto(titulo.getSituacao(), titulo.getValor(), titulo.getValorPago()), titulo.getSituacao().name(), null);
     }

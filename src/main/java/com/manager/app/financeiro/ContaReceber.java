@@ -65,6 +65,21 @@ public class ContaReceber extends AuditoriaFinanceira {
 
     private BigDecimal valor;
     private BigDecimal valorRecebido = BigDecimal.ZERO;
+
+    // previstos (V89): valores digitados; não abatem o saldo
+    private BigDecimal jurosPrevisto = BigDecimal.ZERO;
+    private BigDecimal multaPrevista = BigDecimal.ZERO;
+    private BigDecimal descontoPrevisto = BigDecimal.ZERO;
+
+    public EncargosPrevistos encargosPrevistos() {
+        return EncargosPrevistos.de(jurosPrevisto, multaPrevista, descontoPrevisto);
+    }
+
+    public void definirEncargosPrevistos(EncargosPrevistos e) {
+        jurosPrevisto = e.juros();
+        multaPrevista = e.multa();
+        descontoPrevisto = e.desconto();
+    }
     private LocalDate emissao;
     private LocalDate vencimento;
 

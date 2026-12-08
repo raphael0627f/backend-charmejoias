@@ -104,10 +104,15 @@ public class ContaReceberService {
         Usuario usuario = usuarioAtual();
         List<ContaReceber> titulos = new ArrayList<>();
         UUID grupo = null;
+        EncargosPrevistos previstos = EncargosPrevistos.informados(r.jurosPrevisto(), r.multaPrevista(), r.descontoPrevisto(), EncargosPrevistos.NENHUM);
+        if (origem != null) previstos.exigirVazio(MSG_PREVISTOS_AUTOMATICO);
 
         if (r.parcelamento() == null) {
             ContaReceberCalculo.validarVencimento(emissao, r.vencimento());
-            titulos.add(novo(base, base.valor(), base.descricao(), emissao, competenciaInformada, r.vencimento(), null, null, null));
+            previstos.validar(base.valor());
+            ContaReceber unico = novo(base, base.valor(), base.descricao(), emissao, competenciaInformada, r.vencimento(), null, null, null);
+            unico.definirEncargosPrevistos(previstos);
+            titulos.add(unico);
         } else {
             ContaReceberRequestDTO.Parcelamento p = r.parcelamento();
             ContaReceberCalculo.validarQuantidade(p.quantidade());
@@ -117,6 +122,7 @@ public class ContaReceberService {
             List<BigDecimal> valores = p.valores() == null || p.valores().isEmpty()
                     ? ContaReceberCalculo.dividir(base.valor(), quantidade)
                     : ContaReceberCalculo.validarValores(p.valores(), base.valor(), quantidade);
+            List<EncargosPrevistos> porParcela = previstos.dividir(quantidade);
             grupo = UUID.randomUUID();
             for (int i = 0; i < quantidade; i++) {
                 ContaReceberCalculo.validarVencimento(emissao, datas.get(i));
@@ -124,7 +130,10 @@ public class ContaReceberService {
                 if (descricao.length() > 200) {
                     throw new ItemInvalidoException("A descrição, acrescida do sufixo da parcela, excede 200 caracteres.");
                 }
-                titulos.add(novo(base, valores.get(i), descricao, emissao, competenciaInformada, datas.get(i), grupo, i + 1, quantidade));
+                porParcela.get(i).validar(valores.get(i));
+                ContaReceber parcela = novo(base, valores.get(i), descricao, emissao, competenciaInformada, datas.get(i), grupo, i + 1, quantidade);
+                parcela.definirEncargosPrevistos(porParcela.get(i));
+                titulos.add(parcela);
             }
         }
 
@@ -224,7 +233,25 @@ public class ContaReceberService {
         String parcela = c.getParcelaNumero() == null ? "" : " (parcela " + c.getParcelaNumero() + "/" + c.getParcelaTotal() + ")";
         String paraQuem = c.getCliente() != null ? "o cliente " + c.getCliente().getNome() : "o pagador avulso " + c.getPagadorNome();
         return "Título criado para " + paraQuem + " no valor de " + MovimentacaoBancoService.moeda(c.getValor())
-                + ", com vencimento em " + TextoUtils.data(c.getVencimento()) + parcela + "." + descricaoOrigem(c);
+                + ", com vencimento em " + TextoUtils.data(c.getVencimento()) + parcela + "." + descricaoPrevistos(c.encargosPrevistos()) + descricaoOrigem(c);
+    }
+
+    static final String MSG_PREVISTOS_AUTOMATICO = "Títulos gerados pelo sistema não admitem juros, multa ou desconto previstos.";
+
+    static String descricaoPrevistos(EncargosPrevistos e) {
+        if (e.vazio()) return "";
+        return " Previstos: juros " + MovimentacaoBancoService.moeda(e.juros()) + ", multa " + MovimentacaoBancoService.moeda(e.multa())
+                + ", desconto " + MovimentacaoBancoService.moeda(e.desconto()) + ".";
+    }
+
+    static void diffPrevistos(List<String> alteracoes, EncargosPrevistos antes, EncargosPrevistos depois) {
+        diffValor(alteracoes, "juros previstos", antes.juros(), depois.juros());
+        diffValor(alteracoes, "multa prevista", antes.multa(), depois.multa());
+        diffValor(alteracoes, "desconto previsto", antes.desconto(), depois.desconto());
+    }
+
+    private static void diffValor(List<String> alteracoes, String campo, BigDecimal antes, BigDecimal depois) {
+        if (antes.compareTo(depois) != 0) alteracoes.add(campo + ": " + MovimentacaoBancoService.moeda(antes) + " → " + MovimentacaoBancoService.moeda(depois));
     }
 
     private static String descricaoOrigem(ContaReceber c) {
@@ -418,6 +445,9 @@ public class ContaReceberService {
                 || !Objects.equals(c.getPagadorNome(), base.pagador() == null ? null : base.pagador().nome())
                 || !Objects.equals(c.getPagadorDocumento(), base.pagador() == null ? null : base.pagador().documento());
 
+        EncargosPrevistos previstos = EncargosPrevistos.informados(r.jurosPrevisto(), r.multaPrevista(), r.descontoPrevisto(), c.encargosPrevistos());
+        if (c.getConsignacao() != null || c.getPreAcerto() != null || c.getAcerto() != null) previstos.exigirVazio(MSG_PREVISTOS_AUTOMATICO);
+
         List<String> alteracoes = new ArrayList<>();
         if (c.getSituacao() == SituacaoContaReceber.RECEBIDO) {
             boolean outrosCampos = !Objects.equals(c.getDescricao(), base.descricao()) || trocouCliente
@@ -425,7 +455,8 @@ public class ContaReceberService {
                     || !Objects.equals(idDe(c.getCentroCusto()), idDe(base.centroCusto()))
                     || !Objects.equals(idDe(c.getFormaPrevista()), idDe(base.forma()))
                     || c.getValor().compareTo(base.valor()) != 0 || !c.getVencimento().equals(vencimento) || !c.getEmissao().equals(emissao)
-                    || !Objects.equals(c.getCompetencia(), competencia) || !Objects.equals(c.getDocumento(), base.documento());
+                    || !Objects.equals(c.getCompetencia(), competencia) || !Objects.equals(c.getDocumento(), base.documento())
+                    || !c.encargosPrevistos().iguais(previstos);
             if (outrosCampos) {
                 throw new ItemInvalidoException("O título recebido permite alterar apenas a observação. Para alterar os demais dados, estorne o recebimento antes.");
             }
@@ -452,6 +483,9 @@ public class ContaReceberService {
             }
             diff(alteracoes, "documento", c.getDocumento(), base.documento());
             diff(alteracoes, "observação", c.getObservacao(), base.observacao());
+            previstos.validar(base.valor());
+            diffPrevistos(alteracoes, c.encargosPrevistos(), previstos);
+            c.definirEncargosPrevistos(previstos);
 
             c.setDescricao(base.descricao());
             aplicarPagador(c, base);

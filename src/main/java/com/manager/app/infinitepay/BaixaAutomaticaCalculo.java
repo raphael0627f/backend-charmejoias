@@ -50,7 +50,13 @@ public final class BaixaAutomaticaCalculo {
 
     // descontoPix/descontoCartao: percentuais configurados no link (nulo = sem desconto); meio: capture_method confirmado (pix, credit_card)
     public record LinkInfo(StatusLinkPagamento status, ModoLinkPagamento modo, BigDecimal valor, String transactionNsuPago, boolean bancoAtivo,
-                           BigDecimal descontoPix, BigDecimal descontoCartao, String meio) {
+                           BigDecimal descontoPix, BigDecimal descontoCartao, String meio, BigDecimal principal) {
+        // principal nulo = link sem composição (o valor inteiro é principal)
+        public LinkInfo(StatusLinkPagamento status, ModoLinkPagamento modo, BigDecimal valor, String transactionNsuPago, boolean bancoAtivo,
+                        BigDecimal descontoPix, BigDecimal descontoCartao, String meio) {
+            this(status, modo, valor, transactionNsuPago, bancoAtivo, descontoPix, descontoCartao, meio, null);
+        }
+
         public LinkInfo(StatusLinkPagamento status, ModoLinkPagamento modo, BigDecimal valor, String transactionNsuPago, boolean bancoAtivo) {
             this(status, modo, valor, transactionNsuPago, bancoAtivo, null, null, null);
         }
@@ -198,7 +204,7 @@ public final class BaixaAutomaticaCalculo {
                 return Decisao.revisao(MotivoRevisao.VALOR_MENOR, "Valor pago (" + moeda(v.paidAmount()) + ") menor que o valor da cobrança (" + moeda(v.amount()) + "): possível desconto de PIX ou cartão.");
             }
         }
-        if (titulo.saldoEmAberto().compareTo(link.valor()) < 0) {
+        if (titulo.saldoEmAberto().compareTo(link.principal() == null ? link.valor() : link.principal()) < 0) {
             return Decisao.revisao(MotivoRevisao.SALDO_INSUFICIENTE, "O saldo em aberto do título (" + moeda(centavos(titulo.saldoEmAberto())) + ") é menor que o valor pago pelo link.");
         }
         if (!formaMapeada) {

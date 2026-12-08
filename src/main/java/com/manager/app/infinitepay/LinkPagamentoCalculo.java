@@ -59,6 +59,31 @@ public final class LinkPagamentoCalculo {
         return v;
     }
 
+    // valor cobrado (o que vai para o link) e sua composição
+    public record Composicao(BigDecimal valor, BigDecimal principal, BigDecimal juros, BigDecimal multa, BigDecimal desconto) {
+    }
+
+    // valorPedido é o PRINCIPAL (ausente = saldo). Cobrindo todo o saldo, o link leva o que resta dos previstos; parcial não leva encargos.
+    public static Composicao compor(BigDecimal valorPedido, BigDecimal saldoEmAberto, com.manager.app.financeiro.EncargosPrevistos.Restante restante) {
+        BigDecimal saldo = saldoEmAberto == null ? BigDecimal.ZERO : saldoEmAberto.setScale(2, RoundingMode.HALF_UP);
+        BigDecimal zero = BigDecimal.ZERO.setScale(2);
+        boolean integral = valorPedido == null || valorPedido.compareTo(saldo) == 0;
+        boolean semEncargos = restante == null || (restante.juros().signum() == 0 && restante.multa().signum() == 0 && restante.desconto().signum() == 0);
+        if (!integral || semEncargos) {
+            BigDecimal v = validarValor(valorPedido, saldo);
+            return new Composicao(v, v, zero, zero, zero);
+        }
+        if (saldo.signum() <= 0 || restante.total().compareTo(VALOR_MINIMO) < 0) {
+            throw new ItemInvalidoException("O valor do link de pagamento deve ser de, no mínimo, R$ 1,00.");
+        }
+        return new Composicao(restante.total(), saldo, restante.juros(), restante.multa(), restante.desconto());
+    }
+
+    public static boolean mesmaComposicao(Composicao c, ContaReceberLinkPagamento l) {
+        return c.principal().compareTo(l.principal()) == 0 && c.juros().compareTo(l.getJuros()) == 0 && c.multa().compareTo(l.getMulta()) == 0
+                && c.desconto().compareTo(l.getDesconto()) == 0;
+    }
+
     // futura (a partir de amanhã) e no máximo 1 ano; nula = sem validade
     public static LocalDate validarValidade(LocalDate validade, LocalDate hoje) {
         if (validade == null) return null;

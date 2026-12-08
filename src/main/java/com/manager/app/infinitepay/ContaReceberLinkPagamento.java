@@ -32,6 +32,13 @@ public class ContaReceberLinkPagamento {
 
     private String url;
     private BigDecimal valor;
+
+    // composição do valor cobrado (V89); valorPrincipal nulo = link anterior, em que o valor inteiro é principal
+    @Column(name = "valor_principal")
+    private BigDecimal valorPrincipal;
+    private BigDecimal juros = BigDecimal.ZERO;
+    private BigDecimal multa = BigDecimal.ZERO;
+    private BigDecimal desconto = BigDecimal.ZERO;
     private String descricao;
     private LocalDate validade;
 
@@ -92,4 +99,16 @@ public class ContaReceberLinkPagamento {
 
     @Column(name = "atualizado_em")
     private LocalDateTime atualizadoEm;
+
+    public BigDecimal principal() {
+        return valorPrincipal == null ? valor : valorPrincipal;
+    }
+
+    public boolean temEncargos() {
+        return positivo(juros) || positivo(multa) || positivo(desconto);
+    }
+
+    private static boolean positivo(BigDecimal v) {
+        return v != null && v.signum() > 0;
+    }
 }

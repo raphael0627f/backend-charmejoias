@@ -14,7 +14,9 @@ public record ContaReceberResumoDTO(Long id, Long numero, String descricao, Clie
                                     String competencia, LocalDate vencimento, String documento, SituacaoContaReceber situacao,
                                     SituacaoExibicaoContaReceber situacaoExibicao, UUID grupoParcelamentoId, Integer parcelaNumero,
                                     Integer parcelaTotal, String motivoCancelamento, LocalDateTime dataCancelamento, int quantidadeAnexos,
-                                    BigDecimal valorPago, BigDecimal valorCreditoAplicado, boolean permiteExcedente) {
+                                    BigDecimal valorPago, BigDecimal valorCreditoAplicado, boolean permiteExcedente,
+                                    BigDecimal jurosPrevisto, BigDecimal multaPrevista, BigDecimal descontoPrevisto,
+                                    BigDecimal jurosPrevistoRestante, BigDecimal multaPrevistaRestante, BigDecimal descontoPrevistoRestante, BigDecimal totalPrevisto) {
 
     public record Ref(Long id, String nome) {
     }
