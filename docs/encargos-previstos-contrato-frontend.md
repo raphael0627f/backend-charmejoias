@@ -115,3 +115,10 @@ Documento de origem (`consignacao`): `valorVendido`, `valorComissao` e `valorAPa
 ## 9) Planejador de Rotas: "Valor a pagar" digitado à mão
 Cada cliente da rota ganha `valorAPagarManual` (boolean) no request (`POST/PUT` da rota) e na resposta, ao lado de `valorAPagar`. Migration **V90**; rotas existentes = `false`.
 Ausente ou `null` no request = `false`: como o `valorAPagar`, o corpo substitui o que está gravado, então envie sempre. Não há duplicação/importação de rota no backend; na importação feita pela tela, envie `false`.
+
+## 10) Com acerto confirmado, o título novo nasce do acerto
+Com acerto **confirmado** na consignação:
+- `GET /pre-acertos-consignacao/{id}/financeiro`: `podeGerar: false`, `motivoBloqueio: "O acerto já foi confirmado. Gere o título pelo acerto."` (prevalece sobre os demais motivos);
+- `POST /pre-acertos-consignacao/{id}/titulos`: 400 com a mesma mensagem.
+
+Títulos do pré-acerto já existentes seguem normais (receber, link, crédito, cancelar). Cancelado um deles, o saldo passa a ser titulável pelo acerto (`POST /acertos-consignacao/{id}/titulos`), desde que o acerto ainda não tenha título próprio ativo (regra anterior, sem mudança).

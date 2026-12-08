@@ -78,8 +78,10 @@ public class DocumentoFinanceiroService {
     private Documento documentoDe(PreAcertoConsignacao p) {
         BigDecimal soma = preAcertoProdutoRepository.buscarTotais(List.of(p.getId())).stream().findFirst()
                 .map(PreAcertoConsignacaoTotaisProjecao::getValorTotal).orElse(BigDecimal.ZERO);
+        boolean acertoConfirmado = p.getConsignacao() != null
+                && !acertoRepository.findConsignacaoIdsComAcertoConfirmado(List.of(p.getConsignacao().getId())).isEmpty();
         return new Documento(Tipo.PRE_ACERTO, p.getId(), p.getConsignacao(), p.getCliente(),
-                DocumentoFinanceiroCalculo.valorPreAcerto(soma, p.getDesconto()), false, p, null);
+                DocumentoFinanceiroCalculo.valorPreAcerto(soma, p.getDesconto()), acertoConfirmado, p, null);
     }
 
     static BigDecimal emAberto(ContaReceber t, TotaisRecebimento pago) {
