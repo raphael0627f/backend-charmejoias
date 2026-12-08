@@ -20,7 +20,9 @@ public final class RevisaoDTOs {
                                String clienteNome) {
     }
 
-    public record LinkResumo(Long id, String modo, String status, BigDecimal valor, Long bancoId, String bancoNome, String transactionNsu) {
+    public record LinkResumo(Long id, String modo, String status, BigDecimal valor, Long bancoId, String bancoNome, String transactionNsu,
+                             // true: o valor do link inclui juros, multa ou desconto (valor pago menor não pode ser aplicado)
+                             boolean temEncargos) {
     }
 
     // detalhe = todos os campos do resumo (achatados) + payload bruto, ações, exigência de banco/forma, título e link

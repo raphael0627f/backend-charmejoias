@@ -155,12 +155,26 @@ public class RevisaoInfinitePayService {
         };
     }
 
+    // avisos da InfinitePay gravados sem vínculo: o link é localizado pelo order_nsu apenas para exibição
+    private ContaReceberLinkPagamento linkDe(InfinitePayEvento e) {
+        if (e.getLink() != null || e.getOrderNsu() == null || MotivoRevisao.de(e.getMotivoCodigo()) != MotivoRevisao.EVENTO_INFORMATIVO) return e.getLink();
+        return links.findIdByOrderNsu(e.getOrderNsu()).flatMap(links::findById).orElse(null);
+    }
+
+    // aviso de pagamento recusado mostra o texto atual, inclusive nos itens gravados com o texto anterior
+    private static String motivoExibido(InfinitePayEvento e) {
+        if (MotivoRevisao.de(e.getMotivoCodigo()) == MotivoRevisao.EVENTO_INFORMATIVO && BaixaAutomaticaCalculo.pagamentoRecusado(e.getEvento())) {
+            return BaixaAutomaticaCalculo.motivoSinal(e.getEvento());
+        }
+        return e.getMotivo();
+    }
+
     private RevisaoDTOs.Resumo resumo(InfinitePayEvento e) {
-        ContaReceberLinkPagamento link = e.getLink();
+        ContaReceberLinkPagamento link = linkDe(e);
         ContaReceber t = link == null ? null : link.getContaReceber();
         MotivoRevisao codigo = MotivoRevisao.de(e.getMotivoCodigo());
         Long diferenca = e.getAmountCentavos() == null || e.getPaidAmountCentavos() == null ? null : e.getPaidAmountCentavos() - e.getAmountCentavos();
-        return new RevisaoDTOs.Resumo(e.getId(), e.getCriadoEm(), statusExibicao(e), e.getMotivoCodigo(), codigo == null ? null : codigo.rotulo(), e.getMotivo(), e.getEvento(),
+        return new RevisaoDTOs.Resumo(e.getId(), e.getCriadoEm(), statusExibicao(e), e.getMotivoCodigo(), codigo == null ? null : codigo.rotulo(), motivoExibido(e), e.getEvento(),
                 e.getOrderNsu(), e.getTransactionNsu(), t == null ? null : t.getId(), t == null ? null : t.getNumero(),
                 t == null ? null : ContaReceberMapper.pagadorExibicao(t), link == null ? null : link.getValor(), e.getAmountCentavos(), e.getPaidAmountCentavos(), diferenca,
                 e.getCaptureMethod(), meio(e.getCaptureMethod()), e.getTentativas(), e.getRecebimentoId(), e.getResolvidoEm(),
@@ -181,7 +195,7 @@ public class RevisaoInfinitePayService {
             if (codigo == null || codigo.reprocessavel()) acoes.add(REPROCESSAR);
             acoes.add(IGNORAR);
         }
-        ContaReceberLinkPagamento link = e.getLink();
+        ContaReceberLinkPagamento link = linkDe(e);
         RevisaoDTOs.TituloResumo titulo = null;
         RevisaoDTOs.LinkResumo linkResumo = null;
         if (link != null) {
@@ -190,7 +204,8 @@ public class RevisaoInfinitePayService {
             titulo = new RevisaoDTOs.TituloResumo(t.getId(), t.getNumero(), t.getSituacao().name(), t.getValor(), t.getValorRecebido(), aberto2,
                     t.getCliente() == null ? null : t.getCliente().getId(), ContaReceberMapper.pagadorExibicao(t));
             linkResumo = new RevisaoDTOs.LinkResumo(link.getId(), link.getModo() == null ? null : link.getModo().name(), link.getStatus().name(), link.getValor(),
-                    link.getBanco() == null ? null : link.getBanco().getId(), link.getBanco() == null ? null : link.getBanco().getNome(), link.getTransactionNsu());
+                    link.getBanco() == null ? null : link.getBanco().getId(), link.getBanco() == null ? null : link.getBanco().getNome(), link.getTransactionNsu(),
+                    link.temEncargos());
         }
         return RevisaoDTOs.Detalhe.de(resumo(e), e.getPayload(), acoes, aberto && codigo != null && codigo.exigeBancoForma(), titulo, linkResumo);
     }
@@ -322,12 +337,13 @@ public class RevisaoInfinitePayService {
             BigDecimal principal;
             BigDecimal taxa = BigDecimal.ZERO;
             if (check.paidAmount() < check.amount()) {
-                if (!Boolean.TRUE.equals(req.confirmarValorMenor())) {
-                    throw new ItemInvalidoException("O valor pago é menor que o cobrado. Confirme a baixa do valor efetivamente pago para continuar.");
-                }
+                // com encargos não há como repartir um valor menor: recusa antes de pedir qualquer confirmação
                 if (link.temEncargos()) {
                     throw new ItemInvalidoException("O link inclui juros, multa ou desconto e o valor pago é menor que o cobrado. Registre o recebimento no título, "
                             + "informando o link de pagamento e os valores correspondentes.");
+                }
+                if (!Boolean.TRUE.equals(req.confirmarValorMenor())) {
+                    throw new ItemInvalidoException("O valor pago é menor que o cobrado. Confirme a baixa do valor efetivamente pago para continuar.");
                 }
                 principal = BigDecimal.valueOf(check.paidAmount()).movePointLeft(2);
             } else {

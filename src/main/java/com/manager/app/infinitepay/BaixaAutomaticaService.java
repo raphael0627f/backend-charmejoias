@@ -308,6 +308,8 @@ public class BaixaAutomaticaService {
                     return null;
                 }
                 case SINAL -> {
+                    // só vincula o link para a revisão mostrar título e cliente: nada muda no título nem no link
+                    if (p.orderNsu() != null) linkRepository.findIdByOrderNsu(p.orderNsu()).flatMap(linkRepository::findById).ifPresent(ev::setLink);
                     concluir(ev, InfinitePayEvento.Status.REVISAO, MotivoRevisao.EVENTO_INFORMATIVO, BaixaAutomaticaCalculo.motivoSinal(p.evento()));
                     r.revisao++;
                     return null;

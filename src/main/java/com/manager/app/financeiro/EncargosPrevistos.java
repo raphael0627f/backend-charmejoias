@@ -46,6 +46,15 @@ public record EncargosPrevistos(BigDecimal juros, BigDecimal multa, BigDecimal d
         }
     }
 
+    // mesma regra por parcela, identificando qual foi recusada e com quais valores
+    public void validarParcela(BigDecimal valor, int numero, int total) {
+        if (desconto.signum() > 0 && desconto.compareTo(valor.add(juros).add(multa)) >= 0) {
+            throw new ItemInvalidoException("Parcela " + numero + "/" + total + ": o desconto previsto (" + MovimentacaoBancoService.moeda(desconto)
+                    + ") deve ser inferior à soma do valor (" + MovimentacaoBancoService.moeda(valor) + "), dos juros (" + MovimentacaoBancoService.moeda(juros)
+                    + ") e da multa (" + MovimentacaoBancoService.moeda(multa) + ").");
+        }
+    }
+
     // títulos gerados pelo sistema e lançamentos que não admitem previstos
     public void exigirVazio(String mensagem) {
         if (!vazio()) throw new ItemInvalidoException(mensagem);

@@ -176,6 +176,15 @@ class EncargosPrevistosTest {
     }
 
     @Test
+    void recusaPorDescontoInformaQualParcelaESeusValores() {
+        var p = new ContaReceberRequestDTO.Parcelamento(3, HOJE, IntervaloParcelamento.MENSAL, null, List.of(v("98"), v("1"), v("1")));
+        assertThatThrownBy(() -> servicoReceber().criarTitulos(pedido("100", p, "0", "0", "6"), null))
+                .isInstanceOf(ItemInvalidoException.class).hasMessageStartingWith("Parcela 2/3:")
+                .hasMessageContaining("2,00").hasMessageContaining("1,00");
+        verify(titulos, never()).save(any());
+    }
+
+    @Test
     void recorrenciaNaoAceitaPrevistos() {
         CategoriaDespesaRepository categorias = mock(CategoriaDespesaRepository.class);
         CategoriaDespesa cat = new CategoriaDespesa();

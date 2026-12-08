@@ -157,11 +157,16 @@ public final class BaixaAutomaticaCalculo {
 
     public static final String MOTIVO_SEM_TRANSACAO = "Aviso de pagamento sem identificador de transação e sem aviso completo posterior. O payload bruto foi guardado para diagnóstico.";
 
+    public static boolean pagamentoRecusado(String evento) {
+        return "payment_failed".equals(evento) || "failed".equals(evento);
+    }
+
     public static String motivoSinal(String evento) {
         return switch (evento == null ? "" : evento) {
             case "refunded" -> "A InfinitePay informou ESTORNO (refunded) de um pagamento. Nenhuma ação automática foi feita: confira o recebimento e, se for o caso, estorne-o manualmente.";
             case "canceled", "cancelled" -> "A InfinitePay informou o CANCELAMENTO (canceled) da cobrança. Nenhuma ação automática foi feita.";
-            default -> "A InfinitePay informou falha no pagamento (" + (evento == null || evento.isBlank() ? "payment_failed" : evento) + "). Nenhuma ação automática foi feita.";
+            default -> "O pagamento NÃO foi aprovado pela InfinitePay (" + (evento == null || evento.isBlank() ? "payment_failed" : evento)
+                    + ") e nenhum valor foi recebido. Nenhuma ação automática foi feita: o título e o link permanecem como estavam.";
         };
     }
 

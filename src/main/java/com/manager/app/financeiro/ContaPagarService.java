@@ -122,7 +122,7 @@ public class ContaPagarService {
                 if (descricao.length() > 200) {
                     throw new ItemInvalidoException("A descrição, acrescida do sufixo da parcela, excede 200 caracteres.");
                 }
-                porParcela.get(i).validar(valores.get(i));
+                porParcela.get(i).validarParcela(valores.get(i), i + 1, quantidade);
                 ContaPagar parcela = novo(base, valores.get(i), descricao, emissao, competenciaInformada, datas.get(i), null, grupo, i + 1, quantidade);
                 parcela.definirEncargosPrevistos(porParcela.get(i));
                 titulos.add(parcela);

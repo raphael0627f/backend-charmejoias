@@ -10,6 +10,7 @@ Branch `feat/encargos-previstos` · migration **V89** · sem prefixo `/api` · e
 - Edição (PUT): **ausente = mantém o valor atual**; para remover, envie `0`.
 - Com `parcelamento`, são os **totais**: o backend divide igualmente, com a diferença de centavos na última (inclusive quando os valores das parcelas são personalizados).
 - Desconto deve ser **menor** que valor + juros + multa (em cada título/parcela). Senão: 400 "O desconto previsto deve ser inferior à soma do valor, dos juros e da multa."
+  No parcelamento a mensagem identifica a parcela: "Parcela 2/3: o desconto previsto (R$ 2,00) deve ser inferior à soma do valor (R$ 1,00), dos juros (R$ 0,00) e da multa (R$ 0,00)."
 - Edição permitida enquanto o título não estiver quitado nem cancelado. No título quitado (que só permite alterar a observação), enviar valor diferente → 400.
 - Título editado com recebimento parcial: pode reduzir o previsto abaixo do já aplicado (o restante fica 0).
 
@@ -58,3 +59,11 @@ Atenção: `descontoPix`/`descontoCartao` continuam sendo **percentuais** da Inf
 **Baixa automática:** separa principal, juros, multa e desconto pela composição do link (o desconto percentual de PIX/cartão, quando houver, soma-se ao desconto).
 
 **Revisão InfinitePay, ação Aplicar:** em link **com encargos** e valor pago **menor** que o cobrado → 400 "O link inclui juros, multa ou desconto e o valor pago é menor que o cobrado. Registre o recebimento no título, informando o link de pagamento e os valores correspondentes." (links sem encargos não mudam).
+A recusa é imediata, sem exigir `confirmarValorMenor`. No detalhe da revisão, `link.temEncargos` (boolean) indica o caso: não peça a confirmação de valor menor quando for `true`.
+
+## 5) Revisão InfinitePay: avisos (pagamento não aprovado, estorno, cancelamento)
+Itens com `motivoCodigo = EVENTO_INFORMATIVO` agora trazem `tituloId`, `tituloNumero`, `clienteNome`, `titulo` e `link` quando o `order_nsu` é de um link do sistema (inclusive itens já gravados). A única ação continua `IGNORAR`.
+- `payment_failed`/`failed`: `motivo` = "O pagamento NÃO foi aprovado pela InfinitePay (payment_failed) e nenhum valor foi recebido. Nenhuma ação automática foi feita: o título e o link permanecem como estavam."
+- `refunded`/`canceled`: textos próprios, sem mudança.
+- Os filtros por título/cliente da lista alcançam os avisos recebidos a partir desta versão; os anteriores mostram os dados, mas não são encontrados por esses filtros.
+- "Verificar pagamento" não considera esses avisos como pagamento aguardando revisão.
