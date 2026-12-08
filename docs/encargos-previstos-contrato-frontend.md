@@ -104,3 +104,7 @@ Em Pagar, `valorPago` continua sendo **só o principal**; foram incluídos no de
 - **cancelado:** não há valor em aberto.
 
 Documento de origem (`consignacao`): `valorVendido`, `valorComissao` e `valorAPagar` (= vendido − comissão, nunca negativo). O pré-acerto e o acerto têm um único campo de desconto, que **é** a comissão: não existe um "desconto do documento" separado.
+
+## 8) Coluna "Em aberto" no bloco financeiro do documento
+`GET /pre-acertos-consignacao/{id}/financeiro` e `GET /acertos-consignacao/{id}/financeiro` (e o `resumo` devolvido na geração de títulos): cada item de `titulos` e de `titulosConsignacao` traz `valorEmAberto` = saldo + juros e multa restantes − desconto restante (o mesmo `totalPrevisto` do detalhe do título). Cancelado ou quitado: 0.
+`totalConsignacao.emAberto` não muda (continua só o principal).

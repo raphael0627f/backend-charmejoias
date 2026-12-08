@@ -14,14 +14,16 @@ public final class DocumentoFinanceiroDTOs {
 
     public record Titulo(Long id, Long numero, Integer parcelaNumero, Integer parcelaTotal, BigDecimal valor, LocalDate vencimento,
                          SituacaoContaReceber situacao, BigDecimal valorRecebido, boolean linkAutomaticoAtivo, BigDecimal valorTaxaCliente,
-                         boolean pagoPeloLink, BigDecimal valorPago, BigDecimal valorCreditoAplicado) {
+                         boolean pagoPeloLink, BigDecimal valorPago, BigDecimal valorCreditoAplicado,
+                         // saldo + previstos restantes (o totalPrevisto do detalhe); cancelado ou quitado = 0
+                         BigDecimal valorEmAberto) {
     }
 
     // título da consignação (de qualquer pré-acerto ou do acerto, inclusive cancelado). doDocumento: pertence ao documento aberto (só esses têm ações)
     public record TituloConsignacao(Long id, Long numero, String descricao, Integer parcelaNumero, Integer parcelaTotal, BigDecimal valor, LocalDate vencimento,
                                     SituacaoContaReceber situacao, boolean cancelado, boolean doDocumento, Origem origem, BigDecimal valorRecebido,
                                     BigDecimal valorPago, BigDecimal valorCreditoAplicado, BigDecimal valorTaxaCliente, boolean linkAutomaticoAtivo,
-                                    boolean pagoPeloLink) {
+                                    boolean pagoPeloLink, BigDecimal valorEmAberto) {
     }
 
     // tipo: PRE_ACERTO, ACERTO ou OUTRO (título da consignação sem documento); numero = id do documento

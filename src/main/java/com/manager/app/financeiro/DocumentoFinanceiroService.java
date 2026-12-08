@@ -82,6 +82,11 @@ public class DocumentoFinanceiroService {
                 DocumentoFinanceiroCalculo.valorPreAcerto(soma, p.getDesconto()), false, p, null);
     }
 
+    static BigDecimal emAberto(ContaReceber t, TotaisRecebimento pago) {
+        return t.encargosPrevistos().restante(pago.juros(), pago.multa(), pago.desconto(),
+                ContaReceberCalculo.valorAberto(t.getSituacao(), t.getValor(), t.getValorRecebido())).total();
+    }
+
     private Documento carregarAcerto(Long id) {
         AcertoConsignacao a = acertoRepository.findById(id)
                 .orElseThrow(() -> new ObjetoNaoEncontradoException("Acerto de consignação não encontrado. Id: " + id));
@@ -135,7 +140,7 @@ public class DocumentoFinanceiroService {
                 t.getParcelaNumero(), t.getParcelaTotal(), CalculoFinanceiro.arredondar(t.getValor()), t.getVencimento(), t.getSituacao(),
                 CalculoFinanceiro.arredondar(t.getValorRecebido()), comLinkAtivo.contains(t.getId()),
                 CalculoFinanceiro.arredondar(taxaPorTitulo.getOrDefault(t.getId(), BigDecimal.ZERO)), taxaPorTitulo.containsKey(t.getId()),
-                CalculoFinanceiro.arredondar(TotaisRecebimento.de(pagos, t.getId()).total()), CalculoFinanceiro.arredondar(TotaisRecebimento.de(pagos, t.getId()).credito()))).toList();
+                CalculoFinanceiro.arredondar(TotaisRecebimento.de(pagos, t.getId()).total()), CalculoFinanceiro.arredondar(TotaisRecebimento.de(pagos, t.getId()).credito()), emAberto(t, TotaisRecebimento.de(pagos, t.getId())))).toList();
         BigDecimal pagoDocumento = BigDecimal.ZERO;
         BigDecimal creditoDocumento = BigDecimal.ZERO;
         for (ContaReceber t : consideradosNoSaldo) {
@@ -160,7 +165,7 @@ public class DocumentoFinanceiroService {
                     CalculoFinanceiro.arredondar(t.getValor()), t.getVencimento(), t.getSituacao(), cancelado, idsDoDocumento.contains(t.getId()), origem,
                     CalculoFinanceiro.arredondar(t.getValorRecebido()), CalculoFinanceiro.arredondar(pg.total()), CalculoFinanceiro.arredondar(pg.credito()),
                     CalculoFinanceiro.arredondar(taxaConsignacao.getOrDefault(t.getId(), BigDecimal.ZERO)), comLinkConsignacao.contains(t.getId()),
-                    taxaConsignacao.containsKey(t.getId()));
+                    taxaConsignacao.containsKey(t.getId()), emAberto(t, pg));
         }).toList();
         DocumentoFinanceiroDTOs.TotalConsignacao totalConsignacao = totalConsignacao(todosDaConsignacao, pagos, taxaConsignacao);
         BigDecimal taxaTotal = CalculoFinanceiro.arredondar(taxaPorTitulo.values().stream().reduce(BigDecimal.ZERO, BigDecimal::add));
