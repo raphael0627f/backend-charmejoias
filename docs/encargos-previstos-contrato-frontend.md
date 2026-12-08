@@ -1,6 +1,6 @@
 # Juros, multa e desconto previstos no título (6.9) — contrato para o front
 
-Branch `feat/encargos-previstos` · migration **V89** · sem prefixo `/api` · erros em `RestErrorMenssage` (`menssage`).
+Branch `feat/encargos-previstos` · migrations **V89** e **V90** · sem prefixo `/api` · erros em `RestErrorMenssage` (`menssage`).
 
 ## 1) Criar e editar (receber e pagar)
 `POST/PUT /contas-receber` e `POST/PUT /contas-pagar` aceitam três campos opcionais (decimal, até 2 casas, ≥ 0):
@@ -75,14 +75,17 @@ Request: `{ "consignacaoIds": [8731, 8732] }` (até 500; repetidos são ignorado
 
 Response: um item por consignação, na ordem pedida:
 ```json
-[{ "consignacaoId": 8731, "preAcertoId": 285, "valorPreAcerto": 100.48, "possuiTitulo": true, "valorAbatido": 0.00, "saldoEmAberto": 100.48 }]
+[{ "consignacaoId": 8731, "preAcertoId": 285, "valorPreAcerto": 100.48, "possuiTitulo": true, "valorAbatido": 0.00, "saldoEmAberto": 100.48,
+   "acertoConfirmado": false, "acertoId": null, "valorAcerto": 0.00, "valorEmAberto": 100.48 }]
 ```
-- Sem pré-acerto, consignação inexistente ou cancelada: `preAcertoId: null`, valores 0 e `possuiTitulo: false`.
-- `valorPreAcerto`: valor a pagar do pré-acerto (produtos − comissão), o mesmo do resumo financeiro.
-- `possuiTitulo`: há título **ativo** (não cancelado) gerado pelo pré-acerto.
-- `valorAbatido`: principal já quitado nesses títulos (recebimentos não estornados e crédito do cliente aplicado).
-- `saldoEmAberto`: saldo desses títulos; **sem título é 0** — nesse caso o "Valor a pagar" da tela é `valorPreAcerto`.
-- Títulos gerados pelo acerto não entram.
+- `valorEmAberto`: **número pronto** para o "Valor a pagar" e para o selo; o front não recalcula.
+  - com acerto confirmado: saldo dos títulos ativos do pré-acerto e do acerto + parte do `valorAcerto` ainda sem título (sem título algum = `valorAcerto`); nunca negativo;
+  - sem acerto confirmado: saldo dos títulos do pré-acerto ou, sem título, `valorPreAcerto`.
+- `acertoConfirmado`, `acertoId`, `valorAcerto`: `false`, `null` e 0 sem acerto confirmado.
+- `valorPreAcerto`: valor a pagar do pré-acerto (produtos − comissão). `preAcertoId` é `null` sem pré-acerto (pode haver acerto mesmo assim).
+- `possuiTitulo`, `valorAbatido` (principal quitado, inclusive crédito) e `saldoEmAberto` consideram os títulos ativos do pré-acerto e, com acerto confirmado, também os do acerto.
+- Consignação inexistente ou cancelada: ids `null`, valores 0 e flags `false`.
+- Selo: mostrar a linha quando houver `preAcertoId` ou `acertoConfirmado`; `valorEmAberto` = 0 → "Recebido" (sem acerto, ocultar se `valorAbatido` também for 0); `valorAbatido` > 0 → "Pago parcialmente"; senão "Em aberto".
 
 Erros: 400 "Informe as consignações.", "A lista de consignações contém um identificador inválido.", "Informe no máximo 500 consignações por vez."
 
@@ -108,3 +111,7 @@ Documento de origem (`consignacao`): `valorVendido`, `valorComissao` e `valorAPa
 ## 8) Coluna "Em aberto" no bloco financeiro do documento
 `GET /pre-acertos-consignacao/{id}/financeiro` e `GET /acertos-consignacao/{id}/financeiro` (e o `resumo` devolvido na geração de títulos): cada item de `titulos` e de `titulosConsignacao` traz `valorEmAberto` = saldo + juros e multa restantes − desconto restante (o mesmo `totalPrevisto` do detalhe do título). Cancelado ou quitado: 0.
 `totalConsignacao.emAberto` não muda (continua só o principal).
+
+## 9) Planejador de Rotas: "Valor a pagar" digitado à mão
+Cada cliente da rota ganha `valorAPagarManual` (boolean) no request (`POST/PUT` da rota) e na resposta, ao lado de `valorAPagar`. Migration **V90**; rotas existentes = `false`.
+Ausente ou `null` no request = `false`: como o `valorAPagar`, o corpo substitui o que está gravado, então envie sempre. Não há duplicação/importação de rota no backend; na importação feita pela tela, envie `false`.

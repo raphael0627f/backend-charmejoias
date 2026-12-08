@@ -27,6 +27,15 @@ public interface AcertoConsignacaoRepository extends JpaRepository<AcertoConsign
     @Query("select a from AcertoConsignacao a where a.consignacao.id in :ids")
     List<AcertoConsignacao> findDasConsignacoes(@Param("ids") java.util.Collection<Long> ids);
 
+    // acertos confirmados (de consignações não canceladas) com os itens devolvidos
+    @Query("select distinct a from AcertoConsignacao a join fetch a.consignacao c left join fetch a.produtos "
+            + "where c.id in :ids and a.confirmado = true and (c.cancelada is null or c.cancelada = false)")
+    List<AcertoConsignacao> findConfirmadosDasConsignacoes(@Param("ids") java.util.Collection<Long> ids);
+
+    // segunda consulta (duas coleções não podem vir juntas): preenche os itens das consignações já carregadas na transação
+    @Query("select distinct c from Consignacao c left join fetch c.produtos where c.id in :ids")
+    List<com.manager.app.consignacao.Consignacao> carregarProdutosDasConsignacoes(@Param("ids") java.util.Collection<Long> ids);
+
     java.util.Optional<AcertoConsignacao> findByConsignacaoId(Long consignacaoId);
 
     // id da consignação do acerto sem carregar a entidade (lista vazia = acerto inexistente)

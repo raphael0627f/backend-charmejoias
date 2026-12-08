@@ -1,5 +1,7 @@
 package com.manager.app.financeiro;
 
+import com.manager.app.acertoconsignacao.AcertoConsignacao;
+import com.manager.app.acertoconsignacao.AcertoConsignacaoRepository;
 import com.manager.app.financeiro.dto.SituacaoFinanceiraConsignacaoDTOs;
 import com.manager.app.preacerto.PreAcertoConsignacao;
 import com.manager.app.preacerto.PreAcertoConsignacaoProdutoRepository;
@@ -19,7 +21,8 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 
-// somente leitura, em lote e com três consultas fixas: pré-acertos das consignações, totais dos produtos e títulos ativos
+// somente leitura, em lote e com quantidade fixa de consultas (pré-acertos, totais, acertos confirmados, produtos e títulos ativos).
+// Há no máximo um pré-acerto e um acerto por consignação e cada título pertence a um só documento: nada é contado duas vezes.
 @Service
 @RequiredArgsConstructor
 public class SituacaoFinanceiraConsignacaoService {
@@ -29,6 +32,7 @@ public class SituacaoFinanceiraConsignacaoService {
     private final PreAcertoConsignacaoRepository preAcertoRepository;
     private final PreAcertoConsignacaoProdutoRepository produtoRepository;
     private final ContaReceberRepository contaReceberRepository;
+    private final AcertoConsignacaoRepository acertoRepository;
 
     @Transactional(readOnly = true)
     public List<SituacaoFinanceiraConsignacaoDTOs.Item> consultar(SituacaoFinanceiraConsignacaoDTOs.Request r) {
@@ -53,20 +57,43 @@ public class SituacaoFinanceiraConsignacaoService {
             }
         }
 
+        Map<Long, AcertoConsignacao> acertos = new HashMap<>();
+        for (AcertoConsignacao x : acertoRepository.findConfirmadosDasConsignacoes(ids)) acertos.put(x.getConsignacao().getId(), x);
+        Map<Long, List<ContaReceber>> titulosDoAcerto = new HashMap<>();
+        if (!acertos.isEmpty()) {
+            // carrega de uma vez os itens usados no valor do acerto
+            acertoRepository.carregarProdutosDasConsignacoes(acertos.keySet());
+            for (ContaReceber t : contaReceberRepository.findAtivosDosAcertos(acertos.values().stream().map(AcertoConsignacao::getId).toList())) {
+                titulosDoAcerto.computeIfAbsent(t.getAcerto().getId(), k -> new ArrayList<>()).add(t);
+            }
+        }
+
         BigDecimal zero = CalculoFinanceiro.arredondar(BigDecimal.ZERO);
         return ids.stream().map(id -> {
             PreAcertoConsignacao p = porConsignacao.get(id);
-            if (p == null) return new SituacaoFinanceiraConsignacaoDTOs.Item(id, null, zero, false, zero, zero);
-            List<ContaReceber> proprios = titulos.getOrDefault(p.getId(), List.of());
+            AcertoConsignacao acerto = acertos.get(id);
+            List<ContaReceber> considerados = new ArrayList<>(p == null ? List.of() : titulos.getOrDefault(p.getId(), List.of()));
+            if (acerto != null) {
+                for (ContaReceber t : titulosDoAcerto.getOrDefault(acerto.getId(), List.of())) {
+                    if (!considerados.contains(t)) considerados.add(t);
+                }
+            }
+            BigDecimal titulado = zero;
             BigDecimal abatido = zero;
             BigDecimal saldo = zero;
-            for (ContaReceber t : proprios) {
+            for (ContaReceber t : considerados) {
+                titulado = titulado.add(CalculoFinanceiro.arredondar(t.getValor()));
                 abatido = abatido.add(CalculoFinanceiro.arredondar(t.getValorRecebido()));
                 saldo = saldo.add(ContaReceberCalculo.valorAberto(t.getSituacao(), t.getValor(), t.getValorRecebido()));
             }
-            return new SituacaoFinanceiraConsignacaoDTOs.Item(id, p.getId(),
-                    DocumentoFinanceiroCalculo.valorPreAcerto(somas.getOrDefault(p.getId(), BigDecimal.ZERO), p.getDesconto()),
-                    !proprios.isEmpty(), abatido, saldo);
+            BigDecimal valorPreAcerto = p == null ? zero
+                    : DocumentoFinanceiroCalculo.valorPreAcerto(somas.getOrDefault(p.getId(), BigDecimal.ZERO), p.getDesconto()).max(zero);
+            BigDecimal valorAcerto = acerto == null ? zero : CalculoFinanceiro.arredondar(acerto.getValorTotalComDesconto()).max(zero);
+            // com acerto: saldo dos títulos + parte do acerto ainda sem título; sem acerto: saldo dos títulos ou, sem título, o pré-acerto
+            BigDecimal emAberto = acerto != null ? saldo.add(DocumentoFinanceiroCalculo.saldo(valorAcerto, titulado).saldoATitular())
+                    : considerados.isEmpty() ? valorPreAcerto : saldo;
+            return new SituacaoFinanceiraConsignacaoDTOs.Item(id, p == null ? null : p.getId(), valorPreAcerto, !considerados.isEmpty(), abatido, saldo,
+                    acerto != null, acerto == null ? null : acerto.getId(), valorAcerto, emAberto);
         }).toList();
     }
 }
