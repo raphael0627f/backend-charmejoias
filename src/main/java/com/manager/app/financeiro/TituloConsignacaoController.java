@@ -21,6 +21,15 @@ public class TituloConsignacaoController {
     private static final String GERENCIA = "hasAuthority('CONTA_RECEBER_GERENCIAR')";
 
     private final DocumentoFinanceiroService service;
+    private final SituacaoFinanceiraConsignacaoService situacaoService;
+
+    // consulta em lote (POST apenas para levar a lista no corpo): não altera nada
+    @PostMapping("/pre-acertos-consignacao/situacao-financeira")
+    @PreAuthorize(CONSULTA)
+    public ResponseEntity<java.util.List<com.manager.app.financeiro.dto.SituacaoFinanceiraConsignacaoDTOs.Item>> situacaoFinanceira(
+            @RequestBody(required = false) com.manager.app.financeiro.dto.SituacaoFinanceiraConsignacaoDTOs.Request request) {
+        return ResponseEntity.ok(situacaoService.consultar(request));
+    }
 
     @GetMapping("/pre-acertos-consignacao/{id}/financeiro")
     @PreAuthorize(CONSULTA)

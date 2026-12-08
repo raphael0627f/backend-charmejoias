@@ -67,3 +67,21 @@ Itens com `motivoCodigo = EVENTO_INFORMATIVO` agora trazem `tituloId`, `tituloNu
 - `refunded`/`canceled`: textos próprios, sem mudança.
 - Os filtros por título/cliente da lista alcançam os avisos recebidos a partir desta versão; os anteriores mostram os dados, mas não são encontrados por esses filtros.
 - "Verificar pagamento" não considera esses avisos como pagamento aguardando revisão.
+
+## 6) Situação financeira em lote (Planejador de Rotas)
+`POST /pre-acertos-consignacao/situacao-financeira` — somente leitura. Permissão igual à do resumo financeiro do documento (`CONTA_RECEBER_VISUALIZAR`, `_GERENCIAR` ou `_RECEBER`); sem ela, 403.
+
+Request: `{ "consignacaoIds": [8731, 8732] }` (até 500; repetidos são ignorados; lista vazia devolve `[]`).
+
+Response: um item por consignação, na ordem pedida:
+```json
+[{ "consignacaoId": 8731, "preAcertoId": 285, "valorPreAcerto": 100.48, "possuiTitulo": true, "valorAbatido": 0.00, "saldoEmAberto": 100.48 }]
+```
+- Sem pré-acerto, consignação inexistente ou cancelada: `preAcertoId: null`, valores 0 e `possuiTitulo: false`.
+- `valorPreAcerto`: valor a pagar do pré-acerto (produtos − comissão), o mesmo do resumo financeiro.
+- `possuiTitulo`: há título **ativo** (não cancelado) gerado pelo pré-acerto.
+- `valorAbatido`: principal já quitado nesses títulos (recebimentos não estornados e crédito do cliente aplicado).
+- `saldoEmAberto`: saldo desses títulos; **sem título é 0** — nesse caso o "Valor a pagar" da tela é `valorPreAcerto`.
+- Títulos gerados pelo acerto não entram.
+
+Erros: 400 "Informe as consignações.", "A lista de consignações contém um identificador inválido.", "Informe no máximo 500 consignações por vez."
