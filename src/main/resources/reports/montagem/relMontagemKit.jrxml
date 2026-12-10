@@ -1,0 +1,105 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<jasperReport xmlns="http://jasperreports.sourceforge.net/jasperreports" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://jasperreports.sourceforge.net/jasperreports http://jasperreports.sourceforge.net/xsd/jasperreport.xsd" name="relMontagemKit" pageWidth="595" pageHeight="842" columnWidth="555" leftMargin="20" rightMargin="20" topMargin="20" bottomMargin="24" uuid="6c1d8e20-3a51-4f6e-9b0a-6a4d2f7c1001">
+	<property name="net.sf.jasperreports.text.truncate.at.char" value="true"/>
+	<property name="net.sf.jasperreports.export.pdf.force.linebreak.policy" value="true"/>
+	<field name="montagemId" class="java.lang.Long"/>
+	<field name="codCliente" class="java.lang.String"/>
+	<field name="nomeCliente" class="java.lang.String"/>
+	<field name="cidadeCliente" class="java.lang.String"/>
+	<field name="dataAcerto" class="java.lang.String"/>
+	<field name="mostruario" class="java.lang.String"/>
+	<field name="texto" class="java.lang.String"/>
+	<field name="concluida" class="java.lang.Boolean"/>
+	<field name="comCaixa" class="java.lang.Boolean"/>
+	<group name="Montagem" keepTogether="true" isReprintHeaderOnEachPage="true">
+		<groupExpression><![CDATA[$F{montagemId}]]></groupExpression>
+		<groupHeader>
+			<band height="68">
+				<textField isBlankWhenNull="true">
+					<reportElement x="0" y="8" width="555" height="18" uuid="6c1d8e20-3a51-4f6e-9b0a-6a4d2f7c1002"/>
+					<textElement verticalAlignment="Middle">
+						<font size="12" isBold="true"/>
+					</textElement>
+					<textFieldExpression><![CDATA[$F{codCliente} + " - " + $F{nomeCliente}]]></textFieldExpression>
+				</textField>
+				<textField isBlankWhenNull="true">
+					<reportElement x="0" y="27" width="555" height="14" uuid="6c1d8e20-3a51-4f6e-9b0a-6a4d2f7c1003"/>
+					<textElement verticalAlignment="Middle">
+						<font size="10"/>
+					</textElement>
+					<textFieldExpression><![CDATA["Cidade: " + ($F{cidadeCliente} == null || $F{cidadeCliente}.isEmpty() ? "-" : $F{cidadeCliente}) + "          Data do acerto: " + $F{dataAcerto}]]></textFieldExpression>
+				</textField>
+				<textField isBlankWhenNull="true">
+					<reportElement x="0" y="42" width="555" height="14" uuid="6c1d8e20-3a51-4f6e-9b0a-6a4d2f7c1004"/>
+					<textElement verticalAlignment="Middle">
+						<font size="10"/>
+					</textElement>
+					<textFieldExpression><![CDATA["Mostruário: " + ($F{mostruario} == null || $F{mostruario}.isEmpty() ? "-" : $F{mostruario})]]></textFieldExpression>
+				</textField>
+				<line>
+					<reportElement x="0" y="62" width="555" height="1" uuid="6c1d8e20-3a51-4f6e-9b0a-6a4d2f7c1005"/>
+				</line>
+			</band>
+		</groupHeader>
+		<groupFooter>
+			<band height="10"/>
+		</groupFooter>
+	</group>
+	<pageHeader>
+		<band height="20">
+			<staticText>
+				<reportElement x="0" y="0" width="555" height="16" uuid="6c1d8e20-3a51-4f6e-9b0a-6a4d2f7c1006"/>
+				<textElement textAlignment="Center" verticalAlignment="Middle">
+					<font size="11" isBold="true"/>
+				</textElement>
+				<text><![CDATA[RELATÓRIO DE MONTAGEM DE KIT]]></text>
+			</staticText>
+		</band>
+	</pageHeader>
+	<detail>
+		<band height="16">
+			<rectangle>
+				<reportElement x="2" y="3" width="10" height="10" uuid="6c1d8e20-3a51-4f6e-9b0a-6a4d2f7c1007">
+					<printWhenExpression><![CDATA[$F{comCaixa}]]></printWhenExpression>
+				</reportElement>
+				<graphicElement>
+					<pen lineWidth="0.8"/>
+				</graphicElement>
+			</rectangle>
+			<line>
+				<reportElement x="4" y="5" width="6" height="6" uuid="6c1d8e20-3a51-4f6e-9b0a-6a4d2f7c1008">
+					<printWhenExpression><![CDATA[$F{comCaixa} && $F{concluida}]]></printWhenExpression>
+				</reportElement>
+				<graphicElement>
+					<pen lineWidth="1.2"/>
+				</graphicElement>
+			</line>
+			<line direction="BottomUp">
+				<reportElement x="4" y="5" width="6" height="6" uuid="6c1d8e20-3a51-4f6e-9b0a-6a4d2f7c1009">
+					<printWhenExpression><![CDATA[$F{comCaixa} && $F{concluida}]]></printWhenExpression>
+				</reportElement>
+				<graphicElement>
+					<pen lineWidth="1.2"/>
+				</graphicElement>
+			</line>
+			<textField textAdjust="StretchHeight" isBlankWhenNull="true">
+				<reportElement x="20" y="1" width="535" height="14" uuid="6c1d8e20-3a51-4f6e-9b0a-6a4d2f7c1010"/>
+				<textElement verticalAlignment="Top">
+					<font size="10"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{texto}]]></textFieldExpression>
+			</textField>
+		</band>
+	</detail>
+	<pageFooter>
+		<band height="14">
+			<textField>
+				<reportElement x="455" y="0" width="100" height="12" uuid="6c1d8e20-3a51-4f6e-9b0a-6a4d2f7c1011"/>
+				<textElement textAlignment="Right">
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA["Página " + $V{PAGE_NUMBER}]]></textFieldExpression>
+			</textField>
+		</band>
+	</pageFooter>
+</jasperReport>

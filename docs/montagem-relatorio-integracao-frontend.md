@@ -1,0 +1,32 @@
+# Relatório de montagens de kit (PDF) — contrato para o front
+
+Branch `fix/rota-acerto` · sem migration · sem prefixo `/api` · erros em `RestErrorMenssage` (`menssage`).
+
+## Endpoint
+`GET /montagens/relatorio?ids=1,2,3&dataAcerto=2026-12-20`
+
+- `ids` (obrigatório): ids das montagens, separados por vírgula. A ordem enviada é a ordem do PDF; repetidos são ignorados. Máximo de 200.
+- `dataAcerto` (obrigatório): `aaaa-mm-dd`, informada pelo usuário (a montagem não guarda essa data), igual à etiqueta. Impressa como `dd/MM/aaaa`.
+- Permissão: a mesma do `GET /montagens/{id}` (qualquer usuário autenticado; não exige `MONTAGEM_GERENCIAR`, ao contrário da etiqueta).
+- Resposta: `200`, `application/pdf`, `Content-Disposition: inline; filename=relatorio-montagens.pdf`.
+
+## Conteúdo
+A4 retrato, uma montagem abaixo da outra. Para cada uma:
+- código e nome do cliente; cidade (município do endereço principal ou, sem principal, do primeiro; "-" se não houver); data do acerto; mostruário (descrição);
+- as instruções na ordem da montagem, cada uma com a caixa desenhada: marcada (X) quando concluída, vazia quando não; o texto é impresso como está;
+- sem instruções: "Nenhuma instrução cadastrada." (sem caixa).
+- título "RELATÓRIO DE MONTAGEM DE KIT" no topo e "Página N" no rodapé de cada página.
+
+Paginação: uma montagem não é cortada entre páginas (a que não couber vai inteira para a página seguinte). Só uma montagem maior que uma página continua na seguinte, repetindo o cabeçalho (cliente, cidade, data e mostruário).
+
+## Erros (400/404, JSON `menssage`)
+| situação | status | mensagem |
+|---|---|---|
+| `dataAcerto` ausente | 400 | "Informe a data do acerto para imprimir o relatório." |
+| `dataAcerto` inválida | 400 | "Data do acerto inválida: '…'. Informe a data no formato aaaa-mm-dd." |
+| `ids` ausente | 400 | erro padrão do Spring para parâmetro obrigatório |
+| mais de 200 ids | 400 | "Informe no máximo 200 montagens por vez." |
+| montagem inexistente | 404 | "Montagem não encontrada. Id: 9" (vários: "Montagens não encontradas. Ids: 9, 10") |
+| montagem CANCELADA | 400 | "A montagem 3 está CANCELADA e não pode ter o relatório impresso." (vários: "As montagens 3, 4 estão CANCELADAS e não podem ter o relatório impresso.") |
+
+Decisão: montagem cancelada é **recusada** (como na etiqueta), listando quais; nenhum PDF é gerado. O front pode ocultar/desmarcar canceladas na seleção. Concluída e as demais entram normalmente.
