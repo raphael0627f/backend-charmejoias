@@ -452,53 +452,7 @@ public class PedidoService {
                 .findFirst()
                 .orElseThrow(() -> new ObjetoNaoEncontradoException("Item não encontrado no pedido. Id: " + itemId));
         validation.validarVinculoProduto(pedido, item);
-        return vincularNoPedido(pedido, item, escolher(produtoId, produtoVariacaoId), quantidade);
-    }
 
-    // vínculo em lote do mesmo item avulso a vários produtos, na MESMA regra do vínculo individual (cada produto é aplicado em sequência sobre o
-    // que restou do item), numa única transação: qualquer recusa desfaz tudo. A soma das quantidades não pode passar das unidades disponíveis;
-    // o que sobrar continua como item avulso (ou com o produto anterior). Quantidade obrigatória em cada produto
-    @Transactional
-    public Pedido vincularProdutosItem(Long pedidoId, Long itemId, java.util.List<com.manager.app.pedido.dto.PedidoItemProdutoRequestDTO> produtos){
-        if (produtos == null || produtos.isEmpty()) throw new ItemInvalidoException("Informe ao menos um produto.");
-        if (produtos.size() > 200) throw new ItemInvalidoException("Informe no máximo 200 produtos por vez.");
-        Pedido pedido = repository.findByIdForUpdate(pedidoId)
-                .orElseThrow(() -> new ObjetoNaoEncontradoException("Pedido não encontrado. Id: " + pedidoId));
-        PedidoProduto item = pedido.getProdutos().stream()
-                .filter(produto -> produto.getId().equals(itemId))
-                .findFirst()
-                .orElseThrow(() -> new ObjetoNaoEncontradoException("Item não encontrado no pedido. Id: " + itemId));
-        validation.validarVinculoProduto(pedido, item);
-
-        int cancelada = item.getQuantidadeCancelada() != null ? item.getQuantidadeCancelada() : 0;
-        int disponivel = item.getQuantidade() - cancelada;
-        int soma = 0;
-        java.util.Set<String> vistos = new java.util.HashSet<>();
-        for (var p : produtos) {
-            if (p.getProdutoId() == null) throw new ItemInvalidoException("Informe o produto.");
-            if (p.getQuantidade() == null || p.getQuantidade() < 1) throw new ItemInvalidoException("Informe a quantidade de cada produto (mínimo 1).");
-            if (!vistos.add(p.getProdutoId() + "/" + p.getProdutoVariacaoId())) {
-                throw new ItemInvalidoException("O produto " + p.getProdutoId() + " foi informado mais de uma vez (some as quantidades em uma linha).");
-            }
-            soma += p.getQuantidade();
-        }
-        if (soma > disponivel) {
-            throw new ItemInvalidoException("A soma das quantidades (" + soma + ") ultrapassa as unidades disponíveis do item (" + disponivel + ").");
-        }
-        // todos os produtos/variações são validados antes de qualquer alteração: uma recusa não deixa vínculo parcial (além do rollback da transação)
-        java.util.List<EscolhaProduto> escolhas = new java.util.ArrayList<>();
-        for (var p : produtos) escolhas.add(escolher(p.getProdutoId(), p.getProdutoVariacaoId()));
-        for (int i = 0; i < escolhas.size(); i++) {
-            vincularNoPedido(pedido, item, escolhas.get(i), produtos.get(i).getQuantidade());
-        }
-        return pedido;
-    }
-
-    private record EscolhaProduto(com.manager.app.produto.Produto produto, ProdutoVariacao variacao) {
-    }
-
-    // produto ativo e variação válida (ativa; obrigatória quando o produto tem variações ativas)
-    private EscolhaProduto escolher(java.util.UUID produtoId, Long produtoVariacaoId){
         var produto = produtoService.findByIdAndAtivo(produtoId);
         ProdutoVariacao variacao = resolverProdutoVariacao(produtoVariacaoId, produto.getId());
         if (variacao != null && !variacao.isAtivo()) {
@@ -508,12 +462,6 @@ public class PedidoService {
         if (variacao == null && temVariacoesAtivas) {
             throw new ItemInvalidoException("Informe a variação do produto " + produto.getNome());
         }
-        return new EscolhaProduto(produto, variacao);
-    }
-
-    private Pedido vincularNoPedido(Pedido pedido, PedidoProduto item, EscolhaProduto escolha, Integer quantidade){
-        var produto = escolha.produto();
-        ProdutoVariacao variacao = escolha.variacao();
 
         int cancelada = item.getQuantidadeCancelada() != null ? item.getQuantidadeCancelada() : 0;
         int disponivel = item.getQuantidade() - cancelada;
