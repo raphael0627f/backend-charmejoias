@@ -52,8 +52,16 @@ public final class DocumentoFinanceiroCalculo {
         return diferenca.signum() > 0 ? diferenca : BigDecimal.ZERO.setScale(CalculoFinanceiro.ESCALA);
     }
 
+    public static final String MOTIVO_ACERTO_JA_CONFIRMADO = "O acerto já foi confirmado. Gere o título pelo acerto.";
+    public static final String MOTIVO_ACERTO_SEM_VALOR = "O acerto já foi confirmado e não possui valor a receber.";
+
+    // acertoConfirmado: no acerto, o próprio; no pré-acerto, o acerto da mesma consignação (acertoSemValor: esse acerto tem valor zero, sem nada a titular)
     public record Situacao(Tipo tipo, boolean temConsignacao, boolean acertoConfirmado, boolean clienteAtivo, String nomeCliente,
-                           BigDecimal valorDocumento, boolean tituloProprioAtivo, boolean tituloDoAcertoAtivo, Saldo saldo) {
+                           BigDecimal valorDocumento, boolean tituloProprioAtivo, boolean tituloDoAcertoAtivo, Saldo saldo, boolean acertoSemValor) {
+        public Situacao(Tipo tipo, boolean temConsignacao, boolean acertoConfirmado, boolean clienteAtivo, String nomeCliente,
+                        BigDecimal valorDocumento, boolean tituloProprioAtivo, boolean tituloDoAcertoAtivo, Saldo saldo) {
+            this(tipo, temConsignacao, acertoConfirmado, clienteAtivo, nomeCliente, valorDocumento, tituloProprioAtivo, tituloDoAcertoAtivo, saldo, false);
+        }
     }
 
     // motivo formal que impede gerar o título, ou null quando pode gerar. A ordem das regras é a mesma do GET e do POST.
@@ -62,6 +70,8 @@ public final class DocumentoFinanceiroCalculo {
         // o pré-acerto pode não ter consignação de referência (título gerado normalmente); o acerto sempre tem
         if (t == Tipo.ACERTO && !s.temConsignacao()) return "O acerto não possui consignação e não gera título a receber.";
         if (t == Tipo.ACERTO && !s.acertoConfirmado()) return "O acerto precisa estar confirmado para gerar título a receber.";
+        // com o acerto confirmado, a cobrança nova nasce somente do acerto (os títulos já existentes do pré-acerto seguem normais)
+        if (t == Tipo.PRE_ACERTO && s.acertoConfirmado()) return s.acertoSemValor() ? MOTIVO_ACERTO_SEM_VALOR : MOTIVO_ACERTO_JA_CONFIRMADO;
         // o título próprio ativo vem antes do valor: o acerto sem valor a pagar já tem o título zerado automático
         if (s.tituloProprioAtivo()) return t.nomeComArtigo() + " já possui título a receber ativo.";
         if (s.valorDocumento().signum() <= 0) return t.nomeComArtigo() + " deve ter valor maior que zero para gerar título a receber.";

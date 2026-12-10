@@ -164,7 +164,16 @@ public class ExcedenteAcertoService {
     // excedentes do pré-acerto (um por recebimento que passou do saldo), sem os cancelados
     @Transactional(readOnly = true)
     public List<ExcedenteDTOs.Resumo> resumosDoPreAcerto(Long preAcertoId) {
-        return repository.findByPreAcertoIdOrderByIdAsc(preAcertoId).stream().filter(e -> e.getSituacao() != ExcedenteAcerto.Situacao.CANCELADO)
+        return resumos(repository.findByPreAcertoIdOrderByIdAsc(preAcertoId));
+    }
+
+    // excedentes dos títulos do pré-acerto vistos a partir do acerto (mesma consignação)
+    public List<ExcedenteDTOs.Resumo> resumosDoPreAcertoDaConsignacao(Long consignacaoId) {
+        return resumos(repository.findDoPreAcertoDaConsignacao(consignacaoId));
+    }
+
+    private List<ExcedenteDTOs.Resumo> resumos(List<ExcedenteAcerto> excedentes) {
+        return excedentes.stream().filter(e -> e.getSituacao() != ExcedenteAcerto.Situacao.CANCELADO)
                 .map(e -> new ExcedenteDTOs.Resumo(e.getId(), CalculoFinanceiro.arredondar(e.getValor()), e.getSituacao().name(),
                         e.getDestino() == null ? null : e.getDestino().name(), e.getCreatedAt(), e.getOrigem().name())).toList();
     }

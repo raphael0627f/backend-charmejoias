@@ -111,4 +111,49 @@ class PedidoVinculoTrocaTest {
         pedido.setStatus(StatusPedido.SEPARADO);
         assertThrows(ItemInvalidoException.class, () -> validation.validarVinculoProduto(pedido, it));
     }
+
+    // ---- vínculo obrigatório do item de bandeja ----
+
+    @Test
+    void itemDeBandejaPendenteNaoPodeSerSeparadoNemAvancarParaSeparado() {
+        PedidoProduto it = item(20, produto(PedidoValidation.CATEGORIA_VINCULAVEL_ID), null, 2);
+        assertTrue(PedidoValidation.vinculoPendente(it));
+        ItemInvalidoException e = assertThrows(ItemInvalidoException.class, () -> validation.validarItemVinculado(pedido, it));
+        assertEquals("O item de bandeja \"P15\" do pedido 1 precisa ser vinculado a um produto cadastrado antes de ser separado.", e.getMessage());
+        assertThrows(ItemInvalidoException.class, () -> validation.validarTodosSeparados(pedido));
+    }
+
+    @Test
+    void itemDeBandejaVinculadoOuProdutoComumNaoEstaPendente() {
+        PedidoProduto it = item(21, produto(PedidoValidation.CATEGORIA_VINCULAVEL_ID), null, 2);
+        vincula(it, produto(99), null);
+        assertFalse(PedidoValidation.vinculoPendente(it));
+        assertDoesNotThrow(() -> validation.validarItemVinculado(pedido, it));
+        assertFalse(PedidoValidation.vinculoPendente(item(22, produto(99), null, 1)));
+        assertFalse(PedidoValidation.vinculoPendente(item(23, produto(99), "anel", 1))); // vindo de avulso
+        assertTrue(PedidoValidation.vinculoPendente(item(24, null, "colar", 1))); // avulso
+    }
+
+    @Test
+    void itemDeBandejaJaSeparadoNuncaEhBloqueadoAoAvancar() {
+        PedidoProduto it = item(25, produto(PedidoValidation.CATEGORIA_VINCULAVEL_ID), null, 2);
+        it.setSeparado(true);
+        assertDoesNotThrow(() -> validation.validarTodosSeparados(pedido));
+    }
+
+    @Test
+    void divisaoParcialDeBandejaDeixaASobraPendenteENaoSeparada() {
+        PedidoProduto it = item(26, produto(PedidoValidation.CATEGORIA_VINCULAVEL_ID), null, 5);
+        it.setSeparado(true);
+        vincula(it, produto(99), 2);
+        assertEquals(3, it.getQuantidade());
+        assertFalse(it.isSeparado());
+        assertTrue(PedidoValidation.vinculoPendente(it));
+        PedidoProduto novo = pedido.getProdutos().get(1);
+        assertEquals(2, novo.getQuantidade());
+        assertFalse(PedidoValidation.vinculoPendente(novo));
+        // a sobra sem vínculo bloqueia o avanço
+        novo.setSeparado(true);
+        assertThrows(ItemInvalidoException.class, () -> validation.validarTodosSeparados(pedido));
+    }
 }

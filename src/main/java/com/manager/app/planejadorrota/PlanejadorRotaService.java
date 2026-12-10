@@ -278,6 +278,7 @@ public class PlanejadorRotaService {
         validation.validarObservacao(itemRequest.getObservacao());
         item.setObservacao(itemRequest.getObservacao());
         item.setValorAPagar(itemRequest.getValorAPagar());
+        item.setValorAPagarManual(Boolean.TRUE.equals(itemRequest.getValorAPagarManual()));
         atualizarConsignacoesDeixar(item, itemRequest.getConsignacoesDeixar());
         atualizarConsignacoesTrazer(item, itemRequest.getConsignacoesTrazer());
         atualizarPedidosDeixar(item, itemRequest.getPedidosDeixar());

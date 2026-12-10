@@ -39,8 +39,12 @@ public class MontagemValidation {
 
     // dataAcerto da etiqueta: obrigatória, yyyy-MM-dd; chega como texto para o erro sair no padrão do projeto (menssage)
     public LocalDate validarDataAcertoEtiqueta(String dataAcerto){
+        return validarDataAcerto(dataAcerto, "a etiqueta");
+    }
+
+    private LocalDate validarDataAcerto(String dataAcerto, String destino){
         if (dataAcerto == null || dataAcerto.isBlank()) {
-            throw new ItemInvalidoException("Informe a data do acerto para imprimir a etiqueta.");
+            throw new ItemInvalidoException("Informe a data do acerto para imprimir " + destino + ".");
         }
         try {
             return LocalDate.parse(dataAcerto.trim());

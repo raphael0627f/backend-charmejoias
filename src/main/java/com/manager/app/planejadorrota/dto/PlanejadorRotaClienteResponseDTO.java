@@ -22,7 +22,8 @@ import java.util.List;
         "consignacoesDeixar",
         "consignacoesTrazer",
         "pedidosDeixar",
-        "valorAPagar"
+        "valorAPagar",
+        "valorAPagarManual"
 })
 public class PlanejadorRotaClienteResponseDTO {
     private Long id;
@@ -34,4 +35,5 @@ public class PlanejadorRotaClienteResponseDTO {
     private List<PlanejadorRotaConsignacaoResumoDTO> consignacoesTrazer;
     private List<PlanejadorRotaPedidoResumoDTO> pedidosDeixar;
     private BigDecimal valorAPagar;
+    private boolean valorAPagarManual;
 }

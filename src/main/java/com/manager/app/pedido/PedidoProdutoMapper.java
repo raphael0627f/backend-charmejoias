@@ -35,6 +35,7 @@ public interface PedidoProdutoMapper {
         dto.setGrupoNome(grupoNomeDe(entity));
         dto.setCategoriaNome(categoriaNomeDe(entity));
         dto.setAceitaVinculo(aceitaVinculo(entity));
+        dto.setVinculoPendente(PedidoValidation.vinculoPendente(entity));
         if (entity.getProdutoVariacao() != null && entity.getProdutoVariacao().getCodigoBarras() != null) {
             dto.setCodigoBarras(entity.getProdutoVariacao().getCodigoBarras());
         } else if (entity.getProduto() != null) {

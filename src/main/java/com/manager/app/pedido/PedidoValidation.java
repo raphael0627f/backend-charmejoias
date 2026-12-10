@@ -52,6 +52,10 @@ public class PedidoValidation {
             throw new ItemInvalidoException("O item avulso \"" + item.getDescricao() + "\" do pedido " + pedido.getId()
                     + " precisa ser vinculado a um produto cadastrado antes de ser separado.");
         }
+        if (itemBandejaPendente(item)) {
+            throw new ItemInvalidoException("O item de bandeja \"" + item.getProduto().getNome() + "\" do pedido " + pedido.getId()
+                    + " precisa ser vinculado a um produto cadastrado antes de ser separado.");
+        }
     }
 
     // item que nasceu avulso e já foi vinculado a um produto: a descrição digitada continua guardada (item
@@ -67,6 +71,18 @@ public class PedidoValidation {
         return item.getProduto() != null
                 && item.getProduto().getCategoria() != null
                 && Long.valueOf(CATEGORIA_VINCULAVEL_ID).equals(item.getProduto().getCategoria().getId());
+    }
+
+    // item de produto da categoria vinculável (bandeja) que ainda não foi vinculado a outro produto: o vínculo é obrigatório
+    // para separá-lo. Depois do vínculo (ou da troca) o item carrega aceitaTrocaVinculo; item vindo de avulso não entra aqui
+    public static boolean itemBandejaPendente(PedidoProduto item){
+        return produtoDeCategoriaVinculavel(item) && !item.isAceitaTrocaVinculo()
+                && (item.getDescricao() == null || item.getDescricao().isBlank());
+    }
+
+    // vínculo pendente (obrigatório para a separação): avulso sem produto ou item de bandeja ainda não vinculado
+    public static boolean vinculoPendente(PedidoProduto item){
+        return (item.getProduto() == null && item.getJoia() == null) || itemBandejaPendente(item);
     }
 
     // item que aceita vínculo (ou troca de vínculo): avulso, vinculado a partir de avulso ou de categoria vinculável
@@ -95,7 +111,7 @@ public class PedidoValidation {
                     int cancelada = item.getQuantidadeCancelada() != null ? item.getQuantidadeCancelada() : 0;
                     return item.getQuantidade() - cancelada > 0;
                 })
-                .filter(this::itemAvulso)
+                .filter(item -> itemAvulso(item) || (!item.isSeparado() && itemBandejaPendente(item)))
                 .findFirst()
                 .ifPresent(item -> validarItemVinculado(pedido, item));
 
@@ -121,6 +137,14 @@ public class PedidoValidation {
         if (pedido.getCliente() == null || pedido.getDataEntrega() == null) {
             throw new ItemInvalidoException("O pedido " + pedido.getId()
                     + " não pode ser enviado sem cliente e data de entrega. Vincule-o a uma montagem e conclua a montagem para preenchê-los.");
+        }
+    }
+
+    // pedido enviado ou cancelado não admite cancelamento de item
+    public void validarCancelamentoItem(Pedido pedido){
+        if (pedido.getStatus() == StatusPedido.ENVIADO || pedido.getStatus() == StatusPedido.CANCELADO) {
+            throw new ItemInvalidoException("Não é possível cancelar itens de um pedido " + (pedido.getStatus() == StatusPedido.ENVIADO ? "enviado" : "cancelado")
+                    + ". Id: " + pedido.getId());
         }
     }
 

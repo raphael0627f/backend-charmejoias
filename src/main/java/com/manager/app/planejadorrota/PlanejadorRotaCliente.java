@@ -46,6 +46,10 @@ public class PlanejadorRotaCliente {
     @Column(name = "valor_a_pagar", precision = 10, scale = 2)
     private BigDecimal valorAPagar;
 
+    // true quando o valor foi digitado pelo usuário: o frontend não o recalcula ao reabrir
+    @Column(name = "valor_a_pagar_manual", nullable = false)
+    private boolean valorAPagarManual;
+
     // pode ter mais de uma consignação a deixar/trazer por cliente - a confirmação de
     // entrega/coleta é registrada por consignação (PlanejadorRotaConsignacaoDeixar/Trazer.confirmada),
     // não agregada aqui, senão perde-se qual item especifico nao foi entregue/recolhido

@@ -41,6 +41,7 @@ public class MontagemMostruarioController {
     private final PedidoMapper pedidoMapper;
     private final ConsignacaoMapper consignacaoMapper;
     private final MontagemEtiquetaService etiquetaService;
+    private final MontagemRelatorioService relatorioService;
     private final MontagemValidation validation;
 
     @GetMapping
@@ -165,6 +166,16 @@ public class MontagemMostruarioController {
     @PreAuthorize("hasAuthority('MONTAGEM_GERENCIAR')")
     public ResponseEntity<MontagemResponseDTO> cancelar(@PathVariable Long id, @RequestBody @Valid MontagemCancelamentoRequestDTO request){
         return ResponseEntity.ok(mapper.toResponseDTO(service.cancelar(id, request.getMotivo())));
+    }
+
+    // PDF único com várias montagens, na ordem dos ids. Sem @PreAuthorize, como o GET /montagens/{id} (qualquer usuário autenticado).
+    // A data do acerto sai da agenda, por montagem; um dataAcerto enviado por versão antiga do front é ignorado.
+    @GetMapping(value = "/relatorio")
+    public ResponseEntity<byte[]> relatorio(@RequestParam List<Long> ids){
+        return ResponseEntity.ok()
+                .header("Content-Disposition", "inline; filename=relatorio-montagens.pdf")
+                .contentType(MediaType.APPLICATION_PDF)
+                .body(relatorioService.gerar(ids));
     }
 
     @GetMapping(value = "/{id}/etiqueta")

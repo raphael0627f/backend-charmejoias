@@ -29,6 +29,9 @@ public class PlanejadorRotaClienteRequestDTO {
 
     private BigDecimal valorAPagar;
 
+    // ausente = false
+    private Boolean valorAPagarManual;
+
     @Valid
     private List<PlanejadorRotaConsignacaoItemRequestDTO> consignacoesDeixar;
 
