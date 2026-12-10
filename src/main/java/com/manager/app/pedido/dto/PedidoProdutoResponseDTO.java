@@ -64,6 +64,8 @@ public class PedidoProdutoResponseDTO {
     private String categoriaNome;
     // o item aceita vínculo/troca de produto na separação (avulso, vinculado a partir de avulso ou de categoria vinculável)
     private boolean aceitaVinculo;
+    // vínculo obrigatório para a separação: item avulso ou item de bandeja ainda não vinculado a um produto
+    private boolean vinculoPendente;
     // pra busca na tela de separação (bipagem): código de barras da variação (ou do produto
     // simples) e referência do produto/joia cadastrado
     private String codigoBarras;

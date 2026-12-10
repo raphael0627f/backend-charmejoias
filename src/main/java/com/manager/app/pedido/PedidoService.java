@@ -502,6 +502,8 @@ public class PedidoService {
         vinculado.setGrupo(null);
         vinculado.setAceitaTrocaVinculo(true);
         item.setQuantidade(item.getQuantidade() - quantidadeVinculo);
+        // a sobra ainda precisa ser vinculada: o que estava separado deixa de valer
+        item.setSeparado(false);
         pedido.adicionarProduto(vinculado);
         return pedido;
     }
