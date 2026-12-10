@@ -33,6 +33,7 @@ public class SituacaoFinanceiraConsignacaoService {
     private final PreAcertoConsignacaoProdutoRepository produtoRepository;
     private final ContaReceberRepository contaReceberRepository;
     private final AcertoConsignacaoRepository acertoRepository;
+    private final ExcedenteAcertoRepository excedenteRepository;
 
     @Transactional(readOnly = true)
     public List<SituacaoFinanceiraConsignacaoDTOs.Item> consultar(SituacaoFinanceiraConsignacaoDTOs.Request r) {
@@ -68,6 +69,11 @@ public class SituacaoFinanceiraConsignacaoService {
             }
         }
 
+        Map<Long, BigDecimal> excedentes = new HashMap<>();
+        if (!porConsignacao.isEmpty() || !acertos.isEmpty()) {
+            for (Object[] linha : excedenteRepository.somaADestinarPorConsignacao(ids)) excedentes.put((Long) linha[0], (BigDecimal) linha[1]);
+        }
+
         BigDecimal zero = CalculoFinanceiro.arredondar(BigDecimal.ZERO);
         return ids.stream().map(id -> {
             PreAcertoConsignacao p = porConsignacao.get(id);
@@ -93,7 +99,8 @@ public class SituacaoFinanceiraConsignacaoService {
             BigDecimal emAberto = acerto != null ? saldo.add(DocumentoFinanceiroCalculo.saldo(valorAcerto, titulado).saldoATitular())
                     : considerados.isEmpty() ? valorPreAcerto : saldo;
             return new SituacaoFinanceiraConsignacaoDTOs.Item(id, p == null ? null : p.getId(), valorPreAcerto, !considerados.isEmpty(), abatido, saldo,
-                    acerto != null, acerto == null ? null : acerto.getId(), valorAcerto, emAberto);
+                    acerto != null, acerto == null ? null : acerto.getId(), valorAcerto, emAberto,
+                    p == null && acerto == null ? zero : CalculoFinanceiro.arredondar(excedentes.getOrDefault(id, BigDecimal.ZERO)));
         }).toList();
     }
 }

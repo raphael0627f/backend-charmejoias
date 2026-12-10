@@ -19,6 +19,11 @@ public interface ExcedenteAcertoRepository extends JpaRepository<ExcedenteAcerto
 
     java.util.List<ExcedenteAcerto> findByPreAcertoIdOrderByIdAsc(Long preAcertoId);
 
+    // excedentes a destinar (de qualquer origem) por consignação, em lote: [consignacaoId, soma]
+    @Query("select e.consignacao.id, sum(e.valor) from ExcedenteAcerto e where e.consignacao.id in :ids "
+            + "and e.situacao = com.manager.app.financeiro.ExcedenteAcerto.Situacao.A_DESTINAR group by e.consignacao.id")
+    java.util.List<Object[]> somaADestinarPorConsignacao(@Param("ids") java.util.Collection<Long> ids);
+
     @Query("select e from ExcedenteAcerto e where e.consignacao.id = :consignacaoId and e.origem = com.manager.app.financeiro.ExcedenteAcerto.Origem.PRE_ACERTO order by e.id")
     java.util.List<ExcedenteAcerto> findDoPreAcertoDaConsignacao(@Param("consignacaoId") Long consignacaoId);
 

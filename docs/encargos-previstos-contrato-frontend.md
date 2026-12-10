@@ -76,12 +76,13 @@ Request: `{ "consignacaoIds": [8731, 8732] }` (até 500; repetidos são ignorado
 Response: um item por consignação, na ordem pedida:
 ```json
 [{ "consignacaoId": 8731, "preAcertoId": 285, "valorPreAcerto": 100.48, "possuiTitulo": true, "valorAbatido": 0.00, "saldoEmAberto": 100.48,
-   "acertoConfirmado": false, "acertoId": null, "valorAcerto": 0.00, "valorEmAberto": 100.48 }]
+   "acertoConfirmado": false, "acertoId": null, "valorAcerto": 0.00, "valorEmAberto": 100.48, "valorExcedenteADestinar": 0.00 }]
 ```
 - `valorEmAberto`: **número pronto** para o "Valor a pagar" e para o selo; o front não recalcula.
   - com acerto confirmado: saldo dos títulos ativos do pré-acerto e do acerto + parte do `valorAcerto` ainda sem título (sem título algum = `valorAcerto`); nunca negativo;
   - sem acerto confirmado: saldo dos títulos do pré-acerto ou, sem título, `valorPreAcerto`.
 - `acertoConfirmado`, `acertoId`, `valorAcerto`: `false`, `null` e 0 sem acerto confirmado.
+- `valorExcedenteADestinar`: soma dos excedentes em situação `A_DESTINAR` (não cancelados) do pré-acerto e do acerto da consignação (a mesma origem de `excedentesPreAcerto` + `excedenteAcerto` do resumo financeiro); 0 se não houver, e 0 para consignação cancelada, inexistente ou sem pré-acerto/acerto.
 - `valorPreAcerto`: valor a pagar do pré-acerto (produtos − comissão). `preAcertoId` é `null` sem pré-acerto (pode haver acerto mesmo assim).
 - `possuiTitulo`, `valorAbatido` (principal quitado, inclusive crédito) e `saldoEmAberto` consideram os títulos ativos do pré-acerto e, com acerto confirmado, também os do acerto.
 - Consignação inexistente ou cancelada: ids `null`, valores 0 e flags `false`.

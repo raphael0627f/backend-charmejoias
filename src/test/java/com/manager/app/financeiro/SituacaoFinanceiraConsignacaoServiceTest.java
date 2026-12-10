@@ -30,7 +30,8 @@ class SituacaoFinanceiraConsignacaoServiceTest {
     private final PreAcertoConsignacaoProdutoRepository produtos = mock(PreAcertoConsignacaoProdutoRepository.class);
     private final ContaReceberRepository titulos = mock(ContaReceberRepository.class);
     private final AcertoConsignacaoRepository acertos = mock(AcertoConsignacaoRepository.class);
-    private final SituacaoFinanceiraConsignacaoService service = new SituacaoFinanceiraConsignacaoService(preAcertos, produtos, titulos, acertos);
+    private final ExcedenteAcertoRepository excedentes = mock(ExcedenteAcertoRepository.class);
+    private final SituacaoFinanceiraConsignacaoService service = new SituacaoFinanceiraConsignacaoService(preAcertos, produtos, titulos, acertos, excedentes);
 
     // acerto confirmado de uma consignação com um item, nada devolvido: o valor do acerto é o preço
     private static AcertoConsignacao acerto(long id, long consignacaoId, String preco) {
@@ -146,6 +147,7 @@ class SituacaoFinanceiraConsignacaoServiceTest {
         verify(produtos).buscarTotais(any());
         verify(titulos).findAtivosDosPreAcertos(any());
         verifyNoMoreInteractions(preAcertos, produtos, titulos, acertos);
+        verify(excedentes).somaADestinarPorConsignacao(any());
     }
 
     @Test
@@ -156,7 +158,7 @@ class SituacaoFinanceiraConsignacaoServiceTest {
                 .isInstanceOf(ItemInvalidoException.class);
         assertThatThrownBy(() -> service.consultar(new SituacaoFinanceiraConsignacaoDTOs.Request(LongStream.rangeClosed(1, 501).boxed().toList())))
                 .isInstanceOf(ItemInvalidoException.class).hasMessageContaining("500");
-        verifyNoInteractions(preAcertos, produtos, titulos, acertos);
+        verifyNoInteractions(preAcertos, produtos, titulos, acertos, excedentes);
     }
 
     @Test
@@ -164,5 +166,19 @@ class SituacaoFinanceiraConsignacaoServiceTest {
         var rota = TituloConsignacaoController.class.getMethod("situacaoFinanceira", SituacaoFinanceiraConsignacaoDTOs.Request.class);
         var resumo = TituloConsignacaoController.class.getMethod("resumoPreAcerto", Long.class);
         assertThat(rota.getAnnotation(PreAuthorize.class).value()).isEqualTo(resumo.getAnnotation(PreAuthorize.class).value());
+    }
+
+    @Test
+    void somaOsExcedentesADestinarDoPreAcertoEDoAcertoSoDeConsignacaoValida() {
+        PreAcertoConsignacao p1 = preAcerto(11, 1, "0");
+        when(preAcertos.findNaoCanceladosDasConsignacoes(any())).thenReturn(List.of(p1));
+        var totais = List.of(total(11, "100"));
+        when(produtos.buscarTotais(any())).thenReturn(totais);
+        // consignação 1 (válida): 30 + 30 somados pela consulta; consignação 2 (cancelada/inexistente) tem linha na consulta mas não é considerada
+        when(excedentes.somaADestinarPorConsignacao(any())).thenReturn(List.of(new Object[]{1L, new BigDecimal("60.00")}, new Object[]{2L, new BigDecimal("10.00")}));
+
+        var r = service.consultar(new SituacaoFinanceiraConsignacaoDTOs.Request(List.of(1L, 2L, 3L)));
+
+        assertThat(r).extracting(i -> i.valorExcedenteADestinar().toPlainString()).containsExactly("60.00", "0.00", "0.00");
     }
 }
