@@ -26,7 +26,7 @@ Paginação: uma montagem não é cortada entre páginas (a que não couber vai 
 | `dataAcerto` inválida | 400 | "Data do acerto inválida: '…'. Informe a data no formato aaaa-mm-dd." |
 | `ids` ausente | 400 | erro padrão do Spring para parâmetro obrigatório |
 | mais de 200 ids | 400 | "Informe no máximo 200 montagens por vez." |
-| montagem inexistente | 404 | "Montagem não encontrada. Id: 9" (vários: "Montagens não encontradas. Ids: 9, 10") |
+| montagem inexistente | 404 | "Montagem não encontrada." (a API padroniza o texto do 404, sem o id) |
 | montagem CANCELADA | 400 | "A montagem 3 está CANCELADA e não pode ter o relatório impresso." (vários: "As montagens 3, 4 estão CANCELADAS e não podem ter o relatório impresso.") |
 
 Decisão: montagem cancelada é **recusada** (como na etiqueta), listando quais; nenhum PDF é gerado. O front pode ocultar/desmarcar canceladas na seleção. Concluída e as demais entram normalmente.
