@@ -17,4 +17,6 @@ public class MontagemRelatorioLinhaDTO {
     private final String texto;
     private final Boolean concluida;
     private final Boolean comCaixa;
+    // true na 1ª linha de uma montagem que recebe o separador pontilhado acima do cabeçalho
+    private final Boolean separador;
 }

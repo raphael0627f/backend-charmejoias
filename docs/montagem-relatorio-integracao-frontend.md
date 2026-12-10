@@ -17,6 +17,8 @@ A4 retrato, uma montagem abaixo da outra. Para cada uma:
 - sem instruções: "Nenhuma instrução cadastrada." (sem caixa).
 - título "RELATÓRIO DE MONTAGEM DE KIT" no topo e "Página N" no rodapé de cada página.
 
+Separador: uma linha pontilhada separa uma montagem da outra, **só entre montagens na mesma página**: não há linha antes da primeira, depois da última, no topo de uma página nova nem depois de uma montagem que termina a página (e o cabeçalho repetido de uma montagem que continua não leva linha).
+
 Paginação: uma montagem não é cortada entre páginas (a que não couber vai inteira para a página seguinte). Só uma montagem maior que uma página continua na seguinte, repetindo o cabeçalho (cliente, cidade, data e mostruário).
 
 ## Erros (400/404, JSON `menssage`)

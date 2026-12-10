@@ -11,16 +11,27 @@
 	<field name="texto" class="java.lang.String"/>
 	<field name="concluida" class="java.lang.Boolean"/>
 	<field name="comCaixa" class="java.lang.Boolean"/>
+	<field name="separador" class="java.lang.Boolean"/>
 	<group name="Montagem" keepTogether="true" isReprintHeaderOnEachPage="true">
 		<groupExpression><![CDATA[$F{montagemId}]]></groupExpression>
 		<groupHeader>
 			<band height="68">
+				<!-- separador entre montagens: o serviço marca "separador" só na 1ª linha de uma montagem que não é a primeira do relatório nem a primeira da página (o espaço é sempre reservado, então a marcação não altera a paginação) -->
+				<line>
+					<reportElement x="0" y="2" width="555" height="1" uuid="6c1d8e20-3a51-4f6e-9b0a-6a4d2f7c1012">
+						<printWhenExpression><![CDATA[$F{separador}]]></printWhenExpression>
+					</reportElement>
+					<graphicElement>
+						<pen lineWidth="1.0" lineStyle="Dotted"/>
+					</graphicElement>
+				</line>
 				<textField isBlankWhenNull="true">
 					<reportElement x="0" y="8" width="555" height="18" uuid="6c1d8e20-3a51-4f6e-9b0a-6a4d2f7c1002"/>
 					<textElement verticalAlignment="Middle">
 						<font size="12" isBold="true"/>
 					</textElement>
 					<textFieldExpression><![CDATA[$F{codCliente} + " - " + $F{nomeCliente}]]></textFieldExpression>
+					<anchorNameExpression><![CDATA["m" + $F{montagemId}]]></anchorNameExpression>
 				</textField>
 				<textField isBlankWhenNull="true">
 					<reportElement x="0" y="27" width="555" height="14" uuid="6c1d8e20-3a51-4f6e-9b0a-6a4d2f7c1003"/>

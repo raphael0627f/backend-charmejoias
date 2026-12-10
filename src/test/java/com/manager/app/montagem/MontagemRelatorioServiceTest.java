@@ -115,4 +115,47 @@ class MontagemRelatorioServiceTest {
         assertThat(validacao.validarDataAcertoRelatorio("2026-12-20")).isEqualTo(ACERTO);
         assertThatThrownBy(() -> validacao.validarDataAcertoEtiqueta("")).hasMessage("Informe a data do acerto para imprimir a etiqueta.");
     }
+
+    // traços do separador pontilhado: o PDF define o tracejado com "[a b] fase d" (o "[] 0 d" é só o retorno ao traço contínuo)
+    private static int tracejados(byte[] pdf, int pagina) throws Exception {
+        String conteudo = new String(new PdfReader(pdf).getPageContent(pagina), java.nio.charset.StandardCharsets.ISO_8859_1);
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile("\\[[^\\]]+\\]\\s*[\\d.]+\\s+d\\b").matcher(conteudo);
+        int k = 0;
+        while (m.find()) k++;
+        return k;
+    }
+
+    private static int cabecalhos(byte[] pdf, int pagina) throws Exception {
+        return pagina(pdf, pagina).split("Cidade:", -1).length - 1;
+    }
+
+    @Test
+    void separadorPontilhadoSoEntreMontagensDaMesmaPagina() throws Exception {
+        for (int quantidade : new int[]{1, 3, 12}) {
+            List<MontagemMostruario> todas = new ArrayList<>();
+            for (long i = 1; i <= quantidade; i++) todas.add(montagem(i, StatusMontagem.ABERTA, 8));
+            when(repository.findAllById(any())).thenReturn(todas);
+
+            byte[] pdf = service.gerar(todas.stream().map(MontagemMostruario::getId).toList(), ACERTO);
+
+            int total = 0;
+            for (int p = 1; p <= paginas(pdf); p++) {
+                // a primeira montagem de cada página não tem separador acima: n montagens na página = n - 1 separadores (nada no fim nem no topo)
+                assertThat(tracejados(pdf, p)).as("%d montagens, página %d", quantidade, p).isEqualTo(cabecalhos(pdf, p) - 1);
+                total += tracejados(pdf, p);
+            }
+            assertThat(total).isEqualTo(quantidade - paginas(pdf));
+        }
+    }
+
+    @Test
+    void marcaSeparadorSoNaPrimeiraLinhaDeMontagemQueNaoAbrePagina() {
+        var linhas = new ArrayList<com.manager.app.montagem.dto.MontagemRelatorioLinhaDTO>();
+        for (long id = 1; id <= 3; id++) linhas.addAll(service.linhasDe(montagem(id, StatusMontagem.ABERTA, 2), ACERTO));
+
+        var marcadas = MontagemRelatorioService.marcarSeparadores(linhas, java.util.Set.of(3L));
+
+        assertThat(marcadas).extracting(l -> l.getMontagemId() + ":" + l.getSeparador())
+                .containsExactly("1:false", "1:false", "2:true", "2:false", "3:false", "3:false");
+    }
 }
