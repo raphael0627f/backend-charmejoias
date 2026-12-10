@@ -31,7 +31,10 @@ class GeracaoComAcertoConfirmadoTest {
     private final ConsignacaoRepository consignacoes = mock(ConsignacaoRepository.class);
     private final ContaReceberRepository titulos = mock(ContaReceberRepository.class);
     private final ContaReceberService contaReceberService = mock(ContaReceberService.class);
-    private final DocumentoFinanceiroService service = new DocumentoFinanceiroService(mock(ExcedenteAcertoService.class),
+    private final ExcedenteAcertoService excedentes = mock(ExcedenteAcertoService.class);
+    private final ConsignacaoProduto item = new ConsignacaoProduto();
+    private final AcertoConsignacao acerto = new AcertoConsignacao();
+    private final DocumentoFinanceiroService service = new DocumentoFinanceiroService(excedentes,
             mock(AjustePreAcertoService.class), preAcertos, produtos, acertos, consignacoes, titulos, mock(CategoriaReceitaRepository.class),
             contaReceberService, mock(ContaReceberRecebimentoService.class), mock(ContaReceberMapper.class),
             mock(com.manager.app.infinitepay.ContaReceberLinkPagamentoRepository.class), mock(ContaReceberRecebimentoRepository.class),
@@ -44,7 +47,6 @@ class GeracaoComAcertoConfirmadoTest {
         Consignacao consignacao = new Consignacao();
         consignacao.setId(1L);
         consignacao.setCliente(cliente);
-        ConsignacaoProduto item = new ConsignacaoProduto();
         item.setPreco(new BigDecimal("80"));
         item.setQuantidade(1);
         consignacao.getProdutos().add(item);
@@ -53,7 +55,6 @@ class GeracaoComAcertoConfirmadoTest {
         preAcerto.setId(10L);
         preAcerto.setConsignacao(consignacao);
         preAcerto.setCliente(cliente);
-        AcertoConsignacao acerto = new AcertoConsignacao();
         acerto.setId(20L);
         acerto.setConsignacao(consignacao);
         acerto.setConfirmado(true);
@@ -77,7 +78,7 @@ class GeracaoComAcertoConfirmadoTest {
 
     @Test
     void preAcertoNaoGeraEOAcertoPodeTitularOSaldo() {
-        when(acertos.findConsignacaoIdsComAcertoConfirmado(any())).thenReturn(List.of(1L));
+        when(acertos.findByConsignacaoId(1L)).thenReturn(Optional.of(acerto));
 
         var preAcerto = service.resumoPreAcerto(10L);
         assertThat(preAcerto.podeGerar()).isFalse();
@@ -92,8 +93,29 @@ class GeracaoComAcertoConfirmadoTest {
     }
 
     @Test
+    void acertoDeValorZeroTemMotivoProprio() {
+        item.setPreco(BigDecimal.ZERO);
+        when(acertos.findByConsignacaoId(1L)).thenReturn(Optional.of(acerto));
+
+        assertThat(service.resumoPreAcerto(10L).motivoBloqueio()).isEqualTo("O acerto já foi confirmado e não possui valor a receber.");
+        assertThatThrownBy(() -> service.gerarDoPreAcerto(10L, null)).hasMessage("O acerto já foi confirmado e não possui valor a receber.");
+    }
+
+    @Test
+    void resumoDoAcertoTrazOsExcedentesPendentesDoPreAcerto() {
+        var pendente = new com.manager.app.financeiro.dto.ExcedenteDTOs.Resumo(7L, new BigDecimal("10.00"), "A_DESTINAR", null, null, "PRE_ACERTO");
+        when(excedentes.resumosDoPreAcertoDaConsignacao(1L)).thenReturn(List.of(pendente));
+
+        var resumo = service.resumoAcerto(20L);
+
+        assertThat(resumo.excedentesPreAcerto()).containsExactly(pendente);
+        assertThat(resumo.aviso()).contains("excedente a destinar de").contains("10,00");
+        assertThat(service.resumoPreAcerto(10L).excedentesPreAcerto()).isEmpty();
+    }
+
+    @Test
     void semAcertoConfirmadoOPreAcertoSegueGerando() {
-        when(acertos.findConsignacaoIdsComAcertoConfirmado(any())).thenReturn(List.of());
+        when(acertos.findByConsignacaoId(1L)).thenReturn(Optional.empty());
         assertThat(service.resumoPreAcerto(10L).motivoBloqueio()).isNotEqualTo("O acerto já foi confirmado. Gere o título pelo acerto.");
     }
 }

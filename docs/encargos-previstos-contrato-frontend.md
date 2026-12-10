@@ -118,7 +118,14 @@ Ausente ou `null` no request = `false`: como o `valorAPagar`, o corpo substitui 
 
 ## 10) Com acerto confirmado, o título novo nasce do acerto
 Com acerto **confirmado** na consignação:
-- `GET /pre-acertos-consignacao/{id}/financeiro`: `podeGerar: false`, `motivoBloqueio: "O acerto já foi confirmado. Gere o título pelo acerto."` (prevalece sobre os demais motivos);
+- `GET /pre-acertos-consignacao/{id}/financeiro`: `podeGerar: false` e `motivoBloqueio` (prevalece sobre os demais motivos):
+  - acerto com valor a receber: "O acerto já foi confirmado. Gere o título pelo acerto.";
+  - acerto de **valor zero** (nada a titular): "O acerto já foi confirmado e não possui valor a receber." (o front não precisa saber o valor: basta exibir o `motivoBloqueio`);
 - `POST /pre-acertos-consignacao/{id}/titulos`: 400 com a mesma mensagem.
 
 Títulos do pré-acerto já existentes seguem normais (receber, link, crédito, cancelar). Cancelado um deles, o saldo passa a ser titulável pelo acerto (`POST /acertos-consignacao/{id}/titulos`), desde que o acerto ainda não tenha título próprio ativo (regra anterior, sem mudança).
+
+## 11) Excedentes pendentes do pré-acerto no resumo do acerto
+`GET /acertos-consignacao/{id}/financeiro` passa a preencher `excedentesPreAcerto` (mesmo formato do resumo do pré-acerto: `id`, `valor`, `situacao`, `destino`, `criadoEm`, `origem`) com os excedentes dos títulos do pré-acerto **da mesma consignação**, sem os cancelados (antes vinha sempre `[]` no acerto). `excedenteAcerto` continua sendo o excedente do próprio acerto.
+- Ações: as mesmas, por id do excedente, a partir de qualquer tela: `POST /excedentes-acerto/{id}/destinar` e `/desfazer-destino` (`CREDITO_CLIENTE_GERENCIAR`). Nada muda nas rotas nem nas permissões.
+- `aviso`: com excedente `A_DESTINAR` do pré-acerto, o resumo do acerto traz "O pré-acerto possui excedente a destinar de R$ X: gere crédito ou devolução." (se o próprio acerto também tiver excedente a destinar, prevalece o aviso do acerto).

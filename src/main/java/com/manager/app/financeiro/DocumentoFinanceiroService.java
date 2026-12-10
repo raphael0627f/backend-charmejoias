@@ -54,7 +54,7 @@ public class DocumentoFinanceiroService {
 
     // documento carregado com tudo o que o resumo precisa
     private record Documento(Tipo tipo, Long id, Consignacao consignacao, Cliente cliente, BigDecimal valor, boolean confirmado,
-                             PreAcertoConsignacao preAcerto, AcertoConsignacao acerto) {
+                             PreAcertoConsignacao preAcerto, AcertoConsignacao acerto, boolean acertoSemValor) {
     }
 
     // ---------- consulta ----------
@@ -78,10 +78,12 @@ public class DocumentoFinanceiroService {
     private Documento documentoDe(PreAcertoConsignacao p) {
         BigDecimal soma = preAcertoProdutoRepository.buscarTotais(List.of(p.getId())).stream().findFirst()
                 .map(PreAcertoConsignacaoTotaisProjecao::getValorTotal).orElse(BigDecimal.ZERO);
-        boolean acertoConfirmado = p.getConsignacao() != null
-                && !acertoRepository.findConsignacaoIdsComAcertoConfirmado(List.of(p.getConsignacao().getId())).isEmpty();
+        // acerto confirmado da mesma consignação: o pré-acerto não gera título novo; com acerto de valor zero o motivo é outro
+        java.util.Optional<AcertoConsignacao> confirmado = p.getConsignacao() == null ? java.util.Optional.empty()
+                : acertoRepository.findByConsignacaoId(p.getConsignacao().getId()).filter(a -> Boolean.TRUE.equals(a.getConfirmado()));
+        boolean semValor = confirmado.map(a -> CalculoFinanceiro.arredondar(a.getValorTotalComDesconto()).signum() <= 0).orElse(false);
         return new Documento(Tipo.PRE_ACERTO, p.getId(), p.getConsignacao(), p.getCliente(),
-                DocumentoFinanceiroCalculo.valorPreAcerto(soma, p.getDesconto()), acertoConfirmado, p, null);
+                DocumentoFinanceiroCalculo.valorPreAcerto(soma, p.getDesconto()), confirmado.isPresent(), p, null, semValor);
     }
 
     static BigDecimal emAberto(ContaReceber t, TotaisRecebimento pago) {
@@ -97,7 +99,7 @@ public class DocumentoFinanceiroService {
 
     private Documento documentoDe(AcertoConsignacao a) {
         return new Documento(Tipo.ACERTO, a.getId(), a.getConsignacao(), a.getConsignacao().getCliente(),
-                CalculoFinanceiro.arredondar(a.getValorTotalComDesconto()), Boolean.TRUE.equals(a.getConfirmado()), null, a);
+                CalculoFinanceiro.arredondar(a.getValorTotalComDesconto()), Boolean.TRUE.equals(a.getConfirmado()), null, a, false);
     }
 
     private DocumentoFinanceiroDTOs.Resumo resumo(Documento d) {
@@ -122,7 +124,7 @@ public class DocumentoFinanceiroService {
         Cliente cliente = d.cliente();
         String motivo = DocumentoFinanceiroCalculo.motivoBloqueio(new DocumentoFinanceiroCalculo.Situacao(d.tipo(), d.consignacao() != null,
                 d.confirmado(), cliente != null && cliente.isAtivo(), cliente == null ? null : cliente.getNome(), d.valor(), tituloProprioAtivo,
-                tituloDoAcertoAtivo, saldo));
+                tituloDoAcertoAtivo, saldo, d.acertoSemValor()));
         boolean bloqueadoParaEdicao = preAcerto ? tituloProprioAtivo : (d.confirmado() || tituloProprioAtivo);
         // baixa automática pelo link (InfinitePay): link automático ativo (habilita "Verificar pagamento") e taxa paga pelo cliente (informativa, fora do valor recebido)
         List<Long> idsProprios = proprios.stream().map(ContaReceber::getId).toList();
@@ -173,9 +175,11 @@ public class DocumentoFinanceiroService {
         BigDecimal taxaTotal = CalculoFinanceiro.arredondar(taxaPorTitulo.values().stream().reduce(BigDecimal.ZERO, BigDecimal::add));
         // acerto com excedente persistido: a destinar -> orienta a destinar; já destinado -> sem aviso; sem excedente persistido mantém o aviso de titulado acima do valor
         ExcedenteDTOs.Resumo excedenteAcerto = preAcerto ? null : excedenteService.resumoDoAcerto(d.id());
-        List<ExcedenteDTOs.Resumo> excedentesPreAcerto = preAcerto ? excedenteService.resumosDoPreAcerto(d.id()) : List.of();
+        // no acerto, os excedentes pendentes dos títulos do pré-acerto da mesma consignação (as ações de destino são as mesmas, por id do excedente)
+        List<ExcedenteDTOs.Resumo> excedentesPreAcerto = preAcerto ? excedenteService.resumosDoPreAcerto(d.id())
+                : d.consignacao() == null ? List.of() : excedenteService.resumosDoPreAcertoDaConsignacao(d.consignacao().getId());
         ExcedenteDTOs.Resumo preADestinar = excedentesPreAcerto.stream().filter(x -> "A_DESTINAR".equals(x.situacao())).findFirst().orElse(null);
-        String aviso = preADestinar != null
+        String aviso = preADestinar != null && (excedenteAcerto == null || !"A_DESTINAR".equals(excedenteAcerto.situacao()))
                 ? "O pré-acerto possui excedente a destinar de " + MovimentacaoBancoService.moeda(excedentesPreAcerto.stream().filter(x -> "A_DESTINAR".equals(x.situacao()))
                         .map(ExcedenteDTOs.Resumo::valor).reduce(BigDecimal.ZERO, BigDecimal::add)) + ": gere crédito ou devolução."
                 : excedenteAcerto == null ? DocumentoFinanceiroCalculo.aviso(d.tipo(), saldo)

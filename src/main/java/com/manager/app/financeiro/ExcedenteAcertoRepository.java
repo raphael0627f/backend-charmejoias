@@ -19,6 +19,9 @@ public interface ExcedenteAcertoRepository extends JpaRepository<ExcedenteAcerto
 
     java.util.List<ExcedenteAcerto> findByPreAcertoIdOrderByIdAsc(Long preAcertoId);
 
+    @Query("select e from ExcedenteAcerto e where e.consignacao.id = :consignacaoId and e.origem = com.manager.app.financeiro.ExcedenteAcerto.Origem.PRE_ACERTO order by e.id")
+    java.util.List<ExcedenteAcerto> findDoPreAcertoDaConsignacao(@Param("consignacaoId") Long consignacaoId);
+
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select e from ExcedenteAcerto e where e.contaReceberId = :contaReceberId and e.origem = com.manager.app.financeiro.ExcedenteAcerto.Origem.PRE_ACERTO")
     java.util.List<ExcedenteAcerto> findPreAcertoDoTituloForUpdate(@Param("contaReceberId") Long contaReceberId);
