@@ -124,6 +124,14 @@ public class PedidoValidation {
         }
     }
 
+    // pedido enviado ou cancelado não admite cancelamento de item
+    public void validarCancelamentoItem(Pedido pedido){
+        if (pedido.getStatus() == StatusPedido.ENVIADO || pedido.getStatus() == StatusPedido.CANCELADO) {
+            throw new ItemInvalidoException("Não é possível cancelar itens de um pedido " + (pedido.getStatus() == StatusPedido.ENVIADO ? "enviado" : "cancelado")
+                    + ". Id: " + pedido.getId());
+        }
+    }
+
     // itens/dados só podem ser editados antes de a separação começar
     public void validarEdicao(Pedido pedido){
         if (pedido.getStatus() != StatusPedido.PRODUCAO && pedido.getStatus() != StatusPedido.PENDENTE) {

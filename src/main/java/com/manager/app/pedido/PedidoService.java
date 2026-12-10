@@ -584,10 +584,9 @@ public class PedidoService {
             throw new ItemInvalidoException("O motivo do cancelamento deve ter ao menos " + MOTIVO_CANCELAMENTO_TAMANHO_MINIMO + " caracteres.");
         }
 
-        Pedido pedido = this.findById(pedidoId);
-        if (pedido.getStatus() == StatusPedido.CANCELADO) {
-            throw new ItemInvalidoException("O pedido " + pedidoId + " já está cancelado.");
-        }
+        Pedido pedido = repository.findByIdForUpdate(pedidoId)
+                .orElseThrow(() -> new ObjetoNaoEncontradoException("Pedido não encontrado. Id: " + pedidoId));
+        validation.validarCancelamentoItem(pedido);
 
         PedidoProduto item = pedido.getProdutos().stream()
                 .filter(produto -> produto.getId().equals(itemId))
@@ -612,7 +611,7 @@ public class PedidoService {
             int cancelada = produto.getQuantidadeCancelada() != null ? produto.getQuantidadeCancelada() : 0;
             return produto.getQuantidade() - cancelada <= 0;
         });
-        if (todosCancelados && pedido.getStatus() != StatusPedido.ENVIADO) {
+        if (todosCancelados) {
             pedido.setStatus(StatusPedido.CANCELADO);
             pedido.setMotivoCancelamento("Todos os itens foram cancelados. Último motivo: " + motivo.trim());
         }
