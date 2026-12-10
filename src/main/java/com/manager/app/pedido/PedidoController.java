@@ -160,6 +160,14 @@ public class PedidoController {
         return ResponseEntity.ok(mapper.toResponseDTO(pedido));
     }
 
+    // vincula o item avulso a vários produtos de uma vez (tudo ou nada); o que sobrar continua como item avulso
+    @PutMapping(value = "/{id}/itens/{itemId}/produtos")
+    public ResponseEntity<PedidoResponseDTO> vincularProdutosItem(@PathVariable Long id, @PathVariable Long itemId,
+                                                                   @RequestBody @Valid com.manager.app.pedido.dto.PedidoItemProdutosLoteRequestDTO request){
+        Pedido pedido = service.vincularProdutosItem(id, itemId, request.getItens());
+        return ResponseEntity.ok(mapper.toResponseDTO(pedido));
+    }
+
     @PutMapping(value = "/{id}/itens/{itemId}/cancelar")
     public ResponseEntity<PedidoResponseDTO> cancelarItem(@PathVariable Long id, @PathVariable Long itemId,
                                                            @RequestBody @Valid PedidoItemCancelamentoRequestDTO request){

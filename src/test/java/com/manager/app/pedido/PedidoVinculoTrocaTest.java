@@ -111,4 +111,104 @@ class PedidoVinculoTrocaTest {
         pedido.setStatus(StatusPedido.SEPARADO);
         assertThrows(ItemInvalidoException.class, () -> validation.validarVinculoProduto(pedido, it));
     }
+
+    // ---------- vínculo em lote (tudo ou nada) ----------
+
+    private static com.manager.app.pedido.dto.PedidoItemProdutoRequestDTO linha(Produto p, Integer qtd) {
+        var r = new com.manager.app.pedido.dto.PedidoItemProdutoRequestDTO();
+        r.setProdutoId(p.getId());
+        r.setQuantidade(qtd);
+        return r;
+    }
+
+    private void prepara(Produto... produtos) {
+        when(repository.findByIdForUpdate(1L)).thenReturn(Optional.of(pedido));
+        for (Produto p : produtos) when(produtoService.findByIdAndAtivo(p.getId())).thenReturn(p);
+    }
+
+    @Test
+    void loteDivideOItemEDeixaASobraComoAvulso() {
+        PedidoProduto it = item(20, null, "bandeja", 10);
+        Produto a = produto(15), b = produto(15), c = produto(15);
+        prepara(a, b, c);
+
+        service.vincularProdutosItem(1L, 20L, java.util.List.of(linha(a, 4), linha(b, 3), linha(c, 2)));
+
+        assertEquals(4, pedido.getProdutos().size());
+        assertEquals(1, it.getQuantidade());
+        assertNull(it.getProduto());
+        assertEquals(java.util.List.of(4, 3, 2), pedido.getProdutos().stream().filter(p -> p.getProduto() != null).map(PedidoProduto::getQuantidade).toList());
+        assertTrue(pedido.getProdutos().stream().filter(p -> p.getProduto() != null).allMatch(PedidoProduto::isAceitaTrocaVinculo));
+    }
+
+    @Test
+    void loteComSomaIgualADisponivelVinculaOProprioItemNoUltimo() {
+        PedidoProduto it = item(21, null, "bandeja", 5);
+        Produto a = produto(15), b = produto(15);
+        prepara(a, b);
+
+        service.vincularProdutosItem(1L, 21L, java.util.List.of(linha(a, 3), linha(b, 2)));
+
+        assertEquals(2, pedido.getProdutos().size());
+        assertSame(b, it.getProduto());
+        assertEquals(2, it.getQuantidade());
+    }
+
+    @Test
+    void loteQueUltrapassaODisponivelNaoAlteraNada() {
+        PedidoProduto it = item(22, null, "bandeja", 10);
+        it.setQuantidadeCancelada(2);
+        Produto a = produto(15), b = produto(15);
+        when(repository.findByIdForUpdate(1L)).thenReturn(Optional.of(pedido));
+
+        ItemInvalidoException e = assertThrows(ItemInvalidoException.class,
+                () -> service.vincularProdutosItem(1L, 22L, java.util.List.of(linha(a, 5), linha(b, 4))));
+
+        assertTrue(e.getMessage().contains("ultrapassa as unidades disponíveis do item (8)"));
+        assertEquals(1, pedido.getProdutos().size());
+        assertEquals(10, it.getQuantidade());
+        assertNull(it.getProduto());
+    }
+
+    @Test
+    void loteRecusaProdutoRepetidoQuantidadeInvalidaEListaVazia() {
+        item(23, null, "bandeja", 10);
+        Produto a = produto(15);
+        when(repository.findByIdForUpdate(1L)).thenReturn(Optional.of(pedido));
+
+        assertThrows(ItemInvalidoException.class, () -> service.vincularProdutosItem(1L, 23L, java.util.List.of(linha(a, 1), linha(a, 2))));
+        assertThrows(ItemInvalidoException.class, () -> service.vincularProdutosItem(1L, 23L, java.util.List.of(linha(a, 0))));
+        assertThrows(ItemInvalidoException.class, () -> service.vincularProdutosItem(1L, 23L, java.util.List.of(linha(a, null))));
+        assertThrows(ItemInvalidoException.class, () -> service.vincularProdutosItem(1L, 23L, java.util.List.of()));
+        assertEquals(1, pedido.getProdutos().size());
+    }
+
+    @Test
+    void loteMantemAsRegrasDoVinculoIndividual() {
+        Produto a = produto(15);
+        // produto comum não trocável
+        item(24, produto(99), null, 3);
+        when(repository.findByIdForUpdate(1L)).thenReturn(Optional.of(pedido));
+        assertThrows(ItemInvalidoException.class, () -> service.vincularProdutosItem(1L, 24L, java.util.List.of(linha(a, 1))));
+        // pedido fora de separação
+        item(25, null, "bandeja", 3);
+        pedido.setStatus(StatusPedido.PENDENTE);
+        assertThrows(ItemInvalidoException.class, () -> service.vincularProdutosItem(1L, 25L, java.util.List.of(linha(a, 1))));
+    }
+
+    @Test
+    void loteComProdutoInativoNoMeioNaoDeixaVinculoParcial() {
+        PedidoProduto it = item(26, null, "bandeja", 10);
+        Produto a = produto(15), inativo = produto(15);
+        when(repository.findByIdForUpdate(1L)).thenReturn(Optional.of(pedido));
+        when(produtoService.findByIdAndAtivo(a.getId())).thenReturn(a);
+        when(produtoService.findByIdAndAtivo(inativo.getId())).thenThrow(new ItemInvalidoException("Produto inativo."));
+
+        assertThrows(ItemInvalidoException.class, () -> service.vincularProdutosItem(1L, 26L, java.util.List.of(linha(a, 2), linha(inativo, 2))));
+
+        // tudo é validado antes de alterar: nada foi vinculado nem dividido
+        assertEquals(1, pedido.getProdutos().size());
+        assertEquals(10, it.getQuantidade());
+        assertNull(it.getProduto());
+    }
 }
