@@ -40,6 +40,8 @@ public class MontagemRelatorioService {
     static final int LIMITE = 200;
     static final String SEM_INSTRUCOES = "Nenhuma instrução cadastrada.";
     private static final String RELATORIO = "/reports/montagem/relMontagemKit.jasper";
+    // a mesma logo dos relatórios de pedido (resources/images); se não existir, o relatório sai sem logo
+    private static final String LOGO = "/images/logo_charme.png";
 
     static final String ACERTO_NAO_DEFINIDO = "Não definida";
 
@@ -113,14 +115,28 @@ public class MontagemRelatorioService {
     private byte[] exportar(List<MontagemRelatorioLinhaDTO> linhas){
         try (InputStream jasper = getClass().getResourceAsStream(RELATORIO)) {
             JasperReport relatorio = (JasperReport) JRLoader.loadObject(jasper);
+            byte[] logo = logo();
             List<MontagemRelatorioLinhaDTO> comSeparador = marcarSeparadores(linhas, Set.of());
-            JasperPrint paginado = JasperFillManager.fillReport(relatorio, new HashMap<>(), new JRBeanCollectionDataSource(comSeparador));
-            JasperPrint finalPrint = JasperFillManager.fillReport(relatorio, new HashMap<>(),
+            JasperPrint paginado = JasperFillManager.fillReport(relatorio, parametros(logo), new JRBeanCollectionDataSource(comSeparador));
+            JasperPrint finalPrint = JasperFillManager.fillReport(relatorio, parametros(logo),
                     new JRBeanCollectionDataSource(marcarSeparadores(linhas, montagensQueAbremPagina(paginado))));
             return JasperExportManager.exportReportToPdf(finalPrint);
         } catch (Exception e) {
             throw new RuntimeException("Erro ao gerar o relatório de montagens", e);
         }
+    }
+
+    private byte[] logo() throws java.io.IOException {
+        try (InputStream logo = getClass().getResourceAsStream(LOGO)) {
+            return logo == null ? null : logo.readAllBytes();
+        }
+    }
+
+    // cada preenchimento precisa de um fluxo novo da logo (o fluxo é consumido ao desenhar)
+    private static Map<String, Object> parametros(byte[] logo){
+        Map<String, Object> params = new HashMap<>();
+        params.put("LOGO", logo == null ? null : new java.io.ByteArrayInputStream(logo));
+        return params;
     }
 
     // separador na 1ª linha de cada montagem, menos a primeira do relatório e as que abrem página

@@ -2,6 +2,7 @@
 <jasperReport xmlns="http://jasperreports.sourceforge.net/jasperreports" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://jasperreports.sourceforge.net/jasperreports http://jasperreports.sourceforge.net/xsd/jasperreport.xsd" name="relMontagemKit" pageWidth="595" pageHeight="842" columnWidth="555" leftMargin="20" rightMargin="20" topMargin="20" bottomMargin="24" uuid="6c1d8e20-3a51-4f6e-9b0a-6a4d2f7c1001">
 	<property name="net.sf.jasperreports.text.truncate.at.char" value="true"/>
 	<property name="net.sf.jasperreports.export.pdf.force.linebreak.policy" value="true"/>
+	<parameter name="LOGO" class="java.io.InputStream" isForPrompting="false"/>
 	<field name="montagemId" class="java.lang.Long"/>
 	<field name="codCliente" class="java.lang.String"/>
 	<field name="nomeCliente" class="java.lang.String"/>
@@ -57,14 +58,19 @@
 		</groupFooter>
 	</group>
 	<pageHeader>
-		<band height="20">
+		<band height="46">
 			<staticText>
-				<reportElement x="0" y="0" width="555" height="16" uuid="6c1d8e20-3a51-4f6e-9b0a-6a4d2f7c1006"/>
+				<reportElement x="60" y="12" width="435" height="18" uuid="6c1d8e20-3a51-4f6e-9b0a-6a4d2f7c1006"/>
 				<textElement textAlignment="Center" verticalAlignment="Middle">
 					<font size="11" isBold="true"/>
 				</textElement>
 				<text><![CDATA[RELATÓRIO DE MONTAGEM DE KIT]]></text>
 			</staticText>
+			<!-- logo da empresa (a mesma dos relatórios de pedido), discreta, no canto superior direito de cada página -->
+			<image scaleImage="RetainShape" hAlign="Right" vAlign="Top" onErrorType="Blank">
+				<reportElement x="505" y="0" width="50" height="44" uuid="6c1d8e20-3a51-4f6e-9b0a-6a4d2f7c1013"/>
+				<imageExpression><![CDATA[$P{LOGO}]]></imageExpression>
+			</image>
 		</band>
 	</pageHeader>
 	<detail>

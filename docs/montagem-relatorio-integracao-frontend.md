@@ -16,6 +16,7 @@ A4 retrato, uma montagem abaixo da outra. Para cada uma:
 - código e nome do cliente; cidade (município do endereço principal ou, sem principal, do primeiro; "-" se não houver); data do acerto; mostruário (descrição);
 - as instruções na ordem da montagem, cada uma com a caixa desenhada: marcada (X) quando concluída, vazia quando não; o texto é impresso como está;
 - sem instruções: "Nenhuma instrução cadastrada." (sem caixa).
+- logo da empresa (a mesma dos relatórios de pedido) discreta, no canto superior direito de cada página (sem a imagem no servidor, o relatório sai sem logo);
 - título "RELATÓRIO DE MONTAGEM DE KIT" no topo e "Página N" no rodapé de cada página.
 
 Separador: uma linha pontilhada separa uma montagem da outra, **só entre montagens na mesma página**: não há linha antes da primeira, depois da última, no topo de uma página nova nem depois de uma montagem que termina a página (e o cabeçalho repetido de uma montagem que continua não leva linha).

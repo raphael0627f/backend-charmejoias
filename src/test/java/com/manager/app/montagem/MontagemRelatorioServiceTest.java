@@ -186,4 +186,31 @@ class MontagemRelatorioServiceTest {
         assertThat(marcadas).extracting(l -> l.getMontagemId() + ":" + l.getSeparador())
                 .containsExactly("1:false", "1:false", "2:true", "2:false", "3:false", "3:false");
     }
+
+    // imagens desenhadas na página (XObject do tipo Image)
+    private static int imagens(byte[] pdf, int pagina) throws Exception {
+        var recursos = new PdfReader(pdf).getPageN(pagina).getAsDict(com.lowagie.text.pdf.PdfName.RESOURCES);
+        var xobjetos = recursos.getAsDict(com.lowagie.text.pdf.PdfName.XOBJECT);
+        return xobjetos == null ? 0 : xobjetos.getKeys().size();
+    }
+
+    @Test
+    void logoNoCabecalhoDeTodasAsPaginasSemQuebrarMontagens() throws Exception {
+        List<MontagemMostruario> todas = new ArrayList<>();
+        for (long i = 1; i <= 12; i++) todas.add(montagem(i, StatusMontagem.ABERTA, 8));
+        when(repository.findAllById(any())).thenReturn(todas);
+
+        byte[] pdf = service.gerar(todas.stream().map(MontagemMostruario::getId).toList());
+
+        assertThat(paginas(pdf)).isGreaterThan(1);
+        for (int p = 1; p <= paginas(pdf); p++) {
+            assertThat(imagens(pdf, p)).as("logo na página %d", p).isGreaterThanOrEqualTo(1);
+            String pagina = pagina(pdf, p);
+            for (long i = 1; i <= 12; i++) {
+                if (pagina.contains("C" + i + " - Cliente " + i)) assertThat(pagina).contains("INSTRUCAO " + i + "-8");
+            }
+            // o separador continua valendo com a logo: n montagens na página = n - 1 separadores
+            assertThat(tracejados(pdf, p)).isEqualTo(cabecalhos(pdf, p) - 1);
+        }
+    }
 }
