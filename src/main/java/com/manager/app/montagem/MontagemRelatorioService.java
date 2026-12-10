@@ -1,5 +1,7 @@
 package com.manager.app.montagem;
 
+import com.manager.app.agenda.AgendaMarcador;
+import com.manager.app.agenda.AgendaMarcadorRepository;
 import com.manager.app.cliente.Cliente;
 import com.manager.app.endereco.Endereco;
 import com.manager.app.montagem.dto.MontagemRelatorioLinhaDTO;
@@ -39,10 +41,13 @@ public class MontagemRelatorioService {
     static final String SEM_INSTRUCOES = "Nenhuma instrução cadastrada.";
     private static final String RELATORIO = "/reports/montagem/relMontagemKit.jasper";
 
+    static final String ACERTO_NAO_DEFINIDO = "Não definida";
+
     private final MontagemMostruarioRepository repository;
+    private final AgendaMarcadorRepository agendaRepository;
 
     @Transactional(readOnly = true)
-    public byte[] gerar(List<Long> ids, LocalDate dataAcerto){
+    public byte[] gerar(List<Long> ids){
         List<Long> ordem = new ArrayList<>(new LinkedHashSet<>(ids));
         if (ordem.isEmpty()) throw new ItemInvalidoException("Informe as montagens.");
         if (ordem.size() > LIMITE) throw new ItemInvalidoException("Informe no máximo " + LIMITE + " montagens por vez.");
@@ -62,17 +67,29 @@ public class MontagemRelatorioService {
         }
 
         List<MontagemRelatorioLinhaDTO> linhas = new ArrayList<>();
-        for (Long id : ordem) linhas.addAll(linhasDe(porId.get(id), dataAcerto));
+        // data do acerto de cada montagem: a do marcador TRABALHA da agenda no dia da entrega (mesma sugestão do dialog da etiqueta); uma consulta só
+        Map<LocalDate, LocalDate> acertoPorEntrega = new HashMap<>();
+        List<LocalDate> entregas = porId.values().stream().map(MontagemMostruario::getDataEntrega).filter(java.util.Objects::nonNull).distinct().toList();
+        if (!entregas.isEmpty()) {
+            for (AgendaMarcador m : agendaRepository.findTrabalhaNasDatas(entregas)) {
+                if (m.getDataAcerto() != null) acertoPorEntrega.put(m.getData(), m.getDataAcerto());
+            }
+        }
+        for (Long id : ordem) {
+            MontagemMostruario m = porId.get(id);
+            linhas.addAll(linhasDe(m, m.getDataEntrega() == null ? null : acertoPorEntrega.get(m.getDataEntrega())));
+        }
         return exportar(linhas);
     }
 
+    // dataAcerto nula = sem sugestão na agenda: imprime "Não definida"
     List<MontagemRelatorioLinhaDTO> linhasDe(MontagemMostruario montagem, LocalDate dataAcerto){
         Cliente cliente = montagem.getCliente();
         Endereco principal = cliente == null ? null : MontagemEtiquetaService.enderecoPrincipal(cliente.getEnderecos());
         String codigo = cliente == null || cliente.getCodigo() == null ? "" : cliente.getCodigo();
         String nome = cliente == null || cliente.getNome() == null ? "" : cliente.getNome();
         String cidade = principal == null || principal.getMunicipio() == null ? "" : principal.getMunicipio();
-        String acerto = MontagemEtiquetaService.formatarData(dataAcerto);
+        String acerto = dataAcerto == null ? ACERTO_NAO_DEFINIDO : MontagemEtiquetaService.formatarData(dataAcerto);
         String mostruario = montagem.getMostruario() == null || montagem.getMostruario().getDescricao() == null ? "" : montagem.getMostruario().getDescricao();
 
         List<MontagemRelatorioLinhaDTO> linhas = new ArrayList<>();

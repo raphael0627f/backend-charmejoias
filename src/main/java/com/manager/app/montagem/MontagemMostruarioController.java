@@ -168,14 +168,14 @@ public class MontagemMostruarioController {
         return ResponseEntity.ok(mapper.toResponseDTO(service.cancelar(id, request.getMotivo())));
     }
 
-    // PDF único com várias montagens, na ordem dos ids. Sem @PreAuthorize, como o GET /montagens/{id} (qualquer usuário autenticado)
+    // PDF único com várias montagens, na ordem dos ids. Sem @PreAuthorize, como o GET /montagens/{id} (qualquer usuário autenticado).
+    // A data do acerto sai da agenda, por montagem; um dataAcerto enviado por versão antiga do front é ignorado.
     @GetMapping(value = "/relatorio")
-    public ResponseEntity<byte[]> relatorio(@RequestParam List<Long> ids, @RequestParam(required = false) String dataAcerto){
-        LocalDate acerto = validation.validarDataAcertoRelatorio(dataAcerto);
+    public ResponseEntity<byte[]> relatorio(@RequestParam List<Long> ids){
         return ResponseEntity.ok()
                 .header("Content-Disposition", "inline; filename=relatorio-montagens.pdf")
                 .contentType(MediaType.APPLICATION_PDF)
-                .body(relatorioService.gerar(ids, acerto));
+                .body(relatorioService.gerar(ids));
     }
 
     @GetMapping(value = "/{id}/etiqueta")

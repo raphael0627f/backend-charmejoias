@@ -3,10 +3,11 @@
 Branch `fix/rota-acerto` · sem migration · sem prefixo `/api` · erros em `RestErrorMenssage` (`menssage`).
 
 ## Endpoint
-`GET /montagens/relatorio?ids=1,2,3&dataAcerto=2026-12-20`
+`GET /montagens/relatorio?ids=1,2,3`
 
 - `ids` (obrigatório): ids das montagens, separados por vírgula. A ordem enviada é a ordem do PDF; repetidos são ignorados. Máximo de 200.
-- `dataAcerto` (obrigatório): `aaaa-mm-dd`, informada pelo usuário (a montagem não guarda essa data), igual à etiqueta. Impressa como `dd/MM/aaaa`.
+- `dataAcerto`: **não é mais enviado**. Se vier (versão antiga do front), é ignorado, sem erro.
+- Data do acerto de cada montagem: calculada no back, **por montagem**, com a mesma regra da sugestão do dialog da etiqueta: o marcador de tipo `TRABALHA` da agenda no dia da `dataEntrega` da montagem e o seu `dataAcerto`. Cada montagem pode ter uma data diferente no mesmo PDF. Sem marcador, marcador sem `dataAcerto` ou montagem sem data de entrega: imprime "Não definida" (não bloqueia). Consulta única à agenda para todas as montagens; não exige permissão de agenda.
 - Permissão: a mesma do `GET /montagens/{id}` (qualquer usuário autenticado; não exige `MONTAGEM_GERENCIAR`, ao contrário da etiqueta).
 - Resposta: `200`, `application/pdf`, `Content-Disposition: inline; filename=relatorio-montagens.pdf`.
 
@@ -24,8 +25,6 @@ Paginação: uma montagem não é cortada entre páginas (a que não couber vai 
 ## Erros (400/404, JSON `menssage`)
 | situação | status | mensagem |
 |---|---|---|
-| `dataAcerto` ausente | 400 | "Informe a data do acerto para imprimir o relatório." |
-| `dataAcerto` inválida | 400 | "Data do acerto inválida: '…'. Informe a data no formato aaaa-mm-dd." |
 | `ids` ausente | 400 | erro padrão do Spring para parâmetro obrigatório |
 | mais de 200 ids | 400 | "Informe no máximo 200 montagens por vez." |
 | montagem inexistente | 404 | "Montagem não encontrada." (a API padroniza o texto do 404, sem o id) |

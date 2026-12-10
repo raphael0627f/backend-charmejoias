@@ -20,7 +20,8 @@ import static org.mockito.Mockito.*;
 class MontagemRelatorioServiceTest {
 
     private final MontagemMostruarioRepository repository = mock(MontagemMostruarioRepository.class);
-    private final MontagemRelatorioService service = new MontagemRelatorioService(repository);
+    private final com.manager.app.agenda.AgendaMarcadorRepository agenda = mock(com.manager.app.agenda.AgendaMarcadorRepository.class);
+    private final MontagemRelatorioService service = new MontagemRelatorioService(repository, agenda);
     private static final LocalDate ACERTO = LocalDate.of(2026, 12, 20);
 
     private static MontagemMostruario montagem(long id, StatusMontagem status, int instrucoes) {
@@ -68,10 +69,10 @@ class MontagemRelatorioServiceTest {
     void geraUmPdfComAsMontagensNaOrdemPedida() throws Exception {
         when(repository.findAllById(any())).thenReturn(List.of(montagem(1, StatusMontagem.ABERTA, 3), montagem(2, StatusMontagem.CONCLUIDA, 0)));
 
-        byte[] pdf = service.gerar(List.of(2L, 1L, 2L), ACERTO);
+        byte[] pdf = service.gerar(List.of(2L, 1L, 2L));
         String t = texto(pdf);
 
-        assertThat(t).contains("C2 - Cliente 2", "Cidade: Cidade 2", "Data do acerto: 20/12/2026", "Mostruário: Mostruario 2", "Nenhuma instrução cadastrada.");
+        assertThat(t).contains("C2 - Cliente 2", "Cidade: Cidade 2", "Data do acerto: Não definida", "Mostruário: Mostruario 2", "Nenhuma instrução cadastrada.");
         assertThat(t.indexOf("C2 - Cliente 2")).isLessThan(t.indexOf("C1 - Cliente 1"));
         assertThat(t).contains("INSTRUCAO 1-1", "INSTRUCAO 1-2", "INSTRUCAO 1-3");
         assertThat(paginas(pdf)).isEqualTo(1);
@@ -83,7 +84,7 @@ class MontagemRelatorioServiceTest {
         for (long i = 1; i <= 12; i++) todas.add(montagem(i, StatusMontagem.ABERTA, 8));
         when(repository.findAllById(any())).thenReturn(todas);
 
-        byte[] pdf = service.gerar(todas.stream().map(MontagemMostruario::getId).toList(), ACERTO);
+        byte[] pdf = service.gerar(todas.stream().map(MontagemMostruario::getId).toList());
 
         assertThat(paginas(pdf)).isGreaterThan(1);
         for (int p = 1; p <= paginas(pdf); p++) {
@@ -98,22 +99,49 @@ class MontagemRelatorioServiceTest {
     @Test
     void recusaCanceladasInexistentesELimite() {
         when(repository.findAllById(any())).thenReturn(List.of(montagem(1, StatusMontagem.CANCELADA, 1), montagem(2, StatusMontagem.CANCELADA, 1), montagem(3, StatusMontagem.ABERTA, 1)));
-        assertThatThrownBy(() -> service.gerar(List.of(1L, 2L, 3L), ACERTO)).isInstanceOf(ItemInvalidoException.class)
+        assertThatThrownBy(() -> service.gerar(List.of(1L, 2L, 3L))).isInstanceOf(ItemInvalidoException.class)
                 .hasMessage("As montagens 1, 2 estão CANCELADAS e não podem ter o relatório impresso.");
-        assertThatThrownBy(() -> service.gerar(List.of(1L, 3L, 9L), ACERTO)).isInstanceOf(ObjetoNaoEncontradoException.class)
+        assertThatThrownBy(() -> service.gerar(List.of(1L, 3L, 9L))).isInstanceOf(ObjetoNaoEncontradoException.class)
                 .hasMessage("Montagem não encontrada. Id: 9");
-        assertThatThrownBy(() -> service.gerar(List.of(), ACERTO)).isInstanceOf(ItemInvalidoException.class);
-        assertThatThrownBy(() -> service.gerar(java.util.stream.LongStream.rangeClosed(1, 201).boxed().toList(), ACERTO))
+        assertThatThrownBy(() -> service.gerar(List.of())).isInstanceOf(ItemInvalidoException.class);
+        assertThatThrownBy(() -> service.gerar(java.util.stream.LongStream.rangeClosed(1, 201).boxed().toList()))
                 .isInstanceOf(ItemInvalidoException.class).hasMessageContaining("200");
     }
 
     @Test
-    void dataDoAcertoObrigatoriaEValida() {
+    void dataDoAcertoVemDaAgendaPorMontagemENaoBloqueiaSemMarcador() throws Exception {
+        MontagemMostruario a = montagem(1, StatusMontagem.ABERTA, 1);
+        a.setDataEntrega(LocalDate.of(2026, 12, 10));
+        MontagemMostruario b = montagem(2, StatusMontagem.ABERTA, 1);
+        b.setDataEntrega(LocalDate.of(2026, 12, 11));
+        MontagemMostruario semMarcador = montagem(3, StatusMontagem.ABERTA, 1);
+        semMarcador.setDataEntrega(LocalDate.of(2026, 12, 12));
+        MontagemMostruario marcadorSemAcerto = montagem(4, StatusMontagem.ABERTA, 1);
+        marcadorSemAcerto.setDataEntrega(LocalDate.of(2026, 12, 13));
+        when(repository.findAllById(any())).thenReturn(List.of(a, b, semMarcador, marcadorSemAcerto));
+        when(agenda.findTrabalhaNasDatas(any())).thenReturn(List.of(marcador("2026-12-10", "2026-12-20"), marcador("2026-12-11", "2026-12-27"),
+                marcador("2026-12-13", null)));
+
+        String t = texto(service.gerar(List.of(1L, 2L, 3L, 4L))).replaceAll("\\s+", " ");
+
+        assertThat(t).contains("Cidade: Cidade 1 Data do acerto: 20/12/2026", "Cidade: Cidade 2 Data do acerto: 27/12/2026",
+                "Cidade: Cidade 3 Data do acerto: Não definida", "Cidade: Cidade 4 Data do acerto: Não definida");
+        verify(agenda, times(1)).findTrabalhaNasDatas(any());
+    }
+
+    private static com.manager.app.agenda.AgendaMarcador marcador(String data, String acerto) {
+        var m = new com.manager.app.agenda.AgendaMarcador();
+        m.setData(LocalDate.parse(data));
+        m.setTipo(com.manager.app.agenda.AgendaMarcadorTipo.TRABALHA);
+        m.setDataAcerto(acerto == null ? null : LocalDate.parse(acerto));
+        return m;
+    }
+
+    @Test
+    void validacaoDaDataDaEtiquetaContinuaIgual() {
         var validacao = new MontagemValidation();
-        assertThatThrownBy(() -> validacao.validarDataAcertoRelatorio(null)).hasMessage("Informe a data do acerto para imprimir o relatório.");
-        assertThatThrownBy(() -> validacao.validarDataAcertoRelatorio("20/12/2026")).isInstanceOf(ItemInvalidoException.class);
-        assertThat(validacao.validarDataAcertoRelatorio("2026-12-20")).isEqualTo(ACERTO);
         assertThatThrownBy(() -> validacao.validarDataAcertoEtiqueta("")).hasMessage("Informe a data do acerto para imprimir a etiqueta.");
+        assertThat(validacao.validarDataAcertoEtiqueta("2026-12-20")).isEqualTo(ACERTO);
     }
 
     // traços do separador pontilhado: o PDF define o tracejado com "[a b] fase d" (o "[] 0 d" é só o retorno ao traço contínuo)
@@ -136,7 +164,7 @@ class MontagemRelatorioServiceTest {
             for (long i = 1; i <= quantidade; i++) todas.add(montagem(i, StatusMontagem.ABERTA, 8));
             when(repository.findAllById(any())).thenReturn(todas);
 
-            byte[] pdf = service.gerar(todas.stream().map(MontagemMostruario::getId).toList(), ACERTO);
+            byte[] pdf = service.gerar(todas.stream().map(MontagemMostruario::getId).toList());
 
             int total = 0;
             for (int p = 1; p <= paginas(pdf); p++) {

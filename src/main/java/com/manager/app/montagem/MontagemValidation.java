@@ -42,10 +42,6 @@ public class MontagemValidation {
         return validarDataAcerto(dataAcerto, "a etiqueta");
     }
 
-    public LocalDate validarDataAcertoRelatorio(String dataAcerto){
-        return validarDataAcerto(dataAcerto, "o relatório");
-    }
-
     private LocalDate validarDataAcerto(String dataAcerto, String destino){
         if (dataAcerto == null || dataAcerto.isBlank()) {
             throw new ItemInvalidoException("Informe a data do acerto para imprimir " + destino + ".");
