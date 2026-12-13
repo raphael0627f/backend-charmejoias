@@ -69,6 +69,11 @@ public class PlanejadorRotaXlsxService {
         }
     }
 
+    static String telefoneDaLinha(Endereco endereco, Cliente cliente) {
+        if (endereco != null && endereco.getTelefone() != null && !endereco.getTelefone().isBlank()) return endereco.getTelefone();
+        return cliente.getCelular() != null ? cliente.getCelular() : "";
+    }
+
     private void preencherLinha(Row row, PlanejadorRota rota, PlanejadorRotaCliente item, CellStyle enderecoStyle, Map<Long, Long> montagens){
         Cliente cliente = item.getCliente();
         Endereco enderecoSelecionado = item.getEndereco();
@@ -98,7 +103,8 @@ public class PlanejadorRotaXlsxService {
         row.createCell(10).setCellValue(enderecoSelecionado.getLatitude() != null ? enderecoSelecionado.getLatitude().toPlainString() : "");
         row.createCell(11).setCellValue(enderecoSelecionado.getLongitude() != null ? enderecoSelecionado.getLongitude().toPlainString() : "");
         row.createCell(12).setCellValue(enderecoSelecionado.getDescricao() != null ? enderecoSelecionado.getDescricao() : "");
-        row.createCell(13).setCellValue(cliente.getCelular() != null ? cliente.getCelular() : "");
+        // telefone: o do endereço selecionado da rota (quando cadastrado); senão o do cliente, como antes
+        row.createCell(13).setCellValue(telefoneDaLinha(enderecoSelecionado, cliente));
         // coluna antes chamada COR: agora traz a referência do cliente
         row.createCell(14).setCellValue(cliente.getReferencia() != null ? cliente.getReferencia() : "");
         row.createCell(15).setCellValue(item.getObservacao() != null ? item.getObservacao() : "");

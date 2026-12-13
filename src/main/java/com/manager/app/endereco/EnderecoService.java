@@ -15,6 +15,8 @@ public class EnderecoService {
 
     @Transactional
     public Endereco create(Endereco endereco){
+        // o telefone do endereço só existe para clientes (que não passam por aqui): nos demais cadastros é ignorado
+        endereco.setTelefone(null);
         enriquecerIbge(endereco);
         return repository.save(endereco);
     }
