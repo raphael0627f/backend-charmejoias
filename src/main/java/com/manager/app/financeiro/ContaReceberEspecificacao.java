@@ -91,6 +91,22 @@ public final class ContaReceberEspecificacao {
         };
     }
 
+    // ordena pelo código do cliente em ordem natural (código numérico em texto ordena como número: preenchido com zeros à esquerda);
+    // títulos sem cliente (pagador avulso) ficam por último nas duas direções; desempate pelo número
+    public static Specification<ContaReceber> ordenadaPorCodigoCliente(Specification<ContaReceber> base, boolean desc) {
+        return (root, query, cb) -> {
+            Class<?> tipo = query.getResultType();
+            if (tipo != Long.class && tipo != long.class) {
+                Join<ContaReceber, Cliente> cliente = root.join("cliente", JoinType.LEFT);
+                var codigo = cliente.<String>get("codigo");
+                var semCodigo = cb.<Integer>selectCase().when(cb.isNull(codigo), 1).otherwise(0);
+                var natural = cb.function("lpad", String.class, cb.coalesce(codigo, ""), cb.literal(40), cb.literal("0"));
+                query.orderBy(cb.asc(semCodigo), desc ? cb.desc(natural) : cb.asc(natural), cb.asc(root.get("numero")));
+            }
+            return base.toPredicate(root, query, cb);
+        };
+    }
+
     private static Predicate busca(String termo, Root<ContaReceber> root, CriteriaBuilder cb) {
         Join<ContaReceber, Cliente> cliente = root.join("cliente", JoinType.LEFT);
         List<Predicate> ou = new ArrayList<>();

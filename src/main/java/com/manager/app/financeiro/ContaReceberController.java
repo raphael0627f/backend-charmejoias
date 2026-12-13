@@ -79,7 +79,7 @@ public class ContaReceberController {
             @RequestParam(required = false) String sort,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size) {
-        var ord = com.manager.app.shared.OrdenacaoParametro.resolver(ordenar, direcao, sort, java.util.Set.of("vencimento", "valor", "numero", "cliente", "situacao"));
+        var ord = com.manager.app.shared.OrdenacaoParametro.resolver(ordenar, direcao, sort, java.util.Set.of("vencimento", "valor", "numero", "cliente", "codigocliente", "situacao"));
         ordenar = ord.ordenar();
         direcao = ord.direcao();
         ContaReceberFiltro filtro = new ContaReceberFiltro(vencimentoDe, vencimentoAte, emissaoDe, emissaoAte, recebimentoDe, recebimentoAte,
