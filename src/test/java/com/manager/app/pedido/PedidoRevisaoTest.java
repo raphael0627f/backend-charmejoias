@@ -142,6 +142,34 @@ class PedidoRevisaoTest {
         assertThat(pedido.getStatus()).isEqualTo(StatusPedido.REVISAO);
     }
 
+    @Test
+    void emRevisaoNaoCancelaOUltimoItemDisponivelMasOutrosStatusSim() {
+        pedido.setStatus(StatusPedido.REVISAO);
+        assertThatThrownBy(() -> service.cancelarItem(1L, 10L, 5, "motivo valido")).isInstanceOf(ItemInvalidoException.class)
+                .hasMessage("Não é possível cancelar o último item de um pedido em revisão. Conclua a revisão e cancele o pedido.");
+        assertThat(item.getQuantidadeCancelada()).isZero();
+        assertThat(pedido.getStatus()).isEqualTo(StatusPedido.REVISAO);
+        service.cancelarItem(1L, 10L, 4, "motivo valido"); // sobra 1: permitido
+        assertThat(item.getQuantidadeCancelada()).isEqualTo(4);
+        assertThatThrownBy(() -> service.cancelarItem(1L, 10L, 1, "motivo valido")).isInstanceOf(ItemInvalidoException.class);
+        pedido.setStatus(StatusPedido.SEPARADO);
+        service.cancelarItem(1L, 10L, 1, "motivo valido");
+        assertThat(pedido.getStatus()).isEqualTo(StatusPedido.CANCELADO);
+    }
+
+    @Test
+    void emRevisaoComOutroItemDisponivelPodeCancelarUmItemInteiro() {
+        pedido.setStatus(StatusPedido.REVISAO);
+        PedidoProduto outro = new PedidoProduto();
+        outro.setId(11L);
+        outro.setProduto(produto);
+        outro.setQuantidade(1);
+        outro.setQuantidadeCancelada(0);
+        pedido.adicionarProduto(outro);
+        service.cancelarItem(1L, 10L, 5, "motivo valido");
+        assertThat(pedido.getStatus()).isEqualTo(StatusPedido.REVISAO);
+    }
+
     PedidoProdutoRequestDTO novoItem(int qtd) {
         PedidoProdutoRequestDTO r = new PedidoProdutoRequestDTO();
         r.setProdutoId(produto.getId());

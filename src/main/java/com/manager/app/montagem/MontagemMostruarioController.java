@@ -66,6 +66,21 @@ public class MontagemMostruarioController {
         return ResponseEntity.ok(mapper.toResponseDTO(service.findById(id)));
     }
 
+    // corrigir produtos: prévia (sem efeito) e aplicação. pedidoId opcional (só esse pedido); consignacaoId opcional (destino dos itens sem consignação registrada)
+    @GetMapping(value = "/{id}/corrigir-produtos-previa")
+    @PreAuthorize("hasAuthority('MONTAGEM_GERENCIAR')")
+    public ResponseEntity<com.manager.app.montagem.dto.MontagemCorrecaoDTOs.Previa> previaCorrigirProdutos(@PathVariable Long id,
+            @RequestParam(required = false) Long pedidoId, @RequestParam(required = false) Long consignacaoId){
+        return ResponseEntity.ok(service.previaCorrigirProdutos(id, pedidoId, consignacaoId));
+    }
+
+    @PostMapping(value = "/{id}/corrigir-produtos")
+    @PreAuthorize("hasAuthority('MONTAGEM_GERENCIAR')")
+    public ResponseEntity<com.manager.app.montagem.dto.MontagemCorrecaoDTOs.Resultado> corrigirProdutos(@PathVariable Long id,
+            @RequestParam(required = false) Long pedidoId, @RequestParam(required = false) Long consignacaoId){
+        return ResponseEntity.ok(service.corrigirProdutos(id, pedidoId, consignacaoId));
+    }
+
     // conferência dos produtos dos pedidos vs. consignações da montagem (calculada a cada chamada)
     @GetMapping(value = "/{id}/conferencia")
     public ResponseEntity<com.manager.app.montagem.dto.MontagemConferenciaDTO> conferencia(@PathVariable Long id){

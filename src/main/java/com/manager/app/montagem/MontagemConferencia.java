@@ -88,6 +88,39 @@ public class MontagemConferencia {
         return mapa;
     }
 
+    // sobra de um registro de inclusão: quanto do que foi incluído a consignação ainda tem e o pedido já não pede (nova quantidade do registro = fica)
+    public record SobraRegistro(MontagemItemIncluido registro, Pedido pedido, int quantidade, int fica) {
+    }
+
+    // derivada (sem coluna): registrado - o que o item do pedido ainda justifica, limitada ao que a consignação realmente tem. Não considera
+    // registro legado (sem produto) nem montagem concluída/cancelada
+    public List<SobraRegistro> sobrasRegistros(MontagemMostruario montagem){
+        List<SobraRegistro> sobras = new ArrayList<>();
+        if (montagem.getStatus() == StatusMontagem.CONCLUIDA || montagem.getStatus() == StatusMontagem.CANCELADA) return sobras;
+        Map<Long, PedidoProduto> itens = new HashMap<>();
+        Map<Long, Pedido> pedidoDoItem = new HashMap<>();
+        for (Pedido pedido : montagem.getPedidos()) {
+            for (PedidoProduto item : pedido.getProdutos()) {
+                itens.put(item.getId(), item);
+                pedidoDoItem.put(item.getId(), pedido);
+            }
+        }
+        for (RegistroValido r : registrosValidos(montagem, false)) {
+            if (r.legado() || r.valido() <= 0) continue;
+            MontagemItemIncluido registro = r.registro();
+            PedidoProduto item = itens.get(registro.getPedidoProdutoId());
+            if (item == null) continue;
+            Pedido pedido = pedidoDoItem.get(registro.getPedidoProdutoId());
+            boolean mesmo = item.getProduto() != null && registro.getProdutoId().equals(item.getProduto().getId())
+                    && java.util.Objects.equals(registro.getProdutoVariacaoId(), item.getProdutoVariacao() != null ? item.getProdutoVariacao().getId() : null);
+            int quantidade = registro.getQuantidade() != null ? registro.getQuantidade() : 0;
+            int justificado = (pedido.getStatus() == StatusPedido.CANCELADO || !mesmo) ? 0 : Math.min(quantidade, disponivel(item));
+            int sobra = Math.max(0, r.valido() - justificado); // só o que a consignação tem acima do que o pedido ainda justifica
+            if (sobra > 0) sobras.add(new SobraRegistro(registro, pedido, sobra, justificado));
+        }
+        return sobras;
+    }
+
     // quanto de cada registro de inclusão ainda existe de fato nas consignações da montagem (mais antigo primeiro: o limite pelo
     // conteúdo real reduz os mais recentes). exigirItemIgual = true: o item do pedido precisa ainda apontar para o produto/variação gravado
     // (regra da conferência); false: só interessa o que foi gravado na inclusão (usado para retirar da consignação o que o pedido incluiu)
@@ -145,6 +178,13 @@ public class MontagemConferencia {
             resultado.add(new RegistroValido(registro, valido, false));
         }
         return resultado;
+    }
+
+    private static String nomeNaConsignacao(MontagemMostruario montagem, Long consignacaoId, UUID produtoId){
+        return montagem.getConsignacoes().stream().filter(c -> c.getId().equals(consignacaoId))
+                .flatMap(c -> c.getProdutos().stream())
+                .filter(cp -> cp.getProduto() != null && cp.getProduto().getId().equals(produtoId))
+                .map(cp -> java.util.Optional.ofNullable(cp.getProduto().getNome())).findFirst().flatMap(x -> x).orElse(null);
     }
 
     private static String hash(Long consignacaoId, UUID produtoId, Long variacaoId){
@@ -237,8 +277,22 @@ public class MontagemConferencia {
                 .map(MontagemInstrucao::getTexto)
                 .toList();
 
-        boolean ok = avulsos.isEmpty() && naoSeparados.isEmpty() && instrucoesPendentes.isEmpty()
+        List<SobraRegistro> sobrasRegistros = sobrasRegistros(montagem);
+        List<MontagemConferenciaDTO.Sobra> sobras = sobrasRegistros.stream().map(s -> new MontagemConferenciaDTO.Sobra(
+                s.pedido().getId(), s.registro().getPedidoProdutoId(), s.registro().getConsignacaoId(), s.registro().getProdutoId(),
+                nomeNaConsignacao(montagem, s.registro().getConsignacaoId(), s.registro().getProdutoId()),
+                s.registro().getProdutoVariacaoId(), s.quantidade())).toList();
+        // pedidos já incluídos que mudaram: com sobra, ou com pendência (item novo, quantidade maior, troca de vínculo)
+        Set<Long> itensComRegistro = new HashSet<>();
+        for (MontagemItemIncluido r : itemIncluidoRepository.findByMontagemId(montagem.getId())) itensComRegistro.add(r.getPedidoProdutoId());
+        Set<Long> alterados = new LinkedHashSet<>();
+        sobrasRegistros.forEach(s -> alterados.add(s.pedido().getId()));
+        for (ItemPendente p : itensPendentes(montagem)) {
+            boolean pedidoJaIncluido = p.pedido().getProdutos().stream().anyMatch(i -> itensComRegistro.contains(i.getId()));
+            if (p.pendente() > 0 && pedidoJaIncluido) alterados.add(p.pedido().getId());
+        }
+        boolean ok = avulsos.isEmpty() && naoSeparados.isEmpty() && instrucoesPendentes.isEmpty() && sobras.isEmpty()
                 && linhas.stream().allMatch(l -> l.faltando() == 0);
-        return new MontagemConferenciaDTO(ok, linhas, avulsos, naoSeparados, instrucoesPendentes);
+        return new MontagemConferenciaDTO(ok, linhas, avulsos, naoSeparados, instrucoesPendentes, new ArrayList<>(alterados), sobras);
     }
 }

@@ -486,7 +486,8 @@ public class PedidoService {
             throw new ItemInvalidoException("O item " + item.getId() + " está totalmente cancelado e não pode ter a quantidade alterada.");
         }
         if (novaDisponivel == null || novaDisponivel <= 0) {
-            throw new ItemInvalidoException("A quantidade deve ser maior que zero. Para retirar o item por completo, cancele o item.");
+            throw new ItemInvalidoException("A quantidade deve ser maior que zero. Para retirar o item por completo, cancele o item"
+                    + (pedido.getStatus() == StatusPedido.REVISAO ? " (em revisão, não é possível cancelar o último item do pedido)." : "."));
         }
         if (novaDisponivel == atual) {
             return pedido;
@@ -631,6 +632,17 @@ public class PedidoService {
         int disponivel = item.getQuantidade() - jaCancelada;
         if (quantidade == null || quantidade <= 0 || quantidade > disponivel) {
             throw new ItemInvalidoException("A quantidade a cancelar deve ser maior que zero e no máximo " + disponivel);
+        }
+
+        // em revisão o pedido não pode ser cancelado (nem por esta via): recusa cancelar o último item disponível
+        if (pedido.getStatus() == StatusPedido.REVISAO) {
+            int restante = pedido.getProdutos().stream().mapToInt(p -> {
+                int c = p.getQuantidadeCancelada() != null ? p.getQuantidadeCancelada() : 0;
+                return p.getQuantidade() - c;
+            }).sum() - quantidade;
+            if (restante <= 0) {
+                throw new ItemInvalidoException("Não é possível cancelar o último item de um pedido em revisão. Conclua a revisão e cancele o pedido.");
+            }
         }
 
         item.setQuantidadeCancelada(jaCancelada + quantidade);

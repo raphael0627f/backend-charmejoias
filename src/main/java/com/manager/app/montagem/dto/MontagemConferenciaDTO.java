@@ -13,7 +13,14 @@ public record MontagemConferenciaDTO(
         List<ProdutoLinha> produtos,
         List<AvulsoSemVinculo> avulsosSemVinculo,
         List<PedidoNaoSeparado> pedidosNaoSeparados,
-        List<String> instrucoesPendentes) {
+        List<String> instrucoesPendentes,
+        List<Long> pedidosAlterados,
+        List<Sobra> sobras) {
+
+    // produto que ainda está na consignação mas o pedido já não pede mais (troca de vínculo, quantidade reduzida, item cancelado, pedido cancelado).
+    // pedidosAlterados = pedidos já incluídos nas consignações que depois mudaram (sobras ou pendências) e precisam de "corrigir produtos"
+    public record Sobra(Long pedidoId, Long pedidoProdutoId, Long consignacaoId, UUID produtoId, String produtoNome, Long produtoVariacaoId, int quantidade) {
+    }
 
     // necessario = soma (qtd - cancelada) nos pedidos; incluido = quanto disso já foi incluído (somado) numa consignação
     // da montagem; faltando = necessario - incluido. Os produtos do pedido são SOMADOS à consignação (consignação com 3

@@ -10,6 +10,7 @@ import com.manager.app.pedido.StatusPedido;
 import com.manager.app.consignacao.dto.ConsignacaoRequestDTO;
 import com.manager.app.montagem.dto.MontagemConferenciaDTO;
 import com.manager.app.montagem.dto.MontagemDesvinculoDTOs;
+import com.manager.app.montagem.dto.MontagemCorrecaoDTOs;
 import com.manager.app.montagem.dto.MontagemInstrucaoRequestDTO;
 import com.manager.app.pedido.dto.PedidoRequestDTO;
 import com.manager.app.pedido.dto.PedidoStatusRequestDTO;
@@ -373,7 +374,7 @@ public class MontagemMostruarioService {
         return consignacao.getProdutos().stream()
                 .filter(l -> l.getProduto() != null && l.getProduto().getId().equals(produtoId))
                 .filter(l -> java.util.Objects.equals(l.getProdutoVariacao() != null ? l.getProdutoVariacao().getId() : null, variacaoId))
-                .map(l -> l.getProduto().getNome()).findFirst().orElse(null);
+                .map(l -> java.util.Optional.ofNullable(l.getProduto().getNome())).findFirst().flatMap(x -> x).orElse(null);
     }
 
     private static String descricaoDoItem(Pedido pedido, Long pedidoProdutoId){
@@ -498,8 +499,14 @@ public class MontagemMostruarioService {
         }
         consignacaoService.adicionarProdutos(consignacaoId, new ArrayList<>(somados.values()));
 
-        // o índice único (montagem, item de pedido) permite um registro por item: se já existe (inválido por troca de
-        // produto, limitado pelo conteúdo da consignação ou legado), ele é ATUALIZADO em vez de inserir outro
+        registrarInclusoes(montagemId, pendentes, p -> consignacaoId);
+        return conferencia.calcular(montagem);
+    }
+
+    // o índice único (montagem, item de pedido) permite um registro por item: se já existe (inválido por troca de
+    // produto, limitado pelo conteúdo da consignação ou legado), ele é ATUALIZADO em vez de inserir outro
+    private void registrarInclusoes(Long montagemId, List<MontagemConferencia.ItemPendente> pendentes,
+                                    java.util.function.Function<MontagemConferencia.ItemPendente, Long> consignacaoDe){
         LocalDateTime agora = LocalDateTime.now();
         Map<Long, MontagemItemIncluido> existentes = new java.util.HashMap<>();
         for (MontagemItemIncluido r : itemIncluidoRepository.findByMontagemId(montagemId)) {
@@ -517,13 +524,144 @@ public class MontagemMostruarioService {
                 // o que continua valendo (p.incluido) mais o que entrou agora, nunca acima do disponível
                 registro.setQuantidade(Math.min(p.incluido() + p.pendente(), p.disponivel()));
             }
-            registro.setConsignacaoId(consignacaoId);
+            registro.setConsignacaoId(consignacaoDe.apply(p));
             registro.setProdutoId(p.item().getProduto().getId());
             registro.setProdutoVariacaoId(variacaoId);
             registro.setCreatedAt(agora);
             itemIncluidoRepository.save(registro);
         }
-        return conferencia.calcular(montagem);
+    }
+
+    // ---- corrigir produtos: acerta as consignações ao que os pedidos alteraram depois da inclusão ----
+
+    private record PlanoCorrecao(List<MontagemConferencia.SobraRegistro> sobras, List<MontagemConferencia.ItemPendente> pendentes,
+                                 Map<Long, Long> destinoPorItem, List<MontagemDesvinculoDTOs.Retirado> retirar,
+                                 List<MontagemCorrecaoDTOs.Adicionado> adicionar, List<String> bloqueios) {
+    }
+
+    private PlanoCorrecao planejarCorrecao(MontagemMostruario montagem, Long pedidoId, Long consignacaoPadraoId){
+        if (pedidoId != null && montagem.getPedidos().stream().noneMatch(p -> p.getId().equals(pedidoId))) {
+            throw new ObjetoNaoEncontradoException("O pedido " + pedidoId + " não está vinculado à montagem " + montagem.getId());
+        }
+        List<String> bloqueios = new ArrayList<>();
+        if (montagem.getStatus() == StatusMontagem.CONCLUIDA || montagem.getStatus() == StatusMontagem.CANCELADA) {
+            bloqueios.add("A montagem " + montagem.getId() + " está " + montagem.getStatus() + " e não pode ser alterada.");
+        }
+        Map<Long, Consignacao> consignacoes = new java.util.HashMap<>();
+        montagem.getConsignacoes().forEach(c -> consignacoes.put(c.getId(), c));
+        var alterados = conferencia.calcular(montagem).pedidosAlterados();
+
+        List<MontagemConferencia.SobraRegistro> sobras = conferencia.sobrasRegistros(montagem).stream()
+                .filter(s -> pedidoId == null || s.pedido().getId().equals(pedidoId)).toList();
+        List<MontagemConferencia.ItemPendente> pendentes = conferencia.itensPendentes(montagem).stream()
+                .filter(p -> p.separado() && p.pendente() > 0 && alterados.contains(p.pedido().getId()))
+                .filter(p -> pedidoId == null || p.pedido().getId().equals(pedidoId)).toList();
+
+        // pedido em revisão ainda está sendo alterado
+        Set<Long> emRevisao = sobras.stream().map(MontagemConferencia.SobraRegistro::pedido)
+                .filter(p -> p.getStatus() == StatusPedido.REVISAO).map(Pedido::getId).collect(Collectors.toCollection(java.util.TreeSet::new));
+        montagem.getPedidos().stream().filter(p -> p.getStatus() == StatusPedido.REVISAO && alterados.contains(p.getId())
+                && (pedidoId == null || p.getId().equals(pedidoId))).forEach(p -> emRevisao.add(p.getId()));
+        emRevisao.forEach(id -> bloqueios.add("O pedido " + id + " está em revisão; conclua a revisão antes de corrigir os produtos."));
+
+        // retirar (sobras), agrupado por consignação/produto/variação
+        Map<String, MontagemDesvinculoDTOs.Retirado> agrupadoRetirar = new java.util.LinkedHashMap<>();
+        for (var s : sobras) {
+            var r = s.registro();
+            String nome = nomeDoProduto(consignacoes.get(r.getConsignacaoId()), r.getProdutoId(), r.getProdutoVariacaoId());
+            agrupadoRetirar.merge(r.getConsignacaoId() + "|" + r.getProdutoId() + "|" + r.getProdutoVariacaoId(),
+                    new MontagemDesvinculoDTOs.Retirado(r.getConsignacaoId(), r.getProdutoId(), nome, r.getProdutoVariacaoId(), s.quantidade()),
+                    (a, b) -> new MontagemDesvinculoDTOs.Retirado(a.consignacaoId(), a.produtoId(), a.produtoNome(), a.produtoVariacaoId(), a.quantidade() + b.quantidade()));
+        }
+        // adicionar (pendentes), na consignação onde o item foi incluído ou na informada/única
+        Map<Long, MontagemItemIncluido> registroPorItem = new java.util.HashMap<>();
+        itemIncluidoRepository.findByMontagemId(montagem.getId()).forEach(r -> registroPorItem.put(r.getPedidoProdutoId(), r));
+        List<Long> ativas = montagem.getConsignacoes().stream().filter(c -> !Boolean.TRUE.equals(c.getCancelada())).map(Consignacao::getId).toList();
+        Map<Long, Long> destinoPorItem = new java.util.HashMap<>();
+        Map<String, MontagemCorrecaoDTOs.Adicionado> agrupadoAdicionar = new java.util.LinkedHashMap<>();
+        Set<Long> semDestino = new java.util.TreeSet<>();
+        for (var p : pendentes) {
+            MontagemItemIncluido reg = registroPorItem.get(p.item().getId());
+            Long destino = reg != null && reg.getConsignacaoId() != null && ativas.contains(reg.getConsignacaoId()) ? reg.getConsignacaoId() : null;
+            if (destino == null && consignacaoPadraoId != null && ativas.contains(consignacaoPadraoId)) destino = consignacaoPadraoId;
+            if (destino == null && ativas.size() == 1) destino = ativas.get(0);
+            if (destino == null) { semDestino.add(p.pedido().getId()); continue; }
+            destinoPorItem.put(p.item().getId(), destino);
+            UUID produtoId = p.item().getProduto().getId();
+            Long variacaoId = p.item().getProdutoVariacao() != null ? p.item().getProdutoVariacao().getId() : null;
+            agrupadoAdicionar.merge(destino + "|" + produtoId + "|" + variacaoId,
+                    new MontagemCorrecaoDTOs.Adicionado(destino, produtoId, p.item().getProduto().getNome(), variacaoId, p.pendente()),
+                    (a, b) -> new MontagemCorrecaoDTOs.Adicionado(a.consignacaoId(), a.produtoId(), a.produtoNome(), a.produtoVariacaoId(), a.quantidade() + b.quantidade()));
+        }
+        semDestino.forEach(id -> bloqueios.add("Informe a consignação de destino dos produtos do pedido " + id + "."));
+        List<MontagemDesvinculoDTOs.Retirado> retirar = new ArrayList<>(agrupadoRetirar.values());
+        List<MontagemCorrecaoDTOs.Adicionado> adicionar = new ArrayList<>(agrupadoAdicionar.values());
+
+        Set<Long> ids = new java.util.TreeSet<>();
+        retirar.forEach(r -> ids.add(r.consignacaoId()));
+        adicionar.forEach(a -> ids.add(a.consignacaoId()));
+        for (Long id : ids) {
+            Consignacao c = consignacoes.get(id);
+            if (c == null) continue;
+            if (Boolean.TRUE.equals(c.getCancelada())) bloqueios.add("A consignação " + id + " está cancelada e não pode ser alterada.");
+            else if (Boolean.TRUE.equals(c.getConfirmada())) bloqueios.add("A consignação " + id + " está confirmada e não pode ser alterada.");
+        }
+        if (!ids.isEmpty()) {
+            preAcertoRepository.findNaoCanceladosDasConsignacoes(ids).stream()
+                    .map(p -> p.getConsignacao().getId()).distinct().sorted()
+                    .forEach(id -> bloqueios.add("A consignação " + id + " possui pré-acerto e não pode ser alterada."));
+        }
+        if (retirar.isEmpty() && adicionar.isEmpty() && bloqueios.isEmpty()) {
+            bloqueios.add("Não há produtos a corrigir na montagem " + montagem.getId() + ".");
+        }
+        return new PlanoCorrecao(sobras, pendentes, destinoPorItem, retirar, adicionar, bloqueios);
+    }
+
+    // prévia (sem efeito): o que seria retirado e somado nas consignações, e os bloqueios. pedidoId opcional (só esse pedido);
+    // consignacaoId opcional: destino dos itens que ainda não têm consignação registrada (quando há mais de uma)
+    @Transactional
+    public MontagemCorrecaoDTOs.Previa previaCorrigirProdutos(Long montagemId, Long pedidoId, Long consignacaoId){
+        PlanoCorrecao plano = planejarCorrecao(this.findById(montagemId), pedidoId, consignacaoId);
+        return new MontagemCorrecaoDTOs.Previa(plano.bloqueios().isEmpty(), plano.bloqueios(), plano.retirar(), plano.adicionar(),
+                plano.retirar().stream().mapToInt(MontagemDesvinculoDTOs.Retirado::quantidade).sum(),
+                plano.adicionar().stream().mapToInt(MontagemCorrecaoDTOs.Adicionado::quantidade).sum(),
+                java.util.stream.Stream.concat(plano.sobras().stream().map(s -> s.pedido().getId()), plano.pendentes().stream().map(p -> p.pedido().getId()))
+                        .distinct().sorted().toList());
+    }
+
+    // aplica a correção: retira as sobras, soma os pendentes e acerta os registros de inclusão. Tudo ou nada, com locks
+    @Transactional
+    public MontagemCorrecaoDTOs.Resultado corrigirProdutos(Long montagemId, Long pedidoId, Long consignacaoId){
+        MontagemMostruario montagem = this.findById(montagemId);
+        validation.validarEditavel(montagem);
+        bloquearMontagensDoCliente(montagem.getCliente().getId());
+        montagem.getConsignacoes().stream().map(Consignacao::getId).sorted().forEach(consignacaoRepository::findByIdForUpdate);
+
+        PlanoCorrecao plano = planejarCorrecao(montagem, pedidoId, consignacaoId);
+        if (!plano.bloqueios().isEmpty()) throw new ItemInvalidoException(String.join(" ", plano.bloqueios()));
+
+        Map<Long, List<ConsignacaoItemAdicionar>> retirarPor = new java.util.TreeMap<>();
+        plano.retirar().forEach(r -> retirarPor.computeIfAbsent(r.consignacaoId(), k -> new ArrayList<>())
+                .add(new ConsignacaoItemAdicionar(r.produtoId(), r.produtoVariacaoId(), r.quantidade())));
+        retirarPor.forEach(consignacaoService::retirarProdutos);
+        Map<Long, List<ConsignacaoItemAdicionar>> adicionarPor = new java.util.TreeMap<>();
+        plano.adicionar().forEach(a -> adicionarPor.computeIfAbsent(a.consignacaoId(), k -> new ArrayList<>())
+                .add(new ConsignacaoItemAdicionar(a.produtoId(), a.produtoVariacaoId(), a.quantidade())));
+        adicionarPor.forEach(consignacaoService::adicionarProdutos);
+
+        // registros: os itens que recebem produtos são atualizados (índice único: um por item); os demais com sobra são reduzidos ou apagados
+        registrarInclusoes(montagemId, plano.pendentes().stream().filter(p -> plano.destinoPorItem().containsKey(p.item().getId())).toList(),
+                p -> plano.destinoPorItem().get(p.item().getId()));
+        for (var s : plano.sobras()) {
+            if (plano.destinoPorItem().containsKey(s.registro().getPedidoProdutoId())) continue;
+            if (s.fica() <= 0) {
+                itemIncluidoRepository.delete(s.registro());
+            } else {
+                s.registro().setQuantidade(s.fica());
+                itemIncluidoRepository.save(s.registro());
+            }
+        }
+        return new MontagemCorrecaoDTOs.Resultado(conferencia.calcular(montagem), plano.retirar(), plano.adicionar());
     }
 
     @Transactional

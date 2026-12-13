@@ -132,6 +132,10 @@ public class MontagemValidation {
         if (!conferencia.instrucoesPendentes().isEmpty()) {
             motivos.add("instruções ainda não marcadas como feitas: " + String.join(", ", conferencia.instrucoesPendentes()));
         }
+        if (!conferencia.pedidosAlterados().isEmpty()) {
+            motivos.add("produtos do(s) pedido(s) " + conferencia.pedidosAlterados().stream().map(String::valueOf).collect(Collectors.joining(", "))
+                    + " foram alterados após a inclusão; corrija na conferência");
+        }
         List<String> faltantes = conferencia.produtos().stream()
                 .filter(l -> l.faltando() > 0)
                 .map(l -> l.nome() + " (faltam " + l.faltando() + ")")
