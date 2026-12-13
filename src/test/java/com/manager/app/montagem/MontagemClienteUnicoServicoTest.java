@@ -51,7 +51,8 @@ class MontagemClienteUnicoServicoTest {
         service = new MontagemMostruarioService(repository, validation, clienteService, mock(MostruarioService.class),
                 mock(UsuarioAuditorAware.class), mock(ConsignacaoService.class), mock(PedidoService.class), mock(Validator.class),
                 mock(MontagemConferencia.class), mock(ConsignacaoRepository.class), mock(PedidoRepository.class),
-                mock(MontagemItemIncluidoRepository.class));
+                mock(MontagemItemIncluidoRepository.class),
+                mock(com.manager.app.preacerto.PreAcertoConsignacaoRepository.class));
     }
 
     private static Cliente cliente(UUID id) {

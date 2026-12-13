@@ -9,6 +9,7 @@ import com.manager.app.pedido.PedidoRepository;
 import com.manager.app.pedido.StatusPedido;
 import com.manager.app.consignacao.dto.ConsignacaoRequestDTO;
 import com.manager.app.montagem.dto.MontagemConferenciaDTO;
+import com.manager.app.montagem.dto.MontagemDesvinculoDTOs;
 import com.manager.app.montagem.dto.MontagemInstrucaoRequestDTO;
 import com.manager.app.pedido.dto.PedidoRequestDTO;
 import com.manager.app.pedido.dto.PedidoStatusRequestDTO;
@@ -59,6 +60,7 @@ public class MontagemMostruarioService {
     private final ConsignacaoRepository consignacaoRepository;
     private final PedidoRepository pedidoRepository;
     private final MontagemItemIncluidoRepository itemIncluidoRepository;
+    private final com.manager.app.preacerto.PreAcertoConsignacaoRepository preAcertoRepository;
 
     // preenche, para a página inteira da listagem, as quantidades de consignações/pedidos e o andamento
     // (uma consulta de agregação por item, nunca carregando as listas de cada montagem)
@@ -309,14 +311,112 @@ public class MontagemMostruarioService {
         return montagem;
     }
 
+    // plano do desvínculo: o que o pedido incluiu nas consignações (só o que está registrado e ainda existe), o que não dá para retirar
+    // automaticamente (registro anterior à identificação do produto) e os bloqueios. Não altera nada
+    private record Plano(Pedido pedido, List<MontagemItemIncluido> registrosDoPedido, List<MontagemDesvinculoDTOs.Retirado> retirados,
+                         List<MontagemDesvinculoDTOs.NaoRetirado> naoRetirados, List<String> bloqueios) {
+    }
+
+    private Plano planejarDesvinculo(MontagemMostruario montagem, Long pedidoId){
+        Pedido pedido = montagem.getPedidos().stream().filter(p -> p.getId().equals(pedidoId)).findFirst()
+                .orElseThrow(() -> new ObjetoNaoEncontradoException("O pedido " + pedidoId + " não está vinculado à montagem " + montagem.getId()));
+        Set<Long> itensDoPedido = pedido.getProdutos().stream().map(com.manager.app.pedido.PedidoProduto::getId).collect(Collectors.toSet());
+        List<String> bloqueios = new ArrayList<>();
+        if (montagem.getStatus() == StatusMontagem.CONCLUIDA || montagem.getStatus() == StatusMontagem.CANCELADA) {
+            bloqueios.add("A montagem " + montagem.getId() + " está " + montagem.getStatus() + " e não pode ser alterada.");
+        }
+        Map<Long, Consignacao> consignacoes = new java.util.HashMap<>();
+        montagem.getConsignacoes().forEach(c -> consignacoes.put(c.getId(), c));
+
+        List<MontagemItemIncluido> registrosDoPedido = itemIncluidoRepository.findByMontagemId(montagem.getId()).stream()
+                .filter(r -> itensDoPedido.contains(r.getPedidoProdutoId())).toList();
+        Map<String, MontagemDesvinculoDTOs.Retirado> agrupado = new java.util.LinkedHashMap<>();
+        List<MontagemDesvinculoDTOs.NaoRetirado> naoRetirados = new ArrayList<>();
+        for (var r : conferencia.registrosValidos(montagem, false)) {
+            var registro = r.registro();
+            if (!itensDoPedido.contains(registro.getPedidoProdutoId())) continue;
+            if (r.legado()) {
+                int quantidade = registro.getQuantidade() != null ? registro.getQuantidade() : 0;
+                if (quantidade > 0) {
+                    naoRetirados.add(new MontagemDesvinculoDTOs.NaoRetirado(registro.getPedidoProdutoId(), registro.getConsignacaoId(),
+                            descricaoDoItem(pedido, registro.getPedidoProdutoId()), quantidade,
+                            "Registro anterior à identificação do produto: a quantidade não pode ser retirada automaticamente; ajuste a consignação manualmente."));
+                }
+                continue;
+            }
+            if (r.valido() <= 0) continue;
+            String nome = nomeDoProduto(consignacoes.get(registro.getConsignacaoId()), registro.getProdutoId(), registro.getProdutoVariacaoId());
+            String chave = registro.getConsignacaoId() + "|" + registro.getProdutoId() + "|" + registro.getProdutoVariacaoId();
+            agrupado.merge(chave, new MontagemDesvinculoDTOs.Retirado(registro.getConsignacaoId(), registro.getProdutoId(), nome, registro.getProdutoVariacaoId(), r.valido()),
+                    (a, b) -> new MontagemDesvinculoDTOs.Retirado(a.consignacaoId(), a.produtoId(), a.produtoNome(), a.produtoVariacaoId(), a.quantidade() + b.quantidade()));
+        }
+        List<MontagemDesvinculoDTOs.Retirado> retirados = new ArrayList<>(agrupado.values());
+
+        // consignações de onde sairiam produtos: não podem estar canceladas/confirmadas nem ter pré-acerto ativo
+        Set<Long> ids = retirados.stream().map(MontagemDesvinculoDTOs.Retirado::consignacaoId).collect(Collectors.toCollection(java.util.TreeSet::new));
+        for (Long id : ids) {
+            Consignacao c = consignacoes.get(id);
+            if (c == null) continue;
+            if (Boolean.TRUE.equals(c.getCancelada())) bloqueios.add("A consignação " + id + " está cancelada e não pode ter produtos retirados.");
+            else if (Boolean.TRUE.equals(c.getConfirmada())) bloqueios.add("A consignação " + id + " está confirmada e não pode ter produtos retirados.");
+        }
+        if (!ids.isEmpty()) {
+            preAcertoRepository.findNaoCanceladosDasConsignacoes(ids).stream()
+                    .map(p -> p.getConsignacao().getId()).distinct().sorted()
+                    .forEach(id -> bloqueios.add("A consignação " + id + " possui pré-acerto e não pode ter produtos retirados."));
+        }
+        return new Plano(pedido, registrosDoPedido, retirados, naoRetirados, bloqueios);
+    }
+
+    private static String nomeDoProduto(Consignacao consignacao, UUID produtoId, Long variacaoId){
+        if (consignacao == null) return null;
+        return consignacao.getProdutos().stream()
+                .filter(l -> l.getProduto() != null && l.getProduto().getId().equals(produtoId))
+                .filter(l -> java.util.Objects.equals(l.getProdutoVariacao() != null ? l.getProdutoVariacao().getId() : null, variacaoId))
+                .map(l -> l.getProduto().getNome()).findFirst().orElse(null);
+    }
+
+    private static String descricaoDoItem(Pedido pedido, Long pedidoProdutoId){
+        return pedido.getProdutos().stream().filter(i -> i.getId().equals(pedidoProdutoId)).findFirst()
+                .map(i -> i.getProduto() != null ? i.getProduto().getNome() : i.getDescricao()).orElse(null);
+    }
+
+    // prévia do desvínculo (sem nenhum efeito): o que seria retirado das consignações, o que não pode ser retirado automaticamente e os bloqueios
     @Transactional
-    public MontagemMostruario desvincularPedido(Long montagemId, Long pedidoId){
+    public MontagemDesvinculoDTOs.Previa previaDesvincularPedido(Long montagemId, Long pedidoId){
+        Plano plano = planejarDesvinculo(this.findById(montagemId), pedidoId);
+        int unidades = plano.retirados().stream().mapToInt(MontagemDesvinculoDTOs.Retirado::quantidade).sum();
+        int produtos = (int) plano.retirados().stream().map(r -> r.produtoId() + "|" + r.produtoVariacaoId()).distinct().count();
+        List<Long> consignacaoIds = plano.retirados().stream().map(MontagemDesvinculoDTOs.Retirado::consignacaoId).distinct().sorted().toList();
+        return new MontagemDesvinculoDTOs.Previa(pedidoId, plano.bloqueios().isEmpty(), plano.bloqueios(), plano.retirados(), plano.naoRetirados(),
+                unidades, produtos, consignacaoIds);
+    }
+
+    // desvincula o pedido e RETIRA das consignações os produtos que ele havia incluído (só o registrado; o adicionado à mão permanece). Tudo ou nada,
+    // na mesma transação, com a montagem e as consignações bloqueadas
+    @Transactional
+    public MontagemDesvinculoResultado desvincularPedido(Long montagemId, Long pedidoId){
         MontagemMostruario montagem = this.findById(montagemId);
         validation.validarEditavel(montagem);
-        if (!montagem.getPedidos().removeIf(p -> p.getId().equals(pedidoId))) {
-            throw new ObjetoNaoEncontradoException("O pedido " + pedidoId + " não está vinculado à montagem " + montagemId);
+        bloquearMontagensDoCliente(montagem.getCliente().getId());
+        montagem.getConsignacoes().stream().map(Consignacao::getId).sorted().forEach(consignacaoRepository::findByIdForUpdate);
+
+        Plano plano = planejarDesvinculo(montagem, pedidoId);
+        if (!plano.bloqueios().isEmpty()) throw new ItemInvalidoException(String.join(" ", plano.bloqueios()));
+
+        Map<Long, List<ConsignacaoItemAdicionar>> porConsignacao = new java.util.TreeMap<>();
+        for (var r : plano.retirados()) {
+            porConsignacao.computeIfAbsent(r.consignacaoId(), k -> new ArrayList<>())
+                    .add(new ConsignacaoItemAdicionar(r.produtoId(), r.produtoVariacaoId(), r.quantidade()));
         }
-        return montagem;
+        porConsignacao.forEach(consignacaoService::retirarProdutos);
+        itemIncluidoRepository.deleteAll(plano.registrosDoPedido());
+        montagem.getPedidos().removeIf(p -> p.getId().equals(pedidoId));
+        return new MontagemDesvinculoResultado(montagem, plano.retirados(), plano.naoRetirados());
+    }
+
+    public record MontagemDesvinculoResultado(MontagemMostruario montagem, List<MontagemDesvinculoDTOs.Retirado> retirados,
+                                              List<MontagemDesvinculoDTOs.NaoRetirado> naoRetirados) {
     }
 
     // cria o pedido pelo PedidoService (mesmas regras de itens/preços) já para o cliente da montagem e o vincula,

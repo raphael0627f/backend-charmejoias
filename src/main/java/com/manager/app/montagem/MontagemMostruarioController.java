@@ -120,8 +120,16 @@ public class MontagemMostruarioController {
 
     @DeleteMapping(value = "/{id}/pedidos/{pedidoId}")
     @PreAuthorize("hasAuthority('MONTAGEM_GERENCIAR')")
-    public ResponseEntity<MontagemResponseDTO> desvincularPedido(@PathVariable Long id, @PathVariable Long pedidoId){
-        return ResponseEntity.ok(mapper.toResponseDTO(service.desvincularPedido(id, pedidoId)));
+    public ResponseEntity<com.manager.app.montagem.dto.MontagemDesvinculoDTOs.Resultado> desvincularPedido(@PathVariable Long id, @PathVariable Long pedidoId){
+        var r = service.desvincularPedido(id, pedidoId);
+        return ResponseEntity.ok(new com.manager.app.montagem.dto.MontagemDesvinculoDTOs.Resultado(mapper.toResponseDTO(r.montagem()), r.retirados(), r.naoRetirados()));
+    }
+
+    // prévia do desvínculo (sem efeito): o que será retirado das consignações, o que não pode ser retirado automaticamente e os bloqueios
+    @GetMapping(value = "/{id}/pedidos/{pedidoId}/desvincular-previa")
+    @PreAuthorize("hasAuthority('MONTAGEM_GERENCIAR')")
+    public ResponseEntity<com.manager.app.montagem.dto.MontagemDesvinculoDTOs.Previa> previaDesvincularPedido(@PathVariable Long id, @PathVariable Long pedidoId){
+        return ResponseEntity.ok(service.previaDesvincularPedido(id, pedidoId));
     }
 
     // cria o pedido/consignação já vinculado à montagem; body igual ao de POST /pedidos e POST /consignacoes
