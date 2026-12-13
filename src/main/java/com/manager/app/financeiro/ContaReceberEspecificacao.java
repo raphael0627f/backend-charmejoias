@@ -91,8 +91,8 @@ public final class ContaReceberEspecificacao {
         };
     }
 
-    // ordena pelo código do cliente em ordem natural (código numérico em texto ordena como número: preenchido com zeros à esquerda);
-    // títulos sem cliente (pagador avulso) ficam por último nas duas direções; desempate pelo número
+    // ordena pelo código do cliente em ordem natural: primeiro o número inicial do código (17838PR vem depois de 2300 e 0053VD), depois o
+    // restante do texto; códigos sem número inicial e títulos sem cliente (pagador avulso) ficam por último nas duas direções; desempate pelo número
     public static Specification<ContaReceber> ordenadaPorCodigoCliente(Specification<ContaReceber> base, boolean desc) {
         return (root, query, cb) -> {
             Class<?> tipo = query.getResultType();
@@ -100,8 +100,13 @@ public final class ContaReceberEspecificacao {
                 Join<ContaReceber, Cliente> cliente = root.join("cliente", JoinType.LEFT);
                 var codigo = cliente.<String>get("codigo");
                 var semCodigo = cb.<Integer>selectCase().when(cb.isNull(codigo), 1).otherwise(0);
-                var natural = cb.function("lpad", String.class, cb.coalesce(codigo, ""), cb.literal(40), cb.literal("0"));
-                query.orderBy(cb.asc(semCodigo), desc ? cb.desc(natural) : cb.asc(natural), cb.asc(root.get("numero")));
+                var texto = cb.coalesce(codigo, "");
+                var inicial = cb.function("regexp_replace", String.class, texto, cb.literal("^([0-9]*).*$"), cb.literal("\\1"));
+                var semNumeroInicial = cb.<Integer>selectCase().when(cb.equal(cb.length(inicial), 0), 1).otherwise(0);
+                var numero = cb.function("lpad", String.class, inicial, cb.literal(20), cb.literal("0"));
+                var resto = cb.function("regexp_replace", String.class, texto, cb.literal("^[0-9]*"), cb.literal(""));
+                query.orderBy(cb.asc(semCodigo), cb.asc(semNumeroInicial), desc ? cb.desc(numero) : cb.asc(numero),
+                        desc ? cb.desc(resto) : cb.asc(resto), cb.asc(root.get("numero")));
             }
             return base.toPredicate(root, query, cb);
         };

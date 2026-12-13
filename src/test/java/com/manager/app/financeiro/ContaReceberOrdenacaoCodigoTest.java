@@ -24,9 +24,10 @@ class ContaReceberOrdenacaoCodigoTest {
         ContaReceberEspecificacao.ordenadaPorCodigoCliente(base, true).toPredicate(root, query, cb);
 
         verify(cb).function(eq("lpad"), eq(String.class), any(), any(), any());
-        verify(cb, times(2)).asc(any());   // sem cliente (sempre asc) e número
-        verify(cb, times(1)).desc(any());  // código natural, na direção pedida
-        verify(query).orderBy(any(jakarta.persistence.criteria.Order.class), any(jakarta.persistence.criteria.Order.class), any(jakarta.persistence.criteria.Order.class));
+        verify(cb, times(3)).asc(any());   // sem cliente, sem número inicial (sempre por último) e desempate pelo número
+        verify(cb, times(2)).desc(any());  // número inicial e resto do código, na direção pedida
+        verify(query).orderBy(any(jakarta.persistence.criteria.Order.class), any(jakarta.persistence.criteria.Order.class), any(jakarta.persistence.criteria.Order.class),
+                any(jakarta.persistence.criteria.Order.class), any(jakarta.persistence.criteria.Order.class));
     }
 
     @SuppressWarnings("unchecked")
