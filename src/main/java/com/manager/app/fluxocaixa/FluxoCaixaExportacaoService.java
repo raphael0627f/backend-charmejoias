@@ -96,7 +96,8 @@ public class FluxoCaixaExportacaoService {
         cartoes.add(linha("Atrasados a receber (títulos)", String.valueOf(s.atrasadosReceber().quantidade())));
         cartoes.add(linha("Atrasados a pagar (valor)", s.atrasadosPagar().valor()));
         cartoes.add(linha("Atrasados a pagar (títulos)", String.valueOf(s.atrasadosPagar().quantidade())));
-        secoes.add(new Secao("Resumo", List.of("Indicador", "Valor"), cartoes, r.previstoSemBanco() ? "O previsto não possui banco: não é filtrado pelos bancos selecionados." : null));
+        secoes.add(new Secao("Resumo", List.of("Indicador", "Valor"), cartoes, r.abertosOcultosPorForma() ? "Com filtro de forma de pagamento, os valores previstos e atrasados (títulos em aberto) não são exibidos, pois não possuem forma de pagamento."
+                : r.previstoSemBanco() ? "O previsto não possui banco: não é filtrado pelos bancos selecionados." : null));
 
         List<String> cab = new ArrayList<>(List.of("Período", "Entradas realizadas", "Entradas previstas", "Saídas realizadas", "Saídas previstas", "Atrasados a receber", "Atrasados a pagar"));
         if (r.saldosVisiveis()) {
@@ -200,6 +201,9 @@ public class FluxoCaixaExportacaoService {
         List<String> partes = new ArrayList<>();
         if (!f.bancoIds().isEmpty()) {
             partes.add("Bancos: " + repository.bancos(f.bancoIds()).stream().map(FluxoCaixaRepository.BancoLinha::nome).collect(Collectors.joining(", ")));
+        }
+        if (f.temFiltroDeForma()) {
+            partes.add("Formas de pagamento: " + nomes(repository.nomesPorId("forma_pagamento", f.formaPagamentoIds()), f.formaPagamentoIds().size()));
         }
         if (!f.categoriaReceitaIds().isEmpty()) partes.add("Categorias de receita: " + nomes(repository.nomesPorId("categoria_receita", f.categoriaReceitaIds()), f.categoriaReceitaIds().size()));
         if (!f.categoriaDespesaIds().isEmpty()) partes.add("Categorias de despesa: " + nomes(repository.nomesPorId("categoria_despesa", f.categoriaDespesaIds()), f.categoriaDespesaIds().size()));

@@ -26,7 +26,7 @@ public class FluxoCaixaService {
     public static final int TAMANHO_PADRAO = 20;
     public static final int TAMANHO_MAXIMO = 100;
     private static final BigDecimal ZERO = BigDecimal.ZERO.setScale(2);
-    static final String MOTIVO_FILTRO = "Os saldos não são exibidos quando há filtro de categoria, centro de custo, cliente ou favorecido.";
+    static final String MOTIVO_FILTRO = "Os saldos não são exibidos quando há filtro de forma de pagamento, categoria, centro de custo, cliente ou favorecido.";
 
     private final FluxoCaixaRepository repository;
     private final SaldoVisibilidade saldoVisibilidade;
@@ -79,7 +79,7 @@ public class FluxoCaixaService {
         FluxoCaixaCalculo.Resultado r = FluxoCaixaCalculo.calcular(dados, inicio, fim, visao, hoje, saldoInicial, saldos ? previstoAntes : null);
 
         String motivo = !saldoVisibilidade.podeVerSaldo() ? null : (f.temFiltroDeTitulo() ? MOTIVO_FILTRO : null);
-        return new FluxoCaixaDTOs.Resposta(new FluxoCaixaDTOs.Periodo(inicio, fim, visao.name(), hoje), saldos, motivo, !f.bancoIds().isEmpty(), r.resumo(), r.serie(),
+        return new FluxoCaixaDTOs.Resposta(new FluxoCaixaDTOs.Periodo(inicio, fim, visao.name(), hoje), saldos, motivo, !f.bancoIds().isEmpty(), f.temFiltroDeForma(), r.resumo(), r.serie(),
                 saldos ? porBanco(f) : null, categorias(f, hoje, previstoDe, temPrevisto), repository.maiorVencimentoPagar());
     }
 

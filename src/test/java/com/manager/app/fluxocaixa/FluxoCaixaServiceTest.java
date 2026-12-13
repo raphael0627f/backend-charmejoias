@@ -182,4 +182,30 @@ class FluxoCaixaServiceTest {
         FluxoCaixaFiltro f = new FluxoCaixaFiltro(LocalDate.parse("2026-11-01"), LocalDate.parse("2026-11-30"), null, null, null, null, UUID.randomUUID(), "Energia SA");
         assertEquals(0, service.detalhe(f, Visao.DIARIO, "2026-11-10", "ENTRADA", "REALIZADO", null, 0, 20, HOJE).totalElementos());
     }
+
+    @Test
+    void filtroDeFormaOcultaSaldosSinalizaAbertosOcultosEPassaOsIdsAoRepositorio() {
+        FluxoCaixaFiltro f = new FluxoCaixaFiltro(null, null, List.of(1L), null, null, null, null, null, List.of(7L, 8L));
+        FluxoCaixaDTOs.Resposta r = service.resumo(f, Visao.MENSAL, HOJE);
+        assertTrue(r.abertosOcultosPorForma());
+        assertFalse(r.saldosVisiveis());
+        assertEquals(FluxoCaixaService.MOTIVO_FILTRO, r.saldosIndisponiveisMotivo());
+        assertTrue(FluxoCaixaService.MOTIVO_FILTRO.contains("forma de pagamento"));
+        // o filtro (forma + banco) chega inteiro ao repositório, que aplica a forma ao realizado e retira os títulos em aberto
+        org.mockito.ArgumentCaptor<FluxoCaixaFiltro> c = org.mockito.ArgumentCaptor.forClass(FluxoCaixaFiltro.class);
+        verify(repo).realizadoPagar(c.capture(), any(), any());
+        assertEquals(List.of(7L, 8L), c.getValue().formaPagamentoIds());
+        assertEquals(List.of(1L), c.getValue().bancoIds());
+        assertTrue(c.getValue().temFiltroDeForma());
+    }
+
+    @Test
+    void semFiltroDeFormaNadaMuda() {
+        FluxoCaixaDTOs.Resposta r = service.resumo(filtro(), Visao.MENSAL, HOJE);
+        assertFalse(r.abertosOcultosPorForma());
+        assertTrue(r.saldosVisiveis());
+        assertNull(r.saldosIndisponiveisMotivo());
+        assertFalse(filtro().temFiltroDeForma());
+        assertTrue(new FluxoCaixaFiltro(null, null, null, null, null, null, null, null, null).formaPagamentoIds().isEmpty());
+    }
 }
