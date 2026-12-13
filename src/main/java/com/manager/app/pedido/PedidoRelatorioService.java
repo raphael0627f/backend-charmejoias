@@ -142,6 +142,7 @@ public class PedidoRelatorioService {
             case PENDENTE -> "Pendente";
             case SEPARACAO -> "Em separação";
             case SEPARADO -> "Separado";
+            case REVISAO -> "Em revisão";
             case ENVIADO -> "Enviado";
             case CANCELADO -> "Cancelado";
         };

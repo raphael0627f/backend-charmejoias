@@ -19,7 +19,9 @@ public class PedidoValidation {
             StatusPedido.PRODUCAO, EnumSet.of(StatusPedido.PENDENTE, StatusPedido.SEPARACAO, StatusPedido.CANCELADO),
             StatusPedido.PENDENTE, EnumSet.of(StatusPedido.SEPARACAO, StatusPedido.SEPARADO),
             StatusPedido.SEPARACAO, EnumSet.of(StatusPedido.SEPARADO, StatusPedido.CANCELADO),
-            StatusPedido.SEPARADO, EnumSet.of(StatusPedido.ENVIADO, StatusPedido.CANCELADO),
+            StatusPedido.SEPARADO, EnumSet.of(StatusPedido.ENVIADO, StatusPedido.CANCELADO, StatusPedido.REVISAO),
+            // revisão: alternador dentro de SEPARADO; só sai voltando a SEPARADO (com todos os itens separados). Não cancela nem envia direto
+            StatusPedido.REVISAO, EnumSet.of(StatusPedido.SEPARADO),
             StatusPedido.ENVIADO, EnumSet.noneOf(StatusPedido.class),
             StatusPedido.CANCELADO, EnumSet.noneOf(StatusPedido.class)
     );
@@ -34,10 +36,10 @@ public class PedidoValidation {
         }
     }
 
-    // só dá pra marcar/desmarcar item como separado enquanto o pedido está em separação
+    // só dá pra marcar/desmarcar item como separado enquanto o pedido está em separação ou em revisão
     public void validarMarcacaoSeparado(Pedido pedido){
-        if (pedido.getStatus() != StatusPedido.SEPARACAO) {
-            throw new ItemInvalidoException("Os itens só podem ser marcados como separados com o pedido em separação. Id: " + pedido.getId());
+        if (pedido.getStatus() != StatusPedido.SEPARACAO && pedido.getStatus() != StatusPedido.REVISAO) {
+            throw new ItemInvalidoException("Os itens só podem ser marcados como separados com o pedido em separação ou em revisão. Id: " + pedido.getId());
         }
     }
 
@@ -92,8 +94,8 @@ public class PedidoValidation {
 
     // o vínculo do item avulso com um produto só é feito (ou trocado) durante a separação
     public void validarVinculoProduto(Pedido pedido, PedidoProduto item){
-        if (pedido.getStatus() != StatusPedido.SEPARACAO) {
-            throw new ItemInvalidoException("O item só pode ser vinculado a um produto com o pedido em separação. Id: " + pedido.getId());
+        if (pedido.getStatus() != StatusPedido.SEPARACAO && pedido.getStatus() != StatusPedido.REVISAO) {
+            throw new ItemInvalidoException("O item só pode ser vinculado a um produto com o pedido em separação ou em revisão. Id: " + pedido.getId());
         }
         if (pedido.getTipo() == TipoItem.JOIA) {
             throw new ItemInvalidoException("Pedidos do tipo JOIA não possuem item avulso. Id: " + pedido.getId());
@@ -152,6 +154,13 @@ public class PedidoValidation {
     public void validarEdicao(Pedido pedido){
         if (pedido.getStatus() != StatusPedido.PRODUCAO && pedido.getStatus() != StatusPedido.PENDENTE) {
             throw new ItemInvalidoException("O pedido " + pedido.getId() + " não pode ser editado no status " + pedido.getStatus());
+        }
+    }
+
+    // incluir itens e alterar quantidades só com o pedido em revisão
+    public void validarRevisao(Pedido pedido){
+        if (pedido.getStatus() != StatusPedido.REVISAO) {
+            throw new ItemInvalidoException("Esta alteração só é permitida com o pedido em revisão. Id: " + pedido.getId());
         }
     }
 

@@ -160,6 +160,19 @@ public class PedidoController {
         return ResponseEntity.ok(mapper.toResponseDTO(pedido));
     }
 
+    // pedido em REVISAO: inclui itens (só acrescenta; entram como não separados)
+    @PostMapping(value = "/{id}/itens")
+    public ResponseEntity<PedidoResponseDTO> incluirItens(@PathVariable Long id, @RequestBody @Valid List<com.manager.app.pedido.dto.PedidoProdutoRequestDTO> itens){
+        return ResponseEntity.ok(mapper.toResponseDTO(service.incluirItens(id, itens)));
+    }
+
+    // pedido em REVISAO: altera a quantidade disponível do item (reduzir exige motivo)
+    @PutMapping(value = "/{id}/itens/{itemId}/quantidade")
+    public ResponseEntity<PedidoResponseDTO> alterarQuantidadeItem(@PathVariable Long id, @PathVariable Long itemId,
+                                                                    @RequestBody @Valid com.manager.app.pedido.dto.PedidoItemQuantidadeRequestDTO request){
+        return ResponseEntity.ok(mapper.toResponseDTO(service.alterarQuantidadeItem(id, itemId, request.getQuantidade(), request.getMotivo())));
+    }
+
     @PutMapping(value = "/{id}/itens/{itemId}/cancelar")
     public ResponseEntity<PedidoResponseDTO> cancelarItem(@PathVariable Long id, @PathVariable Long itemId,
                                                            @RequestBody @Valid PedidoItemCancelamentoRequestDTO request){

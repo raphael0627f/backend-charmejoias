@@ -5,6 +5,7 @@ public enum StatusPedido {
     PENDENTE,
     SEPARACAO,
     SEPARADO,
+    REVISAO,
     ENVIADO,
     CANCELADO
 }
