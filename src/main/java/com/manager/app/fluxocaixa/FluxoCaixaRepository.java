@@ -96,7 +96,7 @@ public class FluxoCaixaRepository {
     public Map<LocalDate, BigDecimal> realizadoReceber(FluxoCaixaFiltro f, LocalDate de, LocalDate ate) {
         MapSqlParameterSource p = new MapSqlParameterSource("de", de).addValue("ate", ate);
         StringBuilder sql = new StringBuilder("SELECT x.data_recebimento AS dia, COALESCE(SUM(x.valor_total), 0) AS valor FROM conta_receber_recebimento x "
-                + "JOIN conta_receber t ON t.id = x.conta_receber_id WHERE x.estornada = false AND x.origem <> 'CREDITO_CLIENTE' "
+                + "JOIN conta_receber t ON t.id = x.conta_receber_id WHERE x.estornada = false AND x.origem NOT IN ('CREDITO_CLIENTE', 'DESCONTO') "
                 + "AND x.data_recebimento BETWEEN :de AND :ate");
         filtroBanco("x", f, sql, p);
         filtroForma("x", f, sql, p);
@@ -108,7 +108,7 @@ public class FluxoCaixaRepository {
     public Map<LocalDate, BigDecimal> realizadoPagar(FluxoCaixaFiltro f, LocalDate de, LocalDate ate) {
         MapSqlParameterSource p = new MapSqlParameterSource("de", de).addValue("ate", ate);
         StringBuilder sql = new StringBuilder("SELECT x.data_pagamento AS dia, COALESCE(SUM(x.valor_total), 0) AS valor FROM conta_pagar_pagamento x "
-                + "JOIN conta_pagar t ON t.id = x.conta_pagar_id WHERE x.estornada = false AND x.data_pagamento BETWEEN :de AND :ate");
+                + "JOIN conta_pagar t ON t.id = x.conta_pagar_id WHERE x.estornada = false AND x.origem <> 'DESCONTO' AND x.data_pagamento BETWEEN :de AND :ate");
         filtroBanco("x", f, sql, p);
         filtroForma("x", f, sql, p);
         filtrosTitulo(Lado.PAGAR, f, sql, p);
@@ -235,8 +235,8 @@ public class FluxoCaixaRepository {
         MapSqlParameterSource p = new MapSqlParameterSource("de", de).addValue("ate", ate);
         boolean receber = lado == Lado.RECEBER;
         StringBuilder sql = new StringBuilder("SELECT x.banco_id AS id, COALESCE(SUM(x.valor_total), 0) AS valor FROM "
-                + (receber ? "conta_receber_recebimento x JOIN conta_receber t ON t.id = x.conta_receber_id WHERE x.estornada = false AND x.origem <> 'CREDITO_CLIENTE' AND x.data_recebimento"
-                : "conta_pagar_pagamento x JOIN conta_pagar t ON t.id = x.conta_pagar_id WHERE x.estornada = false AND x.data_pagamento") + " BETWEEN :de AND :ate");
+                + (receber ? "conta_receber_recebimento x JOIN conta_receber t ON t.id = x.conta_receber_id WHERE x.estornada = false AND x.origem NOT IN ('CREDITO_CLIENTE', 'DESCONTO') AND x.data_recebimento"
+                : "conta_pagar_pagamento x JOIN conta_pagar t ON t.id = x.conta_pagar_id WHERE x.estornada = false AND x.origem <> 'DESCONTO' AND x.data_pagamento") + " BETWEEN :de AND :ate");
         filtroBanco("x", f, sql, p);
         filtroForma("x", f, sql, p);
         filtrosTitulo(lado, f, sql, p);
@@ -268,7 +268,7 @@ public class FluxoCaixaRepository {
         StringBuilder sql = new StringBuilder("SELECT c.id, c.nome, pai.nome AS pai, COALESCE(SUM(x.valor_total), 0) AS valor FROM "
                 + (receber ? "conta_receber_recebimento x JOIN conta_receber t ON t.id = x.conta_receber_id" : "conta_pagar_pagamento x JOIN conta_pagar t ON t.id = x.conta_pagar_id")
                 + " JOIN " + tabelaCategoria(lado) + " c ON c.id = t.categoria_id LEFT JOIN " + tabelaCategoria(lado) + " pai ON pai.id = c.pai_id WHERE x.estornada = false"
-                + (receber ? " AND x.origem <> 'CREDITO_CLIENTE' AND x.data_recebimento" : " AND x.data_pagamento") + " BETWEEN :de AND :ate");
+                + (receber ? " AND x.origem NOT IN ('CREDITO_CLIENTE', 'DESCONTO') AND x.data_recebimento" : " AND x.origem <> 'DESCONTO' AND x.data_pagamento") + " BETWEEN :de AND :ate");
         filtroBanco("x", f, sql, p);
         filtroForma("x", f, sql, p);
         filtrosTitulo(lado, f, sql, p);
@@ -322,7 +322,7 @@ public class FluxoCaixaRepository {
                     .append(" JOIN banco b ON b.id = x.banco_id LEFT JOIN forma_pagamento fp ON fp.id = x.forma_pagamento_id");
             from.append(receber ? " LEFT JOIN clientes cl ON cl.id = t.cliente_id" : "");
             from.append(" JOIN ").append(tabelaCategoria(lado)).append(" cat ON cat.id = t.categoria_id LEFT JOIN centro_custo cc ON cc.id = t.centro_custo_id");
-            from.append(" WHERE x.estornada = false").append(receber ? " AND x.origem <> 'CREDITO_CLIENTE'" : "").append(" AND ").append(dataCol).append(" BETWEEN :de AND :ate");
+            from.append(" WHERE x.estornada = false").append(receber ? " AND x.origem NOT IN ('CREDITO_CLIENTE', 'DESCONTO')" : " AND x.origem <> 'DESCONTO'").append(" AND ").append(dataCol).append(" BETWEEN :de AND :ate");
             p.addValue("de", de).addValue("ate", ate);
             filtroBanco("x", f, from, p);
             filtroForma("x", f, from, p);

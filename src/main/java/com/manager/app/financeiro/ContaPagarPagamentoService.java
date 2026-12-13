@@ -50,9 +50,16 @@ public class ContaPagarPagamentoService {
     @Transactional
     public PagamentoDTOs.Resultado pagar(Long tituloId, PagamentoDTOs.Request r) {
         TextoUtils.validarTexto(r.observacao(), "A observação", 500);
+        // desconto cobrindo principal + juros + multa (valor total zero): quitação com desconto total, sem banco, sem forma e sem movimentação
+        boolean descontoTotal = PagamentoCalculo.descontoTotal(r.valorPrincipal(), r.juros(), r.multa(), r.desconto());
+        if (descontoTotal) ContaReceberRecebimentoService.exigirPermissaoDescontoTotal("CONTA_PAGAR_DESCONTO_TOTAL");
+        else {
+            if (r.bancoId() == null) throw new ItemInvalidoException("O banco é obrigatório.");
+            if (r.formaPagamentoId() == null) throw new ItemInvalidoException("A forma de pagamento é obrigatória.");
+        }
         ContaPagar titulo = contaPagarService.buscarComLock(tituloId);
-        Banco banco = bancoRepository.findByIdForUpdate(r.bancoId()).orElseThrow(() -> new ItemInvalidoException("O banco informado não foi encontrado."));
-        FormaPagamento forma = formaPagamentoRepository.findById(r.formaPagamentoId())
+        Banco banco = descontoTotal ? null : bancoRepository.findByIdForUpdate(r.bancoId()).orElseThrow(() -> new ItemInvalidoException("O banco informado não foi encontrado."));
+        FormaPagamento forma = descontoTotal ? null : formaPagamentoRepository.findById(r.formaPagamentoId())
                 .orElseThrow(() -> new ItemInvalidoException("A forma de pagamento informada não foi encontrada."));
         // confirmação do valor e do vencimento reais (título de valor variável) na mesma transação e sob o mesmo bloqueio; falha adiante = rollback de tudo
         PagamentoCalculo.Confirmacao confirmacao = PagamentoCalculo.confirmar(titulo, r.valorConta(), r.vencimento(),
@@ -60,6 +67,16 @@ public class ContaPagarPagamentoService {
         if (confirmacao != null) {
             contaPagarRepository.save(titulo);
             registrar(titulo, "DADOS_CONFIRMADOS", confirmacao.descricao(), auditor.getCurrentAuditor().orElse(null));
+        }
+        if (descontoTotal) {
+            if (r.dataPagamento() == null) throw new ItemInvalidoException("A data do pagamento é obrigatória.");
+            Usuario usuario = auditor.getCurrentAuditor().orElse(null);
+            ContaPagarPagamento pagamento = pagamentoRepository.save(PagamentoCalculo.quitarComDescontoTotal(titulo, r.dataPagamento(), r.valorPrincipal(),
+                    r.juros(), r.multa(), r.desconto(), r.observacao(), LocalDate.now()));
+            contaPagarRepository.save(titulo);
+            registrar(titulo, "PAGAMENTO_REGISTRADO", "Título quitado com desconto de " + MovimentacaoBancoService.moeda(pagamento.getDesconto()) + " em "
+                    + TextoUtils.data(pagamento.getDataPagamento()) + " (sem saída de dinheiro). Motivo: " + pagamento.getObservacao(), usuario);
+            return new PagamentoDTOs.Resultado(mapper.pagamento(pagamento, null), contaPagarService.detalhe(titulo), null);
         }
         Aplicada a = aplicar(titulo, banco, forma, r.dataPagamento(), r.valorPrincipal(), r.juros(), r.multa(), r.desconto(), r.observacao());
         return new PagamentoDTOs.Resultado(mapper.pagamento(a.pagamento(), a.movimentacao().getId()), contaPagarService.detalhe(titulo),
@@ -91,6 +108,16 @@ public class ContaPagarPagamentoService {
         ContaPagar titulo = contaPagarService.buscarComLock(tituloId);
         ContaPagarPagamento pagamento = pagamentoRepository.findByIdForUpdate(pagamentoId).orElseThrow(() -> new ObjetoNaoEncontradoException("Pagamento não encontrado."));
         if (pagamento.isEstornada()) throw new ItemInvalidoException("Este pagamento já foi estornado.");
+        if (pagamento.isDesconto()) {
+            // estorno da quitação com desconto total: sem movimentação bancária; reabre o saldo do título
+            Usuario autor = auditor.getCurrentAuditor().orElse(null);
+            PagamentoCalculo.estornarSemBanco(pagamento, motivo, autor, LocalDateTime.now());
+            pagamentoRepository.save(pagamento);
+            contaPagarRepository.save(titulo);
+            registrar(titulo, "PAGAMENTO_ESTORNADO", "Estorno da quitação com desconto total (pagamento nº " + pagamento.getId() + ", desconto de "
+                    + MovimentacaoBancoService.moeda(pagamento.getDesconto()) + "), realizada em " + TextoUtils.data(pagamento.getDataPagamento()) + ". Motivo: " + motivo, autor);
+            return new PagamentoDTOs.Resultado(mapper.pagamento(pagamento, null), contaPagarService.detalhe(titulo), null);
+        }
         MovimentacaoBanco original = movimentacaoRepository.findByPagamentoIdAndOrigem(pagamentoId, OrigemMovimentacao.PAGAMENTO_CONTA_PAGAR).stream().findFirst()
                 .orElseThrow(() -> new ItemInvalidoException("A movimentação bancária deste pagamento não foi localizada."));
         bancoRepository.findByIdForUpdate(original.getBanco().getId());

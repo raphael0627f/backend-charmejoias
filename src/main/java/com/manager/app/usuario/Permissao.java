@@ -56,5 +56,8 @@ public enum Permissao {
     INFINITEPAY_REVISAO_RESOLVER,
     // financeiro 6.7: fluxo de caixa e indicadores de consignação (somente leitura); concedidas só ao perfil ADMIN na V84
     FLUXO_CAIXA_VISUALIZAR,
-    INDICADOR_CONSIGNACAO_VISUALIZAR
+    INDICADOR_CONSIGNACAO_VISUALIZAR,
+    // financeiro 6.11: baixa com desconto total (valor total zero, fora do caixa); concedidas só ao perfil ADMIN na V91
+    CONTA_RECEBER_DESCONTO_TOTAL,
+    CONTA_PAGAR_DESCONTO_TOTAL
 }

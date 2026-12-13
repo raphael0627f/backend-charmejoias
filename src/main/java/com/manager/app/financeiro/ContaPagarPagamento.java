@@ -40,13 +40,23 @@ public class ContaPagarPagamento {
     private BigDecimal desconto = BigDecimal.ZERO;
     private BigDecimal valorTotal;
 
-    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    // BANCO: sai do caixa (banco e forma obrigatórios, gera movimentação). DESCONTO: quitação só com desconto (valor total zero), sem banco, sem forma e sem movimentação
+    public enum Origem { BANCO, DESCONTO }
+
+    @Enumerated(EnumType.STRING)
+    private Origem origem = Origem.BANCO;
+
+    @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "banco_id")
     private Banco banco;
 
-    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "forma_pagamento_id")
     private FormaPagamento formaPagamento;
+
+    public boolean isDesconto() {
+        return origem == Origem.DESCONTO;
+    }
 
     private String observacao;
     private boolean estornada;

@@ -88,10 +88,10 @@ public class ContaPagarMapper {
 
     public ContaPagarDetalheDTO.Pagamento pagamento(ContaPagarPagamento b, Long movimentacaoId) {
         return new ContaPagarDetalheDTO.Pagamento(b.getId(), b.getDataPagamento(), b.getValorPrincipal(), b.getJuros(), b.getMulta(), b.getDesconto(),
-                b.getValorTotal(), new ContaPagarResumoDTO.Ref(b.getBanco().getId(), b.getBanco().getNome()),
-                new ContaPagarResumoDTO.Ref(b.getFormaPagamento().getId(), b.getFormaPagamento().getNome()), b.getObservacao(),
+                b.getValorTotal(), b.isDesconto() ? null : new ContaPagarResumoDTO.Ref(b.getBanco().getId(), b.getBanco().getNome()),
+                b.isDesconto() ? new ContaPagarResumoDTO.Ref(null, "Quitado com desconto") : new ContaPagarResumoDTO.Ref(b.getFormaPagamento().getId(), b.getFormaPagamento().getNome()), b.getObservacao(),
                 b.isEstornada(), b.getEstornoMotivo(), b.getEstornadaEm(), mapper.usuario(b.getEstornadaPor()), b.getCreatedAt(),
-                mapper.usuario(b.getCreatedBy()), movimentacaoId);
+                mapper.usuario(b.getCreatedBy()), movimentacaoId, b.getOrigem().name());
     }
 
     private ContaPagarResumoDTO.CategoriaRef categoria(CategoriaDespesa c) {

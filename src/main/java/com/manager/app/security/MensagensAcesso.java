@@ -28,6 +28,8 @@ public final class MensagensAcesso {
         ROTULOS.put("CREDITO_CLIENTE_VISUALIZAR", "consultar o crédito do cliente");
         ROTULOS.put("CREDITO_CLIENTE_GERENCIAR", "gerenciar o crédito do cliente");
         ROTULOS.put("CREDITO_CLIENTE_APLICAR", "aplicar o crédito do cliente");
+        ROTULOS.put("CONTA_RECEBER_DESCONTO_TOTAL", "quitar contas a receber com desconto total");
+        ROTULOS.put("CONTA_PAGAR_DESCONTO_TOTAL", "quitar contas a pagar com desconto total");
         ROTULOS.put("MOVIMENTACAO_VISUALIZAR", "consultar as movimentações de banco");
         ROTULOS.put("MOVIMENTACAO_GERENCIAR", "gerenciar as movimentações de banco");
         ROTULOS.put("CADASTRO_FINANCEIRO_GERENCIAR", "gerenciar os cadastros financeiros");

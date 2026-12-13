@@ -45,7 +45,8 @@ public class ContaReceberRecebimento {
 
     // BANCO: entra no caixa (banco e forma obrigatórios, gera movimentação). INFINITEPAY: baixa automática pelo link de pagamento, também entra no caixa
     // (banco e forma obrigatórios), com usuário nulo. CREDITO_CLIENTE: aplicação de crédito, sem banco, sem forma e fora do caixa.
-    public enum Origem { BANCO, CREDITO_CLIENTE, INFINITEPAY }
+    // DESCONTO: quitação do saldo inteiro só com desconto (valor total zero), sem banco, sem forma e sem movimentação.
+    public enum Origem { BANCO, CREDITO_CLIENTE, INFINITEPAY, DESCONTO }
 
     @Enumerated(EnumType.STRING)
     private Origem origem = Origem.BANCO;
@@ -60,6 +61,10 @@ public class ContaReceberRecebimento {
 
     public boolean isCredito() {
         return origem == Origem.CREDITO_CLIENTE;
+    }
+
+    public boolean isDesconto() {
+        return origem == Origem.DESCONTO;
     }
 
     public boolean isAutomatico() {

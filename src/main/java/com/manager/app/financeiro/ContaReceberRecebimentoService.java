@@ -55,6 +55,10 @@ public class ContaReceberRecebimentoService {
     @Transactional
     public RecebimentoDTOs.Resultado receber(Long tituloId, RecebimentoDTOs.Request r) {
         TextoUtils.validarTexto(r.observacao(), "A observação", 500);
+        // desconto cobrindo principal + juros + multa (valor total zero): quitação com desconto total, sem banco, sem forma e sem movimentação
+        if (RecebimentoCalculo.descontoTotal(r.valorPrincipal(), r.juros(), r.multa(), r.desconto())) return quitarComDescontoTotal(tituloId, r);
+        if (r.bancoId() == null) throw new ItemInvalidoException("O banco é obrigatório.");
+        if (r.formaPagamentoId() == null) throw new ItemInvalidoException("A forma de pagamento é obrigatória.");
         ContaReceber titulo = contaReceberService.buscarComLock(tituloId);
         // linkId opcional: o link deve ser do título e estar ativo; é marcado como pago na mesma transação do recebimento
         com.manager.app.infinitepay.ContaReceberLinkPagamento link = r.linkId() == null ? null : linkCicloVida.validarParaRecebimento(tituloId, r.linkId());
@@ -65,6 +69,29 @@ public class ContaReceberRecebimentoService {
         Aplicado a = aplicar(titulo, banco, forma, r.dataRecebimento(), r.valorPrincipal(), r.juros(), r.multa(), r.desconto(), r.observacao(), link,
                 ContaReceberMapper.permiteExcedente(titulo), r.aceitaExcedente());
         return new RecebimentoDTOs.Resultado(mapper.recebimento(a.recebimento(), a.movimentacao().getId()), contaReceberService.detalhe(titulo), null, a.excedente());
+    }
+
+    // quitação do saldo inteiro só com desconto (origem DESCONTO): exige a permissão própria e o motivo; banco, forma e link são ignorados/recusados
+    private RecebimentoDTOs.Resultado quitarComDescontoTotal(Long tituloId, RecebimentoDTOs.Request r) {
+        exigirPermissaoDescontoTotal("CONTA_RECEBER_DESCONTO_TOTAL");
+        if (r.linkId() != null) throw new ItemInvalidoException("O desconto total não pode ser registrado com link de pagamento.");
+        if (r.dataRecebimento() == null) throw new ItemInvalidoException("A data do recebimento é obrigatória.");
+        ContaReceber titulo = contaReceberService.buscarComLock(tituloId);
+        Usuario usuario = auditor.getCurrentAuditor().orElse(null);
+        ContaReceberRecebimento recebimento = recebimentoRepository.save(RecebimentoCalculo.quitarComDescontoTotal(titulo, r.dataRecebimento(), r.valorPrincipal(),
+                r.juros(), r.multa(), r.desconto(), r.observacao(), LocalDate.now()));
+        contaReceberRepository.save(titulo);
+        registrar(titulo, "RECEBIMENTO_REGISTRADO", "Título quitado com desconto de " + MovimentacaoBancoService.moeda(recebimento.getDesconto()) + " em "
+                + TextoUtils.data(recebimento.getDataRecebimento()) + " (sem entrada de dinheiro). Motivo: " + recebimento.getObservacao(), usuario);
+        linkCicloVida.aoQuitar(titulo);
+        excedenteService.sincronizarPorTitulo(titulo);
+        return new RecebimentoDTOs.Resultado(mapper.recebimento(recebimento, null), contaReceberService.detalhe(titulo), null, null);
+    }
+
+    static void exigirPermissaoDescontoTotal(String permissao) {
+        var autenticacao = org.springframework.security.core.context.SecurityContextHolder.getContext().getAuthentication();
+        boolean permitido = autenticacao != null && autenticacao.getAuthorities().stream().anyMatch(a -> permissao.equals(a.getAuthority()));
+        if (!permitido) throw new com.manager.app.security.AcessoNegadoException("Você não possui permissão para quitar com desconto total.", "exige " + permissao);
     }
 
     // recebimento no mesmo ato da geração do título (chamado dentro da transação de quem gerou): mesmas regras e mesmo bloqueio do recebimento normal
@@ -180,6 +207,17 @@ public class ContaReceberRecebimentoService {
         ContaReceberRecebimento recebimento = recebimentoRepository.findByIdForUpdate(recebimentoId)
                 .orElseThrow(() -> new ObjetoNaoEncontradoException("Recebimento não encontrado."));
         if (recebimento.isEstornada()) throw new ItemInvalidoException("Este recebimento já foi estornado.");
+        if (recebimento.isDesconto()) {
+            // estorno da quitação com desconto total: sem movimentação bancária; reabre o saldo do título
+            Usuario autor = auditor.getCurrentAuditor().orElse(null);
+            RecebimentoCalculo.estornarSemBanco(recebimento, motivo, autor, LocalDateTime.now());
+            recebimentoRepository.save(recebimento);
+            contaReceberRepository.save(titulo);
+            registrar(titulo, "RECEBIMENTO_ESTORNADO", "Estorno da quitação com desconto total (recebimento nº " + recebimento.getId() + ", desconto de "
+                    + MovimentacaoBancoService.moeda(recebimento.getDesconto()) + "), realizada em " + TextoUtils.data(recebimento.getDataRecebimento()) + ". Motivo: " + motivo, autor);
+            excedenteService.sincronizarPorTitulo(titulo);
+            return new RecebimentoDTOs.Resultado(mapper.recebimento(recebimento, null), contaReceberService.detalhe(titulo), null);
+        }
         if (credito) {
             Usuario autor = auditor.getCurrentAuditor().orElse(null);
             creditoAplicacaoService.estornar(recebimento, motivo, autor);
