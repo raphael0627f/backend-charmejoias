@@ -1,6 +1,7 @@
 package com.manager.app.endereco;
 
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
@@ -36,6 +37,10 @@ public class EnderecoDTO {
 
     private String pontoReferencia;
     private String descricao;
+
+    // opcional; só é gravado para endereços de clientes (nos demais cadastros é ignorado)
+    @Size(max = 20, message = "O telefone do endereço deve ter no máximo 20 caracteres.")
+    private String telefone;
     private BigDecimal latitude;
     private BigDecimal longitude;
 }

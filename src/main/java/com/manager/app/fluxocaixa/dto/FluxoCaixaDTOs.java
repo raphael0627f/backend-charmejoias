@@ -37,8 +37,12 @@ public final class FluxoCaixaDTOs {
     public record Categorias(List<PorCategoria> receitas, List<PorCategoria> despesas) {
     }
 
-    public record Resposta(Periodo periodo, boolean saldosVisiveis, String saldosIndisponiveisMotivo, boolean previstoSemBanco, Resumo resumo,
+    public record Resposta(Periodo periodo, boolean saldosVisiveis, String saldosIndisponiveisMotivo, boolean previstoSemBanco, boolean abertosOcultosPorForma, Resumo resumo,
                            List<Ponto> serie, List<PorBanco> porBanco, Categorias porCategoria, LocalDate horizonteMaximoConhecido) {
+        public Resposta(Periodo periodo, boolean saldosVisiveis, String saldosIndisponiveisMotivo, boolean previstoSemBanco, Resumo resumo,
+                        List<Ponto> serie, List<PorBanco> porBanco, Categorias porCategoria, LocalDate horizonteMaximoConhecido) {
+            this(periodo, saldosVisiveis, saldosIndisponiveisMotivo, previstoSemBanco, false, resumo, serie, porBanco, porCategoria, horizonteMaximoConhecido);
+        }
     }
 
     public record TituloRef(String tipoTitulo, Long id, Long numero) {

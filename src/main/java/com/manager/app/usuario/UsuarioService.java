@@ -68,6 +68,7 @@ public class UsuarioService {
         usuario.setPerfil(resolverPerfil(perfilId));
 
         if (usuario.getEndereco() != null) {
+            usuario.getEndereco().setTelefone(null); // telefone do endereço só existe para clientes
             enderecoService.enriquecerIbge(usuario.getEndereco());
         }
 
@@ -123,6 +124,7 @@ public class UsuarioService {
             enderecoAtual.setLongitude(enderecoRequest.getLongitude());
             enderecoService.enriquecerIbge(enderecoAtual);
         } else {
+            enderecoRequest.setTelefone(null); // telefone do endereço só existe para clientes
             enderecoService.enriquecerIbge(enderecoRequest);
             usuarioUpdate.setEndereco(enderecoRequest);
         }

@@ -16,8 +16,9 @@ public final class PagamentoDTOs {
             @NotNull(message = "A data do pagamento é obrigatória.") LocalDate dataPagamento,
             @NotNull(message = "O valor principal é obrigatório.") BigDecimal valorPrincipal,
             BigDecimal juros, BigDecimal multa, BigDecimal desconto,
-            @NotNull(message = "O banco é obrigatório.") Long bancoId,
-            @NotNull(message = "A forma de pagamento é obrigatória.") Long formaPagamentoId,
+            // banco e forma são obrigatórios, exceto no desconto total (valor total zero), em que são ignorados (validados no serviço)
+            Long bancoId,
+            Long formaPagamentoId,
             @Size(max = 500, message = "A observação deve ter no máximo 500 caracteres.") String observacao,
             BigDecimal valorConta, LocalDate vencimento) {
     }

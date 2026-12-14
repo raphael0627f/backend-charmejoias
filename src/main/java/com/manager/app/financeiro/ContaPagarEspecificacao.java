@@ -61,6 +61,8 @@ public final class ContaPagarEspecificacao {
                 List<Predicate> b = new ArrayList<>();
                 b.add(cb.equal(pagamento.get("contaPagar"), root));
                 b.add(cb.isFalse(pagamento.get("estornada")));
+                // filtros de pagamento (período/banco) tratam de caixa: a quitação com desconto total não entra
+                b.add(cb.notEqual(pagamento.get("origem"), ContaPagarPagamento.Origem.DESCONTO));
                 if (f.pagamentoDe() != null) b.add(cb.greaterThanOrEqualTo(pagamento.get("dataPagamento"), f.pagamentoDe()));
                 if (f.pagamentoAte() != null) b.add(cb.lessThanOrEqualTo(pagamento.get("dataPagamento"), f.pagamentoAte()));
                 if (f.bancoId() != null) b.add(cb.equal(pagamento.get("banco").get("id"), f.bancoId()));

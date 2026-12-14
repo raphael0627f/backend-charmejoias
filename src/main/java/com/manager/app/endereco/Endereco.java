@@ -34,11 +34,20 @@ public class Endereco {
     private String pontoReferencia;
     private String descricao;
 
+    // telefone do endereço (opcional): usado somente em endereços de clientes (Planejador de Rotas); nos demais cadastros nunca é gravado
+    @Column(length = 20)
+    private String telefone;
+
     @Column(precision = 10, scale = 7)
     private BigDecimal latitude;
 
     @Column(precision = 10, scale = 7)
     private BigDecimal longitude;
+
+    // vazio vira nulo; sem máscara forçada (mesmo tratamento do telefone do cliente), até 20 caracteres
+    public void setTelefone(String telefone) {
+        this.telefone = telefone == null || telefone.isBlank() ? null : telefone.trim();
+    }
 
     @JsonIgnore
     @CreationTimestamp

@@ -26,7 +26,7 @@ public class IndicadorConsignacaoRepository {
     public record Filtro(LocalDate inicio, LocalDate fim, LocalDate hoje, UUID clienteId, List<String> ibges) {
     }
 
-    public record VendasLinha(long acertos, BigDecimal vendido, BigDecimal comissao) {
+    public record VendasLinha(long acertos, long clientes, BigDecimal vendido, BigDecimal comissao) {
     }
 
     public record GiroLinha(long acertos, BigDecimal vendido, BigDecimal devolvido, long qtdVendida, long qtdDevolvida) {
@@ -125,8 +125,8 @@ public class IndicadorConsignacaoRepository {
 
     public VendasLinha vendas(Filtro f) {
         MapSqlParameterSource p = new MapSqlParameterSource();
-        String sql = cteAcertos(f, p) + " SELECT COUNT(*) AS n, COALESCE(SUM(vendido), 0) AS vendido, COALESCE(SUM(comissao), 0) AS comissao FROM ac WHERE pago";
-        return jdbc.queryForObject(sql, p, (rs, n) -> new VendasLinha(rs.getLong("n"), rs.getBigDecimal("vendido"), rs.getBigDecimal("comissao")));
+        String sql = cteAcertos(f, p) + " SELECT COUNT(*) AS n, COUNT(DISTINCT cliente_id) AS clientes, COALESCE(SUM(vendido), 0) AS vendido, COALESCE(SUM(comissao), 0) AS comissao FROM ac WHERE pago";
+        return jdbc.queryForObject(sql, p, (rs, n) -> new VendasLinha(rs.getLong("n"), rs.getLong("clientes"), rs.getBigDecimal("vendido"), rs.getBigDecimal("comissao")));
     }
 
     public GiroLinha giro(Filtro f) {

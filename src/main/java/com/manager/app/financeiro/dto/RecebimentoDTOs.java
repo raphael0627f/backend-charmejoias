@@ -17,8 +17,9 @@ public final class RecebimentoDTOs {
             @NotNull(message = "A data do recebimento é obrigatória.") LocalDate dataRecebimento,
             @NotNull(message = "O valor principal é obrigatório.") BigDecimal valorPrincipal,
             BigDecimal juros, BigDecimal multa, BigDecimal desconto,
-            @NotNull(message = "O banco é obrigatório.") Long bancoId,
-            @NotNull(message = "A forma de pagamento é obrigatória.") Long formaPagamentoId,
+            // banco e forma são obrigatórios, exceto no desconto total (valor total zero), em que são ignorados (validados no serviço)
+            Long bancoId,
+            Long formaPagamentoId,
             @Size(max = 500, message = "A observação deve ter no máximo 500 caracteres.") String observacao,
             Long linkId,
             // true = o usuário confirmou o aviso de excedente (valor acima do saldo de título de pré-acerto)

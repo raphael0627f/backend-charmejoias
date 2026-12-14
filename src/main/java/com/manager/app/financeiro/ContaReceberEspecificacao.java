@@ -67,6 +67,7 @@ public final class ContaReceberEspecificacao {
                 b.add(cb.isFalse(recebimento.get("estornada")));
                 // filtros de recebimento (período/banco) tratam de caixa: aplicação de crédito do cliente nunca entra
                 b.add(cb.notEqual(recebimento.get("origem"), ContaReceberRecebimento.Origem.CREDITO_CLIENTE));
+                b.add(cb.notEqual(recebimento.get("origem"), ContaReceberRecebimento.Origem.DESCONTO));
                 if (f.recebimentoDe() != null) b.add(cb.greaterThanOrEqualTo(recebimento.get("dataRecebimento"), f.recebimentoDe()));
                 if (f.recebimentoAte() != null) b.add(cb.lessThanOrEqualTo(recebimento.get("dataRecebimento"), f.recebimentoAte()));
                 if (f.bancoId() != null) b.add(cb.equal(recebimento.get("banco").get("id"), f.bancoId()));
@@ -86,6 +87,27 @@ public final class ContaReceberEspecificacao {
                 Join<ContaReceber, Cliente> cliente = root.join("cliente", JoinType.LEFT);
                 var nome = cb.lower(cb.coalesce(cliente.<String>get("nome"), root.<String>get("pagadorNome")));
                 query.orderBy(desc ? cb.desc(nome) : cb.asc(nome), cb.asc(root.get("numero")));
+            }
+            return base.toPredicate(root, query, cb);
+        };
+    }
+
+    // ordena pelo código do cliente em ordem natural: primeiro o número inicial do código (17838PR vem depois de 2300 e 0053VD), depois o
+    // restante do texto; códigos sem número inicial e títulos sem cliente (pagador avulso) ficam por último nas duas direções; desempate pelo número
+    public static Specification<ContaReceber> ordenadaPorCodigoCliente(Specification<ContaReceber> base, boolean desc) {
+        return (root, query, cb) -> {
+            Class<?> tipo = query.getResultType();
+            if (tipo != Long.class && tipo != long.class) {
+                Join<ContaReceber, Cliente> cliente = root.join("cliente", JoinType.LEFT);
+                var codigo = cliente.<String>get("codigo");
+                var semCodigo = cb.<Integer>selectCase().when(cb.isNull(codigo), 1).otherwise(0);
+                var texto = cb.coalesce(codigo, "");
+                var inicial = cb.function("regexp_replace", String.class, texto, cb.literal("^([0-9]*).*$"), cb.literal("\\1"));
+                var semNumeroInicial = cb.<Integer>selectCase().when(cb.equal(cb.length(inicial), 0), 1).otherwise(0);
+                var numero = cb.function("lpad", String.class, inicial, cb.literal(20), cb.literal("0"));
+                var resto = cb.function("regexp_replace", String.class, texto, cb.literal("^[0-9]*"), cb.literal(""));
+                query.orderBy(cb.asc(semCodigo), cb.asc(semNumeroInicial), desc ? cb.desc(numero) : cb.asc(numero),
+                        desc ? cb.desc(resto) : cb.asc(resto), cb.asc(root.get("numero")));
             }
             return base.toPredicate(root, query, cb);
         };

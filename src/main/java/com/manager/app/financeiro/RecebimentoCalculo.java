@@ -101,6 +101,45 @@ public final class RecebimentoCalculo {
         return new ResultadoRecebimento(r, entrada, excedente);
     }
 
+    // desconto total: o desconto cobre principal + juros + multa (valor total zero). Não há flag: o backend infere pelos valores informados
+    public static boolean descontoTotal(BigDecimal principal, BigDecimal juros, BigDecimal multa, BigDecimal desconto) {
+        return principal != null && principal.signum() > 0 && desconto != null && desconto.signum() > 0
+                && valorTotal(principal, juros, multa, desconto).signum() == 0;
+    }
+
+    // quitação com desconto total (origem DESCONTO): só o saldo INTEIRO em aberto, com motivo; sem banco, sem forma e sem movimentação bancária.
+    // O principal abate o título normalmente (RECEBIDO); o desconto fica registrado no próprio recebimento.
+    public static ContaReceberRecebimento quitarComDescontoTotal(ContaReceber titulo, LocalDate dataRecebimento, BigDecimal principal, BigDecimal juros,
+                                                                 BigDecimal multa, BigDecimal desconto, String observacao, LocalDate hoje) {
+        validarTitulo(titulo);
+        BigDecimal p = CalculoFinanceiro.validarValorPositivo(principal);
+        BigDecimal j = PagamentoCalculo.opcional(juros, "juros");
+        BigDecimal m = PagamentoCalculo.opcional(multa, "multa");
+        BigDecimal d = PagamentoCalculo.opcional(desconto, "desconto");
+        CalculoFinanceiro.validarDataNaoFutura(dataRecebimento, hoje);
+        String motivo = PagamentoCalculo.motivoDescontoTotal(observacao);
+        BigDecimal aberto = ContaReceberCalculo.valorAberto(titulo.getSituacao(), titulo.getValor(), titulo.getValorRecebido());
+        if (p.compareTo(aberto) != 0) {
+            throw new ItemInvalidoException(PagamentoCalculo.msgPrincipalDescontoTotal(aberto));
+        }
+        if (d.compareTo(p.add(j).add(m)) != 0) throw new ItemInvalidoException("O desconto total deve cobrir o valor principal, os juros e a multa.");
+
+        ContaReceberRecebimento r = new ContaReceberRecebimento();
+        r.setContaReceber(titulo);
+        r.setOrigem(ContaReceberRecebimento.Origem.DESCONTO);
+        r.setDataRecebimento(dataRecebimento);
+        r.setValorPrincipal(p);
+        r.setJuros(j);
+        r.setMulta(m);
+        r.setDesconto(d);
+        r.setValorTotal(BigDecimal.ZERO.setScale(CalculoFinanceiro.ESCALA));
+        r.setValorExcedente(BigDecimal.ZERO.setScale(CalculoFinanceiro.ESCALA));
+        r.setObservacao(motivo);
+        titulo.setValorRecebido(CalculoFinanceiro.arredondar(titulo.getValorRecebido()).add(p));
+        titulo.setSituacao(ContaReceberCalculo.situacaoPara(titulo.getValor(), titulo.getValorRecebido()));
+        return r;
+    }
+
     // saldo integral em aberto (recebimento em lote); zero = nada a receber
     public static BigDecimal saldoIntegral(ContaReceber titulo) {
         validarTitulo(titulo);

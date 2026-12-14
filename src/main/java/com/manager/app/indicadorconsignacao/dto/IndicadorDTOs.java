@@ -27,8 +27,10 @@ public final class IndicadorDTOs {
     public record Periodo(LocalDate inicio, LocalDate fim) {
     }
 
-    public record Vendas(BigDecimal valorVendidoTotal, BigDecimal comissaoTotal, BigDecimal descontoMedioPercentual, BigDecimal comissaoMediaValor,
-                         BigDecimal comissaoMediaPercentual, BigDecimal valorVendidoMedioPorAcerto, Base base) {
+    // "pago" nos nomes = vendido − comissão (desconto do acerto), não o dinheiro recebido; clientes = clientes distintos do período
+    public record Vendas(BigDecimal valorVendidoTotal, BigDecimal comissaoTotal, BigDecimal descontoMedioPercentual, BigDecimal comissaoMediaPorCliente,
+                         BigDecimal comissaoMediaPercentual, BigDecimal valorVendidoMedioPorAcerto, BigDecimal valorVendidoMedioPorCliente,
+                         BigDecimal valorPagoMedioPorAcerto, BigDecimal valorPagoMedioPorCliente, long clientes, Base base) {
     }
 
     public record Faixa(String faixa, BigDecimal valor, long quantidade) {

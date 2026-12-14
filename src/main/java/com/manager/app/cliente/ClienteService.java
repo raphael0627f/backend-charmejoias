@@ -173,6 +173,7 @@ public class ClienteService {
                 existente.setDescricao(enderecoRequest.getDescricao());
                 existente.setLatitude(enderecoRequest.getLatitude());
                 existente.setLongitude(enderecoRequest.getLongitude());
+                existente.setTelefone(enderecoRequest.getTelefone());
                 enderecoService.enriquecerIbge(existente);
             } else {
                 enderecoService.enriquecerIbge(enderecoRequest);

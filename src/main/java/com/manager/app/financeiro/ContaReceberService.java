@@ -52,7 +52,7 @@ public class ContaReceberService {
     static final int LOTE_MAXIMO = 200;
     static final int LIMITE_CLIENTES = 20;
     private static final Map<String, String> ORDENACOES = Map.of("vencimento", "vencimento", "valor", "valor", "numero", "numero",
-            "cliente", "cliente", "situacao", "situacao");
+            "cliente", "cliente", "situacao", "situacao", "codigocliente", "codigocliente");
 
     private final ContaReceberRepository repository;
     private final ContaReceberEventoRepository eventoRepository;
@@ -284,7 +284,7 @@ public class ContaReceberService {
             throw new ItemInvalidoException("O tamanho da página deve estar entre 1 e " + TAMANHO_MAXIMO + ".");
         }
         String campo = ORDENACOES.get(ordenar == null || ordenar.isBlank() ? "vencimento" : ordenar.trim().toLowerCase());
-        if (campo == null) throw new ItemInvalidoException("Ordenação inválida. Use: vencimento, valor, numero, cliente ou situacao.");
+        if (campo == null) throw new ItemInvalidoException("Ordenação inválida. Use: vencimento, valor, numero, cliente, codigoCliente ou situacao.");
         boolean desc = direcao != null && direcao.trim().equalsIgnoreCase("desc");
         if (direcao != null && !direcao.isBlank() && !desc && !direcao.trim().equalsIgnoreCase("asc")) {
             throw new ItemInvalidoException("Direção inválida. Use asc ou desc.");
@@ -317,6 +317,8 @@ public class ContaReceberService {
         if (campo.equals("cliente")) {
             // nome de exibição (cliente ou pagador avulso); a ordenação vai na própria consulta, com junção externa
             resultado = repository.findAll(ContaReceberEspecificacao.ordenadaPorPagador(spec, desc), PageRequest.of(pagina, tamanho));
+        } else if (campo.equals("codigocliente")) {
+            resultado = repository.findAll(ContaReceberEspecificacao.ordenadaPorCodigoCliente(spec, desc), PageRequest.of(pagina, tamanho));
         } else {
             Sort sort = Sort.by(desc ? Sort.Direction.DESC : Sort.Direction.ASC, campo);
             if (!campo.equals("numero")) sort = sort.and(Sort.by(Sort.Direction.ASC, "numero"));

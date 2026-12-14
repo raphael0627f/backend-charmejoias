@@ -67,7 +67,7 @@ public class IndicadorConsignacaoService {
         Map<String, BigDecimal> valores = repository.inadimplenciaValorPorFaixa(f, quantidades);
         var prazo = repository.prazo(f);
         var giro = repository.giro(f);
-        return new IndicadorDTOs.Resumo(new IndicadorDTOs.Periodo(f.inicio(), f.fim()), IndicadorCalculo.vendas(vendas.acertos(), vendas.vendido(), vendas.comissao()),
+        return new IndicadorDTOs.Resumo(new IndicadorDTOs.Periodo(f.inicio(), f.fim()), IndicadorCalculo.vendas(vendas.acertos(), vendas.clientes(), vendas.vendido(), vendas.comissao()),
                 IndicadorCalculo.inadimplencia(valores, quantidades),
                 IndicadorCalculo.prazo(prazo.pagos(), prazo.somaDias(), prazo.pagosComAtraso(), prazo.somaDiasAtraso(), prazo.pagosNoPrazo()),
                 IndicadorCalculo.giro(giro.acertos(), giro.vendido(), giro.devolvido(), giro.qtdVendida(), giro.qtdDevolvida()));

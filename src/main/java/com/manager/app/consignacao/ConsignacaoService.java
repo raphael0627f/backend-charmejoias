@@ -408,6 +408,39 @@ public class ConsignacaoService {
     }
 
     // soma produtos numa consignação existente (usado pela conferência da montagem): se o produto/variação já está
+    // retira da consignação o que o pedido havia incluído (desvincular pedido da montagem): subtrai a quantidade da linha do produto/variação
+    // (nunca abaixo de zero) e remove a linha que zerar. Só toca no que foi pedido: o restante da linha (adicionado à mão) permanece
+    @Transactional
+    public Consignacao retirarProdutos(Long id, List<ConsignacaoItemAdicionar> itens){
+        Consignacao consignacao = this.findById(id);
+        if (Boolean.TRUE.equals(consignacao.getCancelada())) {
+            throw new ObjetoEmUsoException("Não é possível editar uma consignação cancelada.");
+        }
+        if (Boolean.TRUE.equals(consignacao.getConfirmada())) {
+            throw new ObjetoEmUsoException("Não é possível editar uma consignação confirmada. Id: " + consignacao.getId());
+        }
+        for (ConsignacaoItemAdicionar retirar : itens) {
+            int faltaRetirar = retirar.quantidade();
+            for (ConsignacaoProduto linha : new ArrayList<>(consignacao.getProdutos())) {
+                if (faltaRetirar <= 0) break;
+                if (linha.getProduto() == null || !linha.getProduto().getId().equals(retirar.produtoId())) continue;
+                Long variacaoLinha = linha.getProdutoVariacao() != null ? linha.getProdutoVariacao().getId() : null;
+                if (!Objects.equals(variacaoLinha, retirar.produtoVariacaoId())) continue;
+                int atual = linha.getQuantidade() != null ? linha.getQuantidade() : 0;
+                int retirada = Math.min(atual, faltaRetirar);
+                faltaRetirar -= retirada;
+                if (atual - retirada <= 0) consignacao.removerProduto(linha);
+                else linha.setQuantidade(atual - retirada);
+            }
+        }
+        LocalDateTime agora = LocalDateTime.now();
+        var usuarioAtual = usuarioAuditorAware.getCurrentAuditor().orElse(null);
+        repository.tocarAtualizacao(consignacao.getId(), agora, usuarioAtual);
+        consignacao.setUpdatedAt(agora);
+        consignacao.setUpdatedBy(usuarioAtual);
+        return consignacao;
+    }
+
     // na consignação a quantidade é somada, senão entra um item novo com o preço de venda do produto/variação
     @Transactional
     public Consignacao adicionarProdutos(Long id, List<ConsignacaoItemAdicionar> itens){

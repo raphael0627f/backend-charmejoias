@@ -84,8 +84,8 @@ public class ContaReceberMapper {
 
     public ContaReceberDetalheDTO.Recebimento recebimento(ContaReceberRecebimento b, Long movimentacaoId) {
         return new ContaReceberDetalheDTO.Recebimento(b.getId(), b.getDataRecebimento(), b.getValorPrincipal(), b.getJuros(), b.getMulta(), b.getDesconto(),
-                b.getValorTotal(), b.isCredito() ? null : new ContaReceberResumoDTO.Ref(b.getBanco().getId(), b.getBanco().getNome()),
-                b.isCredito() ? new ContaReceberResumoDTO.Ref(null, "Crédito do cliente") : new ContaReceberResumoDTO.Ref(b.getFormaPagamento().getId(), b.getFormaPagamento().getNome()), b.getObservacao(),
+                b.getValorTotal(), b.isCredito() || b.isDesconto() ? null : new ContaReceberResumoDTO.Ref(b.getBanco().getId(), b.getBanco().getNome()),
+                b.isCredito() ? new ContaReceberResumoDTO.Ref(null, "Crédito do cliente") : b.isDesconto() ? new ContaReceberResumoDTO.Ref(null, "Quitado com desconto") : new ContaReceberResumoDTO.Ref(b.getFormaPagamento().getId(), b.getFormaPagamento().getNome()), b.getObservacao(),
                 b.isEstornada() ? "ESTORNADO" : "ATIVO", b.isEstornada(), b.getEstornoMotivo(), b.getEstornadaEm(), mapper.usuario(b.getEstornadaPor()),
                 b.getCreatedAt(), mapper.usuario(b.getCreatedBy()), movimentacaoId, b.getOrigem().name(),
                 b.getValorTaxaCliente() == null ? BigDecimal.ZERO : b.getValorTaxaCliente(), b.isAutomatico(),

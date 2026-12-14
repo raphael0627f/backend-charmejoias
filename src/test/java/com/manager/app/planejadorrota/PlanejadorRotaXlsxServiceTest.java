@@ -108,4 +108,21 @@ class PlanejadorRotaXlsxServiceTest {
                 "CASA: Rua A, 10 - Centro - Campinas/SP",
                 "Rua C, 10 - Centro - Campinas/SP");
     }
+
+    @Test
+    void telefoneDaLinhaUsaODoEnderecoSelecionadoSenaoOCelularDoCliente() throws Exception {
+        Endereco comTelefone = endereco(1L, "CASA", "Rua X");
+        comTelefone.setTelefone("  (19) 98888-7777 ");
+        Endereco semTelefone = endereco(2L, "LOJA", "Rua Y");
+        Cliente c = cliente("ref", comTelefone, semTelefone);
+        c.setCelular("(11) 97777-6666");
+
+        assertThat(gerar(c, comTelefone).getRow(1).getCell(13).getStringCellValue()).isEqualTo("(19) 98888-7777");
+        assertThat(gerar(c, semTelefone).getRow(1).getCell(13).getStringCellValue()).isEqualTo("(11) 97777-6666");
+        comTelefone.setTelefone("   ");
+        assertThat(comTelefone.getTelefone()).isNull();
+        assertThat(gerar(c, comTelefone).getRow(1).getCell(13).getStringCellValue()).isEqualTo("(11) 97777-6666");
+        c.setCelular(null);
+        assertThat(gerar(c, semTelefone).getRow(1).getCell(13).getStringCellValue()).isEmpty();
+    }
 }

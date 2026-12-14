@@ -68,6 +68,18 @@ public class FluxoCaixaRepository {
         }
     }
 
+    // forma de pagamento: só as movimentações realizadas têm forma; os títulos em aberto (previsto/atrasado) saem do resultado com o filtro ativo
+    private static void filtroForma(String alias, FluxoCaixaFiltro f, StringBuilder sql, MapSqlParameterSource p) {
+        if (f.temFiltroDeForma()) {
+            sql.append(" AND ").append(alias).append(".forma_pagamento_id IN (:formas)");
+            p.addValue("formas", f.formaPagamentoIds());
+        }
+    }
+
+    private static void semAbertos(FluxoCaixaFiltro f, StringBuilder sql) {
+        if (f.temFiltroDeForma()) sql.append(" AND 1 = 0");
+    }
+
     private static final String SALDO_ABERTO_RECEBER = "(t.valor - t.valor_recebido)";
     private static final String SALDO_ABERTO_PAGAR = "(t.valor - t.valor_pago)";
 
@@ -84,9 +96,10 @@ public class FluxoCaixaRepository {
     public Map<LocalDate, BigDecimal> realizadoReceber(FluxoCaixaFiltro f, LocalDate de, LocalDate ate) {
         MapSqlParameterSource p = new MapSqlParameterSource("de", de).addValue("ate", ate);
         StringBuilder sql = new StringBuilder("SELECT x.data_recebimento AS dia, COALESCE(SUM(x.valor_total), 0) AS valor FROM conta_receber_recebimento x "
-                + "JOIN conta_receber t ON t.id = x.conta_receber_id WHERE x.estornada = false AND x.origem <> 'CREDITO_CLIENTE' "
+                + "JOIN conta_receber t ON t.id = x.conta_receber_id WHERE x.estornada = false AND x.origem NOT IN ('CREDITO_CLIENTE', 'DESCONTO') "
                 + "AND x.data_recebimento BETWEEN :de AND :ate");
         filtroBanco("x", f, sql, p);
+        filtroForma("x", f, sql, p);
         filtrosTitulo(Lado.RECEBER, f, sql, p);
         sql.append(" GROUP BY x.data_recebimento");
         return porDia(sql.toString(), p);
@@ -95,8 +108,9 @@ public class FluxoCaixaRepository {
     public Map<LocalDate, BigDecimal> realizadoPagar(FluxoCaixaFiltro f, LocalDate de, LocalDate ate) {
         MapSqlParameterSource p = new MapSqlParameterSource("de", de).addValue("ate", ate);
         StringBuilder sql = new StringBuilder("SELECT x.data_pagamento AS dia, COALESCE(SUM(x.valor_total), 0) AS valor FROM conta_pagar_pagamento x "
-                + "JOIN conta_pagar t ON t.id = x.conta_pagar_id WHERE x.estornada = false AND x.data_pagamento BETWEEN :de AND :ate");
+                + "JOIN conta_pagar t ON t.id = x.conta_pagar_id WHERE x.estornada = false AND x.origem <> 'DESCONTO' AND x.data_pagamento BETWEEN :de AND :ate");
         filtroBanco("x", f, sql, p);
+        filtroForma("x", f, sql, p);
         filtrosTitulo(Lado.PAGAR, f, sql, p);
         sql.append(" GROUP BY x.data_pagamento");
         return porDia(sql.toString(), p);
@@ -109,6 +123,7 @@ public class FluxoCaixaRepository {
         StringBuilder sql = new StringBuilder("SELECT t.vencimento AS dia, COALESCE(SUM" + SALDO_ABERTO_RECEBER + ", 0) AS valor FROM conta_receber t "
                 + "WHERE t.situacao <> 'CANCELADO' AND t.valor > t.valor_recebido AND t.vencimento BETWEEN :de AND :ate");
         filtrosTitulo(Lado.RECEBER, f, sql, p);
+        semAbertos(f, sql);
         sql.append(" GROUP BY t.vencimento");
         return porDia(sql.toString(), p);
     }
@@ -119,6 +134,7 @@ public class FluxoCaixaRepository {
                 + "COALESCE(SUM(CASE WHEN t.estimado THEN " + SALDO_ABERTO_PAGAR + " ELSE 0 END), 0) AS estimado FROM conta_pagar t "
                 + "WHERE t.situacao <> 'CANCELADO' AND t.valor > t.valor_pago AND t.vencimento BETWEEN :de AND :ate");
         filtrosTitulo(Lado.PAGAR, f, sql, p);
+        semAbertos(f, sql);
         sql.append(" GROUP BY t.vencimento");
         Map<LocalDate, BigDecimal> total = new LinkedHashMap<>();
         Map<LocalDate, BigDecimal> estimado = new LinkedHashMap<>();
@@ -139,6 +155,7 @@ public class FluxoCaixaRepository {
                 + (receber ? "conta_receber" : "conta_pagar") + " t WHERE t.situacao <> 'CANCELADO' AND t.valor > "
                 + (receber ? "t.valor_recebido" : "t.valor_pago") + " AND t.vencimento < :hoje");
         filtrosTitulo(lado, f, sql, p);
+        semAbertos(f, sql);
         return jdbc.queryForObject(sql.toString(), p, (rs, n) -> new AtrasadoLinha(rs.getBigDecimal("valor"), rs.getLong("qtd")));
     }
 
@@ -169,7 +186,7 @@ public class FluxoCaixaRepository {
 
     // nomes para o cabeçalho da exportação (tabela vem de lista fixa, nunca do usuário)
     public List<String> nomesPorId(String tabela, List<Long> ids) {
-        if (ids.isEmpty() || !List.of("categoria_receita", "categoria_despesa", "centro_custo").contains(tabela)) return List.of();
+        if (ids.isEmpty() || !List.of("categoria_receita", "categoria_despesa", "centro_custo", "forma_pagamento").contains(tabela)) return List.of();
         return jdbc.query("SELECT nome FROM " + tabela + " WHERE id IN (:ids) ORDER BY LOWER(nome)", new MapSqlParameterSource("ids", ids), (rs, n) -> rs.getString("nome"));
     }
 
@@ -218,9 +235,10 @@ public class FluxoCaixaRepository {
         MapSqlParameterSource p = new MapSqlParameterSource("de", de).addValue("ate", ate);
         boolean receber = lado == Lado.RECEBER;
         StringBuilder sql = new StringBuilder("SELECT x.banco_id AS id, COALESCE(SUM(x.valor_total), 0) AS valor FROM "
-                + (receber ? "conta_receber_recebimento x JOIN conta_receber t ON t.id = x.conta_receber_id WHERE x.estornada = false AND x.origem <> 'CREDITO_CLIENTE' AND x.data_recebimento"
-                : "conta_pagar_pagamento x JOIN conta_pagar t ON t.id = x.conta_pagar_id WHERE x.estornada = false AND x.data_pagamento") + " BETWEEN :de AND :ate");
+                + (receber ? "conta_receber_recebimento x JOIN conta_receber t ON t.id = x.conta_receber_id WHERE x.estornada = false AND x.origem NOT IN ('CREDITO_CLIENTE', 'DESCONTO') AND x.data_recebimento"
+                : "conta_pagar_pagamento x JOIN conta_pagar t ON t.id = x.conta_pagar_id WHERE x.estornada = false AND x.origem <> 'DESCONTO' AND x.data_pagamento") + " BETWEEN :de AND :ate");
         filtroBanco("x", f, sql, p);
+        filtroForma("x", f, sql, p);
         filtrosTitulo(lado, f, sql, p);
         sql.append(" GROUP BY x.banco_id");
         return porId(sql.toString(), p);
@@ -250,8 +268,9 @@ public class FluxoCaixaRepository {
         StringBuilder sql = new StringBuilder("SELECT c.id, c.nome, pai.nome AS pai, COALESCE(SUM(x.valor_total), 0) AS valor FROM "
                 + (receber ? "conta_receber_recebimento x JOIN conta_receber t ON t.id = x.conta_receber_id" : "conta_pagar_pagamento x JOIN conta_pagar t ON t.id = x.conta_pagar_id")
                 + " JOIN " + tabelaCategoria(lado) + " c ON c.id = t.categoria_id LEFT JOIN " + tabelaCategoria(lado) + " pai ON pai.id = c.pai_id WHERE x.estornada = false"
-                + (receber ? " AND x.origem <> 'CREDITO_CLIENTE' AND x.data_recebimento" : " AND x.data_pagamento") + " BETWEEN :de AND :ate");
+                + (receber ? " AND x.origem NOT IN ('CREDITO_CLIENTE', 'DESCONTO') AND x.data_recebimento" : " AND x.origem <> 'DESCONTO' AND x.data_pagamento") + " BETWEEN :de AND :ate");
         filtroBanco("x", f, sql, p);
+        filtroForma("x", f, sql, p);
         filtrosTitulo(lado, f, sql, p);
         sql.append(" GROUP BY c.id, c.nome, pai.nome");
         return categorias(sql.toString(), p);
@@ -272,6 +291,7 @@ public class FluxoCaixaRepository {
             p.addValue("de", de).addValue("ate", ate);
         }
         filtrosTitulo(lado, f, sql, p);
+        semAbertos(f, sql);
         sql.append(" GROUP BY c.id, c.nome, pai.nome");
         return categorias(sql.toString(), p);
     }
@@ -302,9 +322,10 @@ public class FluxoCaixaRepository {
                     .append(" JOIN banco b ON b.id = x.banco_id LEFT JOIN forma_pagamento fp ON fp.id = x.forma_pagamento_id");
             from.append(receber ? " LEFT JOIN clientes cl ON cl.id = t.cliente_id" : "");
             from.append(" JOIN ").append(tabelaCategoria(lado)).append(" cat ON cat.id = t.categoria_id LEFT JOIN centro_custo cc ON cc.id = t.centro_custo_id");
-            from.append(" WHERE x.estornada = false").append(receber ? " AND x.origem <> 'CREDITO_CLIENTE'" : "").append(" AND ").append(dataCol).append(" BETWEEN :de AND :ate");
+            from.append(" WHERE x.estornada = false").append(receber ? " AND x.origem NOT IN ('CREDITO_CLIENTE', 'DESCONTO')" : " AND x.origem <> 'DESCONTO'").append(" AND ").append(dataCol).append(" BETWEEN :de AND :ate");
             p.addValue("de", de).addValue("ate", ate);
             filtroBanco("x", f, from, p);
+            filtroForma("x", f, from, p);
             select = "SELECT t.id AS titulo_id, t.numero AS numero, t.descricao AS descricao, " + (receber ? "COALESCE(cl.nome, t.pagador_nome, '')" : "t.favorecido") + " AS pessoa, "
                     + "cat.nome AS categoria, cc.nome AS centro, b.nome AS banco, fp.nome AS forma, x.valor_total AS valor, " + dataCol + " AS data, false AS estimado, "
                     + "CAST(NULL AS BIGINT) AS dias";
@@ -321,6 +342,7 @@ public class FluxoCaixaRepository {
                 from.append(" AND t.vencimento BETWEEN :de AND :ate");
                 p.addValue("de", de).addValue("ate", ate);
             }
+            semAbertos(f, from);
             select = "SELECT t.id AS titulo_id, t.numero AS numero, t.descricao AS descricao, " + (receber ? "COALESCE(cl.nome, t.pagador_nome, '')" : "t.favorecido") + " AS pessoa, "
                     + "cat.nome AS categoria, cc.nome AS centro, CAST(NULL AS VARCHAR) AS banco, CAST(NULL AS VARCHAR) AS forma, " + saldo + " AS valor, t.vencimento AS data, "
                     + (receber ? "false" : "t.estimado") + " AS estimado, "

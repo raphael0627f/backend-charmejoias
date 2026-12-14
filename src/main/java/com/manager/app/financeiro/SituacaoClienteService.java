@@ -79,13 +79,13 @@ public class SituacaoClienteService {
         SituacaoClienteDTOs.Periodo recebido = jdbc.sql("""
                         select coalesce(sum(r.valor_total), 0) as valor, count(*) as n
                         from conta_receber_recebimento r join conta_receber c on c.id = r.conta_receber_id
-                        where c.cliente_id = :id and not r.estornada and r.origem <> 'CREDITO_CLIENTE' and r.data_recebimento between :de and :ate
+                        where c.cliente_id = :id and not r.estornada and r.origem not in ('CREDITO_CLIENTE', 'DESCONTO') and r.data_recebimento between :de and :ate
                         """).param("id", clienteId).param("de", periodo[0]).param("ate", periodo[1])
                 .query((rs, n) -> new SituacaoClienteDTOs.Periodo(periodo[0], periodo[1], CalculoFinanceiro.arredondar(rs.getBigDecimal("valor")), rs.getInt("n")))
                 .single();
         SituacaoClienteDTOs.UltimoRecebimento ultimo = jdbc.sql("""
                         select r.data_recebimento, r.valor_total from conta_receber_recebimento r join conta_receber c on c.id = r.conta_receber_id
-                        where c.cliente_id = :id and not r.estornada and r.origem <> 'CREDITO_CLIENTE' order by r.data_recebimento desc, r.id desc limit 1
+                        where c.cliente_id = :id and not r.estornada and r.origem not in ('CREDITO_CLIENTE', 'DESCONTO') order by r.data_recebimento desc, r.id desc limit 1
                         """).param("id", clienteId)
                 .query((rs, n) -> new SituacaoClienteDTOs.UltimoRecebimento(rs.getObject("data_recebimento", LocalDate.class),
                         CalculoFinanceiro.arredondar(rs.getBigDecimal("valor_total")))).optional().orElse(null);
@@ -138,7 +138,7 @@ public class SituacaoClienteService {
                 + "(select e.municipio from enderecos e where e.cliente_id = a.cliente_id order by e.principal desc, e.id limit 1) as cidade, "
                 + "ur.data_recebimento as ur_data, ur.valor_total as ur_valor from a "
                 + "left join lateral (select r.data_recebimento, r.valor_total from conta_receber_recebimento r "
-                + "join conta_receber x on x.id = r.conta_receber_id where x.cliente_id = a.cliente_id and not r.estornada "
+                + "join conta_receber x on x.id = r.conta_receber_id where x.cliente_id = a.cliente_id and not r.estornada and r.origem <> 'DESCONTO' "
                 + "order by r.data_recebimento desc, r.id desc limit 1) ur on true "
                 + "order by " + coluna + (asc ? " asc" : " desc") + ", lower(a.nome) asc, a.cliente_id asc limit :limite offset :deslocamento";
         List<SituacaoClienteDTOs.Linha> itens = jdbc.sql(lista)

@@ -412,6 +412,13 @@ public class PedidoService {
         Pedido pedido = repository.findByIdForUpdate(statusRequest.getId())
                 .orElseThrow(() -> new ObjetoNaoEncontradoException("Pedido não encontrado. Id: " + statusRequest.getId()));
         validation.validarTransicao(pedido.getId(), pedido.getStatus(), statusRequest.getStatus());
+        if (statusRequest.getStatus() == StatusPedido.REVISAO) {
+            // pedido de montagem já concluída/cancelada não volta para revisão (a montagem está congelada)
+            montagemRepository.findByPedidos_Id(pedido.getId())
+                    .filter(m -> m.getStatus() == com.manager.app.montagem.StatusMontagem.CONCLUIDA || m.getStatus() == com.manager.app.montagem.StatusMontagem.CANCELADA)
+                    .ifPresent(m -> { throw new ItemInvalidoException("O pedido " + pedido.getId()
+                            + " pertence à montagem " + m.getId() + ", que está " + m.getStatus() + ", e não pode entrar em revisão."); });
+        }
         if (statusRequest.getStatus() == StatusPedido.SEPARADO) {
             validation.validarTodosSeparados(pedido);
         }
@@ -419,6 +426,84 @@ public class PedidoService {
             validation.validarEnvio(pedido);
         }
         pedido.setStatus(statusRequest.getStatus());
+        return pedido;
+    }
+
+    // REVISAO: inclui itens no pedido (só acrescenta; nunca remove nem altera o que existe, exceto somar a quantidade de item igual).
+    // Os itens novos entram como "não separado"; o pedido precisa ser separado de novo antes de concluir a revisão
+    @Transactional
+    public Pedido incluirItens(Long pedidoId, List<PedidoProdutoRequestDTO> itens){
+        Pedido pedido = repository.findByIdForUpdate(pedidoId)
+                .orElseThrow(() -> new ObjetoNaoEncontradoException("Pedido não encontrado. Id: " + pedidoId));
+        validation.validarRevisao(pedido);
+        if (itens == null || itens.isEmpty()) {
+            throw new ItemInvalidoException("Informe ao menos um item para incluir no pedido.");
+        }
+        for (PedidoProdutoRequestDTO req : itens) {
+            if (req.getQuantidade() == null || req.getQuantidade() <= 0) {
+                throw new ItemInvalidoException("A quantidade deve ser maior que zero.");
+            }
+            if (req.getPreco() == null || req.getPreco().signum() < 0) {
+                throw new ItemInvalidoException("O preço não pode ser negativo.");
+            }
+            PedidoProduto igual = pedido.getProdutos().stream()
+                    .filter(i -> i.getProduto() != null && req.getProdutoId() != null && i.getProduto().getId().equals(req.getProdutoId()))
+                    .filter(i -> Objects.equals(i.getProdutoVariacao() != null ? i.getProdutoVariacao().getId() : null, req.getProdutoVariacaoId()))
+                    .filter(i -> i.getPreco() != null && i.getPreco().compareTo(req.getPreco()) == 0)
+                    .findFirst().orElse(null);
+            if (igual != null) {
+                igual.setQuantidade(igual.getQuantidade() + req.getQuantidade());
+                igual.setSeparado(false);
+            } else {
+                PedidoProduto novo = new PedidoProduto();
+                preencherItem(novo, req, pedido.getTipo());
+                novo.setVariacao(req.getVariacao());
+                novo.setQuantidade(req.getQuantidade());
+                novo.setPreco(req.getPreco());
+                novo.setSeparado(false);
+                pedido.adicionarProduto(novo);
+            }
+        }
+        pedido.setImpresso(false);
+        pedido.setImpressoEm(null);
+        return pedido;
+    }
+
+    // REVISAO: altera a quantidade DISPONÍVEL (quantidade - cancelada) de um item. Aumentar soma à quantidade; reduzir é um cancelamento
+    // parcial (mantém o item rastreável e exige motivo). Zerar não é aqui: use o cancelamento do item. Preço não muda. O item volta a "não separado"
+    @Transactional
+    public Pedido alterarQuantidadeItem(Long pedidoId, Long itemId, Integer novaDisponivel, String motivo){
+        Pedido pedido = repository.findByIdForUpdate(pedidoId)
+                .orElseThrow(() -> new ObjetoNaoEncontradoException("Pedido não encontrado. Id: " + pedidoId));
+        validation.validarRevisao(pedido);
+        PedidoProduto item = pedido.getProdutos().stream()
+                .filter(produto -> produto.getId().equals(itemId))
+                .findFirst()
+                .orElseThrow(() -> new ObjetoNaoEncontradoException("Item não encontrado no pedido. Id: " + itemId));
+        int cancelada = item.getQuantidadeCancelada() != null ? item.getQuantidadeCancelada() : 0;
+        int atual = item.getQuantidade() - cancelada;
+        if (atual <= 0) {
+            throw new ItemInvalidoException("O item " + item.getId() + " está totalmente cancelado e não pode ter a quantidade alterada.");
+        }
+        if (novaDisponivel == null || novaDisponivel <= 0) {
+            throw new ItemInvalidoException("A quantidade deve ser maior que zero. Para retirar o item por completo, cancele o item"
+                    + (pedido.getStatus() == StatusPedido.REVISAO ? " (em revisão, não é possível cancelar o último item do pedido)." : "."));
+        }
+        if (novaDisponivel == atual) {
+            return pedido;
+        }
+        if (novaDisponivel > atual) {
+            item.setQuantidade(item.getQuantidade() + (novaDisponivel - atual));
+        } else {
+            if (motivo == null || motivo.trim().length() < MOTIVO_CANCELAMENTO_TAMANHO_MINIMO) {
+                throw new ItemInvalidoException("Para reduzir a quantidade, informe o motivo com ao menos " + MOTIVO_CANCELAMENTO_TAMANHO_MINIMO + " caracteres.");
+            }
+            item.setQuantidadeCancelada(cancelada + (atual - novaDisponivel));
+            item.setMotivoCancelamento(motivo.trim());
+        }
+        item.setSeparado(false);
+        pedido.setImpresso(false);
+        pedido.setImpressoEm(null);
         return pedido;
     }
 
@@ -547,6 +632,17 @@ public class PedidoService {
         int disponivel = item.getQuantidade() - jaCancelada;
         if (quantidade == null || quantidade <= 0 || quantidade > disponivel) {
             throw new ItemInvalidoException("A quantidade a cancelar deve ser maior que zero e no máximo " + disponivel);
+        }
+
+        // em revisão o pedido não pode ser cancelado (nem por esta via): recusa cancelar o último item disponível
+        if (pedido.getStatus() == StatusPedido.REVISAO) {
+            int restante = pedido.getProdutos().stream().mapToInt(p -> {
+                int c = p.getQuantidadeCancelada() != null ? p.getQuantidadeCancelada() : 0;
+                return p.getQuantidade() - c;
+            }).sum() - quantidade;
+            if (restante <= 0) {
+                throw new ItemInvalidoException("Não é possível cancelar o último item de um pedido em revisão. Conclua a revisão e cancele o pedido.");
+            }
         }
 
         item.setQuantidadeCancelada(jaCancelada + quantidade);

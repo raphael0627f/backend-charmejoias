@@ -66,7 +66,7 @@ public class PedidoRelatorioService {
 
     // relPedidoIndividual: uma página por pedido (o relatório agrupa por pedidoId e quebra a página), todos
     // os pedidos selecionados no mesmo PDF, na ordem dos ids informados. Conta só o que ainda está
-    // disponível (quantidade - cancelada); item cancelado por completo não sai no relatório
+    // disponível (quantidade - cancelada); item cancelado por completo não sai no relatório (pedido CANCELADO sai com o original)
     @Transactional
     public byte[] gerarIndividual(List<Long> ids, boolean marcarImpresso){
         List<Pedido> pedidos = carregar(ids);
@@ -88,20 +88,20 @@ public class PedidoRelatorioService {
 
     private List<PedidoIndividualLinhaDTO> montarLinhasIndividual(Pedido pedido){
         List<PedidoProduto> itens = pedido.getProdutos().stream()
-                .filter(i -> quantidadeDisponivel(i) > 0)
+                .filter(i -> quantidadeContada(pedido, i) > 0)
                 .toList();
 
         int totalPecas = 0;
         BigDecimal totalPedido = BigDecimal.ZERO;
         for (PedidoProduto item : itens) {
-            int qtd = quantidadeDisponivel(item);
+            int qtd = quantidadeContada(pedido, item);
             totalPecas += qtd;
             totalPedido = totalPedido.add(subtotal(item, qtd));
         }
 
         List<PedidoIndividualLinhaDTO> linhas = new ArrayList<>();
         for (PedidoProduto item : itens) {
-            int qtd = quantidadeDisponivel(item);
+            int qtd = quantidadeContada(pedido, item);
             linhas.add(new PedidoIndividualLinhaDTO(
                     pedido.getId(),
                     rotuloCategoria(pedido.getCategoria()), rotuloStatus(pedido.getStatus()),
@@ -115,8 +115,10 @@ public class PedidoRelatorioService {
         return linhas;
     }
 
-    private static int quantidadeDisponivel(PedidoProduto item){
+    // unidades não canceladas; pedido CANCELADO mantém as quantidades originais (senão tudo zeraria)
+    private static int quantidadeContada(Pedido pedido, PedidoProduto item){
         int quantidade = item.getQuantidade() != null ? item.getQuantidade() : 0;
+        if (pedido.getStatus() == StatusPedido.CANCELADO) return quantidade;
         int cancelada = item.getQuantidadeCancelada() != null ? item.getQuantidadeCancelada() : 0;
         return quantidade - cancelada;
     }
@@ -142,15 +144,18 @@ public class PedidoRelatorioService {
             case PENDENTE -> "Pendente";
             case SEPARACAO -> "Em separação";
             case SEPARADO -> "Separado";
+            case REVISAO -> "Em revisão";
             case ENVIADO -> "Enviado";
             case CANCELADO -> "Cancelado";
         };
     }
 
-    private List<PedidoGrupoLinhaDTO> montarLinhasGrupo(List<Pedido> pedidos, OrdemSeparacao ordem){
+    List<PedidoGrupoLinhaDTO> montarLinhasGrupo(List<Pedido> pedidos, OrdemSeparacao ordem){
         List<PedidoGrupoLinhaDTO> linhas = new ArrayList<>();
         for (Pedido pedido : pedidos) {
             for (PedidoProduto item : pedido.getProdutos()) {
+                int quantidade = quantidadeContada(pedido, item);
+                if (quantidade <= 0) continue;
                 List<Grupo> grupos = gruposDe(item);
                 // item com mais de um grupo aparece uma vez só, sob o nome dos grupos juntos (igual à tela)
                 String idGrupo = grupos.isEmpty() ? "0" : String.join("-", grupos.stream().map(g -> String.valueOf(g.getId())).toList());
@@ -159,7 +164,7 @@ public class PedidoRelatorioService {
                 linhas.add(new PedidoGrupoLinhaDTO(
                         codigoClienteDe(pedido), nomeClienteDe(pedido), cidadeDe(pedido),
                         codigoDe(item), nomeDe(item),
-                        item.getQuantidade() != null ? item.getQuantidade() : 0,
+                        quantidade,
                         moeda(item.getPreco()), variacaoDe(item),
                         idGrupo, nomeGrupo,
                         data(pedido.getDataEntrega()), data(pedido.getCreatedAt())));
@@ -182,7 +187,7 @@ public class PedidoRelatorioService {
     // uma linha por cliente somando todos os pedidos selecionados dele. Os totais contam tudo; as
     // colunas de cor só somam itens cujo grupo tem exatamente o nome da cor (grupos de outros nomes
     // ficam de fora dessas colunas, mas entram no total de produtos)
-    private List<PedidoFinalLinhaDTO> montarLinhasFinal(List<Pedido> pedidos){
+    List<PedidoFinalLinhaDTO> montarLinhasFinal(List<Pedido> pedidos){
         // agrupa pelo id do cliente, não pelo código
         Map<Object, List<Pedido>> porCliente = new LinkedHashMap<>();
         for (Pedido pedido : pedidos) {
@@ -206,7 +211,7 @@ public class PedidoRelatorioService {
                     primeiraCriacao = pedido.getCreatedAt().toLocalDate();
                 }
                 for (PedidoProduto item : pedido.getProdutos()) {
-                    int quantidade = item.getQuantidade() != null ? item.getQuantidade() : 0;
+                    int quantidade = quantidadeContada(pedido, item);
                     totalProdutos += quantidade;
                     for (Grupo grupo : gruposDe(item)) {
                         switch (normalizar(grupo.getNome())) {
