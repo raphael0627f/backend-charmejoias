@@ -40,9 +40,11 @@ public final class IndicadorCalculo {
     }
 
     // vendas dos acertos feitos e pagos: o desconto do acerto é a comissão (R$), então desconto % e comissão % coincidem; ponderados pelo vendido (Σcomissão ÷ Σvendido)
-    public static IndicadorDTOs.Vendas vendas(long acertos, BigDecimal vendido, BigDecimal comissao) {
+    public static IndicadorDTOs.Vendas vendas(long acertos, long clientes, BigDecimal vendido, BigDecimal comissao) {
         BigDecimal pct = percentual(comissao, vendido);
-        return new IndicadorDTOs.Vendas(moeda(vendido), moeda(comissao), pct, media(comissao, acertos), pct, media(vendido, acertos), IndicadorDTOs.Base.acertos(acertos));
+        BigDecimal pago = moeda(vendido).subtract(moeda(comissao));
+        return new IndicadorDTOs.Vendas(moeda(vendido), moeda(comissao), pct, media(comissao, clientes), pct, media(vendido, acertos), media(vendido, clientes),
+                media(pago, acertos), media(pago, clientes), clientes, IndicadorDTOs.Base.acertos(acertos));
     }
 
     // faixas sempre completas e na ordem 1-30, 31-60, >60 (zero quando não há títulos)

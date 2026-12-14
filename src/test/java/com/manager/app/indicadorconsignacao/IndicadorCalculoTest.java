@@ -21,26 +21,44 @@ class IndicadorCalculoTest {
     void descontoEComissaoSaoPonderadosPeloVendidoENaoMediaSimples() {
         // acerto A: vendido 1000, comissão 300 (30%); acerto B: vendido 3000, comissão 300 (10%).
         // média simples dos % seria 20%; ponderada = 600 / 4000 = 15%.
-        IndicadorDTOs.Vendas r = IndicadorCalculo.vendas(2, v("4000"), v("600"));
+        IndicadorDTOs.Vendas r = IndicadorCalculo.vendas(2, 2, v("4000"), v("600"));
         assertEquals(v("15.0"), r.descontoMedioPercentual());
         assertEquals(v("15.0"), r.comissaoMediaPercentual());
-        assertEquals(v("300.00"), r.comissaoMediaValor());
+        assertEquals(v("300.00"), r.comissaoMediaPorCliente());
         assertEquals(v("2000.00"), r.valorVendidoMedioPorAcerto());
         assertEquals(v("4000.00"), r.valorVendidoTotal());
         assertEquals(2L, r.base().acertos());
     }
 
     @Test
+    void mediasPorClienteUsamClientesDistintosEPagoEhVendidoMenosComissao() {
+        // 3 acertos de 2 clientes (um com dois acertos): os valores somam e o cliente conta uma vez
+        IndicadorDTOs.Vendas r = IndicadorCalculo.vendas(3, 2, v("1000"), v("250"));
+        assertEquals(v("333.33"), r.valorVendidoMedioPorAcerto());
+        assertEquals(v("500.00"), r.valorVendidoMedioPorCliente());
+        assertEquals(v("250.00"), r.valorPagoMedioPorAcerto());
+        assertEquals(v("375.00"), r.valorPagoMedioPorCliente());
+        assertEquals(v("125.00"), r.comissaoMediaPorCliente());
+        assertEquals(v("25.0"), r.comissaoMediaPercentual());
+        assertEquals(2L, r.clientes());
+        assertEquals(3L, r.base().acertos());
+    }
+
+    @Test
     void semAcertosDevolveNuloEBaseZeroSemDividirPorZero() {
-        IndicadorDTOs.Vendas r = IndicadorCalculo.vendas(0, BigDecimal.ZERO, BigDecimal.ZERO);
+        IndicadorDTOs.Vendas r = IndicadorCalculo.vendas(0, 0, BigDecimal.ZERO, BigDecimal.ZERO);
+        assertNull(r.valorVendidoMedioPorCliente());
+        assertNull(r.valorPagoMedioPorAcerto());
+        assertNull(r.valorPagoMedioPorCliente());
+        assertEquals(0L, r.clientes());
         assertNull(r.descontoMedioPercentual());
-        assertNull(r.comissaoMediaValor());
+        assertNull(r.comissaoMediaPorCliente());
         assertNull(r.comissaoMediaPercentual());
         assertNull(r.valorVendidoMedioPorAcerto());
         assertEquals(0L, r.base().acertos());
         assertEquals(v("0.00"), r.valorVendidoTotal());
         // vendido zero com acertos (tudo devolvido) também não divide por zero no percentual
-        assertNull(IndicadorCalculo.vendas(1, BigDecimal.ZERO, BigDecimal.ZERO).comissaoMediaPercentual());
+        assertNull(IndicadorCalculo.vendas(1, 1, BigDecimal.ZERO, BigDecimal.ZERO).comissaoMediaPercentual());
     }
 
     @Test

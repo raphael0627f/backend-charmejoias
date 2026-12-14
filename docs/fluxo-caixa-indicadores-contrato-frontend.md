@@ -115,8 +115,10 @@ Filtros comuns: `inicio`, `fim` (padrão: do dia 1º do mês de 11 meses atrás 
   "periodo": { "inicio": "2025-12-01", "fim": "2026-11-24" },
   "vendas": {
     "valorVendidoTotal": 52000.00, "comissaoTotal": 9100.00,
-    "descontoMedioPercentual": 17.5, "comissaoMediaValor": 455.00, "comissaoMediaPercentual": 17.5,
-    "valorVendidoMedioPorAcerto": 2600.00,
+    "descontoMedioPercentual": 17.5, "comissaoMediaPorCliente": 758.33, "comissaoMediaPercentual": 17.5,
+    "valorVendidoMedioPorAcerto": 2600.00, "valorVendidoMedioPorCliente": 4333.33,
+    "valorPagoMedioPorAcerto": 2145.00, "valorPagoMedioPorCliente": 3575.00,
+    "clientes": 12,
     "base": { "acertos": 20 }
   },
   "inadimplencia": {
@@ -128,7 +130,7 @@ Filtros comuns: `inicio`, `fim` (padrão: do dia 1º do mês de 11 meses atrás 
   "giro": { "valorVendido": 52000.00, "valorDevolvido": 18000.00, "percentualVendido": 74.3, "quantidadeVendida": 410, "quantidadeDevolvida": 140, "base": { "acertos": 20 } }
 }
 ```
-Definições: **ponderadas pelo vendido** — `descontoMedioPercentual = Σcomissão ÷ Σvendido × 100`, `comissaoMediaPercentual` idem; `comissaoMediaValor = Σcomissão ÷ nº de acertos`; `valorVendidoMedioPorAcerto = Σvendido ÷ nº de acertos` (acertos confirmados e **pagos**). **Inadimplência:** todos os títulos não cancelados de consignação (acerto ou pré-acerto) com vencimento < hoje e saldo em aberto; valor = saldo (parcial só o que falta); faixa pelos dias desde o vencimento. **Prazo:** `diasMedioAposVencimento` = média de (data de pagamento − vencimento) dos títulos quitados (pode ser negativo = adiantado), `atrasoMedioDosPagos` = média só dos pagos com atraso (> 0), `pagosNoPrazoPercentual` = % quitados até o vencimento. **Giro:** vendido × devolvido dos acertos do período (`percentualVendido = vendido ÷ (vendido + devolvido)`).
+Definições: **ponderadas pelo vendido** — `descontoMedioPercentual = Σcomissão ÷ Σvendido × 100`, `comissaoMediaPercentual` idem; `comissaoMediaPorCliente = Σcomissão ÷ clientes` (substitui o antigo `comissaoMediaValor`, por acerto); `valorVendidoMedioPorAcerto = Σvendido ÷ nº de acertos`; `valorVendidoMedioPorCliente = Σvendido ÷ clientes`; `valorPagoMedioPorAcerto = (Σvendido − Σcomissão) ÷ nº de acertos`; `valorPagoMedioPorCliente = (Σvendido − Σcomissão) ÷ clientes`. `clientes` = clientes **distintos** no período e nos filtros (o mesmo cliente com dois acertos conta uma vez e os valores somam). "Pago" nesses nomes é o vendido menos a comissão (desconto do acerto), **não** o dinheiro recebido. Todos consideram só acertos confirmados e **pagos**, pela data do acerto; médias com duas casas e `null` quando a base é zero. **Inadimplência:** todos os títulos não cancelados de consignação (acerto ou pré-acerto) com vencimento < hoje e saldo em aberto; valor = saldo (parcial só o que falta); faixa pelos dias desde o vencimento. **Prazo:** `diasMedioAposVencimento` = média de (data de pagamento − vencimento) dos títulos quitados (pode ser negativo = adiantado), `atrasoMedioDosPagos` = média só dos pagos com atraso (> 0), `pagosNoPrazoPercentual` = % quitados até o vencimento. **Giro:** vendido × devolvido dos acertos do período (`percentualVendido = vendido ÷ (vendido + devolvido)`).
 
 ### `GET /indicadores-consignacao/ranking-clientes`
 Parâmetros extras: `ordenar` (`vendido` padrão, `inadimplencia`, `prazoMedio`, `cliente`; em `prazoMedio` quem não tem dado, `null`, vem sempre por último, em `asc` e `desc`), `direcao` (`desc` padrão), `top` (padrão 10, máximo 100).
