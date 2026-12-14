@@ -132,7 +132,7 @@ public class IndicadorConsignacaoRepository {
     public GiroLinha giro(Filtro f) {
         MapSqlParameterSource p = new MapSqlParameterSource();
         String sql = cteAcertos(f, p) + " SELECT COUNT(*) AS n, COALESCE(SUM(vendido), 0) AS vendido, COALESCE(SUM(devolvido), 0) AS devolvido, "
-                + "COALESCE(SUM(qtd_vendida), 0) AS qv, COALESCE(SUM(qtd_devolvida), 0) AS qd FROM ac WHERE pago";
+                + "COALESCE(SUM(qtd_vendida), 0) AS qv, COALESCE(SUM(qtd_devolvida), 0) AS qd FROM ac";
         return jdbc.queryForObject(sql, p, (rs, n) -> new GiroLinha(rs.getLong("n"), rs.getBigDecimal("vendido"), rs.getBigDecimal("devolvido"), rs.getLong("qv"), rs.getLong("qd")));
     }
 
