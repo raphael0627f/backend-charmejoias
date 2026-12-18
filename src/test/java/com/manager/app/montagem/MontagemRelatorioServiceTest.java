@@ -21,7 +21,7 @@ class MontagemRelatorioServiceTest {
 
     private final MontagemMostruarioRepository repository = mock(MontagemMostruarioRepository.class);
     private final com.manager.app.agenda.AgendaMarcadorRepository agenda = mock(com.manager.app.agenda.AgendaMarcadorRepository.class);
-    private final MontagemRelatorioService service = new MontagemRelatorioService(repository, agenda);
+    private final MontagemRelatorioService service = new MontagemRelatorioService(repository, agenda, new com.manager.app.configuracao.ConfiguracaoEmpresaService(com.manager.app.configuracao.ConfiguracaoTestes.padrao(), new org.springframework.core.io.DefaultResourceLoader()));
     private static final LocalDate ACERTO = LocalDate.of(2026, 12, 20);
 
     private static MontagemMostruario montagem(long id, StatusMontagem status, int instrucoes) {

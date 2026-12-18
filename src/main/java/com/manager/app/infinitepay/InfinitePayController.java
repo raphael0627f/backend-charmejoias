@@ -1,5 +1,8 @@
 package com.manager.app.infinitepay;
 
+import com.manager.app.configuracao.Modulo;
+import com.manager.app.configuracao.ModuloAtivo;
+
 import com.manager.app.infinitepay.dto.InfinitePayDTOs;
 import jakarta.validation.Valid;
 import com.manager.app.infinitepay.dto.RevisaoDTOs;
@@ -13,6 +16,7 @@ import java.util.List;
 
 // configuração (só INFINITEPAY_GERENCIAR, perfil ADMIN: guarda a chave), padrões de geração e links de pagamento dos títulos a receber.
 // Sem @Valid nos corpos que o interceptor do Financeiro precisa deixar passar: a autorização (403) é avaliada antes da leitura do corpo.
+@ModuloAtivo(Modulo.INFINITEPAY)
 @RestController
 @RequiredArgsConstructor
 public class InfinitePayController {

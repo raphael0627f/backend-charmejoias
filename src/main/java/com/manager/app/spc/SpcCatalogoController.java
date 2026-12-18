@@ -1,5 +1,8 @@
 package com.manager.app.spc;
 
+import com.manager.app.configuracao.Modulo;
+import com.manager.app.configuracao.ModuloAtivo;
+
 import com.manager.app.spc.dto.SpcInsumoOpcionalDTO;
 import com.manager.app.spc.dto.SpcProdutoDTO;
 import lombok.RequiredArgsConstructor;
@@ -8,6 +11,7 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
+@ModuloAtivo(Modulo.SPC)
 @RestController
 @RequiredArgsConstructor
 @RequestMapping(value = "/spc")

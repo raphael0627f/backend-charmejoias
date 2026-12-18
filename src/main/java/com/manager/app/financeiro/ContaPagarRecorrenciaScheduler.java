@@ -14,7 +14,7 @@ import java.time.ZoneId;
 @Component
 @RequiredArgsConstructor
 @Slf4j
-@ConditionalOnProperty(name = "app.financeiro.recorrencia.enabled", havingValue = "true", matchIfMissing = true)
+@org.springframework.boot.autoconfigure.condition.ConditionalOnExpression("${app.financeiro.recorrencia.enabled:true} and ${app.modulos.financeiro:true}")
 public class ContaPagarRecorrenciaScheduler {
 
     private static final ZoneId FUSO = ZoneId.of("America/Sao_Paulo");

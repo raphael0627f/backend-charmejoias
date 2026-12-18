@@ -70,7 +70,7 @@ class NotaFiscalEnvioXmlEmailTest {
         u.setUsuario("admin");
         u.setEmail("admin@empresa.com.br");
         when(auditor.getCurrentAuditor()).thenReturn(Optional.of(u));
-        service = new NotaFiscalEmailXmlService(zipService, configuracao, new EmailTemplateService(modeloEmpresaRepo(), "./nao-existe/logo.png"), auditor, 200);
+        service = new NotaFiscalEmailXmlService(zipService, configuracao, new EmailTemplateService(modeloEmpresaRepo(), "./nao-existe/logo.png", com.manager.app.configuracao.ConfiguracaoTestes.padrao()), auditor, 200);
     }
 
 

@@ -1,5 +1,8 @@
 package com.manager.app.financeiro;
 
+import com.manager.app.configuracao.Modulo;
+import com.manager.app.configuracao.ModuloAtivo;
+
 import com.manager.app.financeiro.dto.CreditoClienteDTOs;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -12,6 +15,7 @@ import java.time.LocalDate;
 import java.util.UUID;
 
 // crédito do cliente: saldo, lotes, extrato e lançamento manual (aba Financeiro do cadastro do cliente)
+@ModuloAtivo(Modulo.FINANCEIRO)
 @RestController
 @RequestMapping("/clientes/{clienteId}/credito")
 @RequiredArgsConstructor

@@ -1,5 +1,8 @@
 package com.manager.app.financeiro;
 
+import com.manager.app.configuracao.Modulo;
+import com.manager.app.configuracao.ModuloAtivo;
+
 import com.manager.app.financeiro.dto.AjusteRequestDTO;
 import com.manager.app.financeiro.dto.EstornoRequestDTO;
 import com.manager.app.financeiro.dto.MovimentacaoResponseDTO;
@@ -17,6 +20,7 @@ import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDate;
 
+@ModuloAtivo(Modulo.FINANCEIRO)
 @RestController
 @RequiredArgsConstructor
 @RequestMapping("/movimentacoes-banco")

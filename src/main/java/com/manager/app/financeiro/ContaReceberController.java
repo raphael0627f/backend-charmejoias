@@ -1,5 +1,8 @@
 package com.manager.app.financeiro;
 
+import com.manager.app.configuracao.Modulo;
+import com.manager.app.configuracao.ModuloAtivo;
+
 import com.manager.app.financeiro.dto.ContaReceberAcoesDTO;
 import com.manager.app.financeiro.dto.ContaReceberCriacaoResponseDTO;
 import com.manager.app.financeiro.dto.ContaReceberDetalheDTO;
@@ -30,6 +33,7 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 
+@ModuloAtivo(Modulo.FINANCEIRO)
 @RestController
 @RequiredArgsConstructor
 @RequestMapping("/contas-receber")

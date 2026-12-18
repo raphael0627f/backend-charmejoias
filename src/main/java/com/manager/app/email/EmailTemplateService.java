@@ -1,5 +1,6 @@
 package com.manager.app.email;
 
+import com.manager.app.configuracao.ConfiguracaoEmpresaProperties;
 import com.manager.app.empresa.Empresa;
 import com.manager.app.empresa.EmpresaRepository;
 import com.manager.app.endereco.Endereco;
@@ -32,10 +33,8 @@ public class EmailTemplateService {
     public static final String FRASE_AUTOMATICA = "Mensagem enviada automaticamente pelo sistema. Em caso de dúvida, responda a este e-mail.";
     public static final String CID_LOGO = "logo";
 
-    // paleta (dourado = cor primária do sistema, --brand-pink #d4af37 no frontend). O dourado escuro serve para texto
-    // e links sobre fundo claro (contraste AA); o dourado da marca fica para faixas e detalhes sobre o cabeçalho escuro.
-    static final String DOURADO = "#D4AF37";
-    static final String DOURADO_ESCURO = "#7A5C00";
+    // paleta: a cor primária (app.marca.cor-primaria) fica para faixas e detalhes sobre o cabeçalho escuro; a variação escura
+    // (app.marca.cor-primaria-escura) serve para texto e links sobre fundo claro (contraste AA)
     static final String CABECALHO = "#1F1F23";
     static final String FUNDO = "#F4F4F5";
     static final String BORDA = "#E4E4E7";
@@ -61,11 +60,18 @@ public class EmailTemplateService {
 
     private final EmpresaRepository empresaRepository;
     private final String caminhoLogo;
+    private final String nomePadrao;
+    private final String corPrimaria;
+    private final String corPrimariaEscura;
 
     public EmailTemplateService(EmpresaRepository empresaRepository,
-                                @Value("${app.mail.logo-path:}") String caminhoLogo) {
+                                @Value("${app.mail.logo-path:}") String caminhoLogo,
+                                ConfiguracaoEmpresaProperties configuracao) {
         this.empresaRepository = empresaRepository;
         this.caminhoLogo = caminhoLogo;
+        this.nomePadrao = configuracao.getEmpresa().getNome();
+        this.corPrimaria = configuracao.getMarca().getCorPrimaria().toUpperCase(Locale.ROOT);
+        this.corPrimariaEscura = configuracao.getMarca().getCorPrimariaEscura().toUpperCase(Locale.ROOT);
     }
 
     // ---- dados da empresa (cadastro de Empresa: razão social, nome fantasia, CNPJ, telefone e endereço) ----
@@ -73,19 +79,20 @@ public class EmailTemplateService {
     @Transactional(readOnly = true)
     public EmpresaEmail empresaPorId(Long id){
         if (id == null) return empresaPadrao();
-        return empresaRepository.findById(id).map(EmailTemplateService::deEmpresa).orElseGet(this::empresaPadrao);
+        return empresaRepository.findById(id).map(e -> deEmpresa(e, nomePadrao)).orElseGet(this::empresaPadrao);
     }
 
     // sem nota de referencia (ex.: e-mail de teste): a primeira empresa cadastrada; sem nenhuma, so um nome generico
     @Transactional(readOnly = true)
     public EmpresaEmail empresaPadrao(){
         return empresaRepository.findAll(PageRequest.of(0, 1, Sort.by("id"))).stream().findFirst()
-                .map(EmailTemplateService::deEmpresa)
-                .orElse(new EmpresaEmail("Sistema ERP", null, null, null, null));
+                .map(e -> deEmpresa(e, nomePadrao))
+                .orElse(new EmpresaEmail(nomePadrao, null, null, null, null));
     }
 
-    static EmpresaEmail deEmpresa(Empresa e){
-        String nome = naoVazio(e.getNomeFantasia()) ? e.getNomeFantasia().trim() : (naoVazio(e.getRazaoSocial()) ? e.getRazaoSocial().trim() : "Sistema ERP");
+    // sem nome fantasia nem razão social, vale o nome da instalação (app.empresa.nome)
+    static EmpresaEmail deEmpresa(Empresa e, String nomePadrao){
+        String nome = naoVazio(e.getNomeFantasia()) ? e.getNomeFantasia().trim() : (naoVazio(e.getRazaoSocial()) ? e.getRazaoSocial().trim() : nomePadrao);
         return new EmpresaEmail(nome, texto(e.getRazaoSocial()), formatarCnpj(e.getCnpj()), texto(e.getTelefone()), formatarEndereco(e.getEndereco()));
     }
 
@@ -162,7 +169,7 @@ public class EmailTemplateService {
     // ---- HTML ----
 
     private String html(Modelo m, boolean comLogo){
-        EmpresaEmail empresa = m.empresa() != null ? m.empresa() : new EmpresaEmail("Sistema ERP", null, null, null, null);
+        EmpresaEmail empresa = m.empresa() != null ? m.empresa() : new EmpresaEmail(nomePadrao, null, null, null, null);
         String titulo = escapar(m.titulo());
         StringBuilder h = new StringBuilder(4096);
         h.append("<!DOCTYPE html>\n<html lang=\"pt-BR\">\n<head>\n")
@@ -175,14 +182,14 @@ public class EmailTemplateService {
         h.append("<table role=\"presentation\" width=\"600\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" style=\"width:100%;max-width:600px;\">\n");
 
         // cabecalho: faixa dourada fina + faixa escura com logotipo (ou nome) e nome da empresa
-        h.append("<tr><td style=\"background-color:").append(DOURADO).append(";height:4px;line-height:4px;font-size:0;border-radius:6px 6px 0 0;\">&nbsp;</td></tr>\n");
+        h.append("<tr><td style=\"background-color:").append(corPrimaria).append(";height:4px;line-height:4px;font-size:0;border-radius:6px 6px 0 0;\">&nbsp;</td></tr>\n");
         h.append("<tr><td align=\"center\" style=\"background-color:").append(CABECALHO).append(";padding:24px;\">\n");
         if (comLogo) {
             // so a logo, centralizada, direto sobre o escuro (imagem 2x para telas retina, exibida a 126x140)
             h.append("<img src=\"cid:").append(CID_LOGO).append("\" alt=\"Logotipo de ").append(escapar(empresa.nome()))
                     .append("\" width=\"126\" height=\"140\" style=\"display:block;margin:0 auto;width:126px;height:140px;border:0;\">");
         } else {
-            h.append("<span style=\"").append(FONTE).append("color:").append(DOURADO).append(";font-size:22px;font-weight:bold;line-height:30px;\">")
+            h.append("<span style=\"").append(FONTE).append("color:").append(corPrimaria).append(";font-size:22px;font-weight:bold;line-height:30px;\">")
                     .append(escapar(empresa.nome())).append("</span>");
         }
         h.append("\n</td></tr>\n");
@@ -195,7 +202,7 @@ public class EmailTemplateService {
         if (naoVazio(m.mensagem())) {
             for (String paragrafo : paragrafos(m.mensagem())) {
                 h.append("<p style=\"margin:0 0 14px 0;").append(FONTE).append("color:").append(TEXTO).append(";font-size:15px;line-height:24px;word-break:break-word;overflow-wrap:anywhere;\">")
-                        .append(comLinks(escapar(paragrafo)).replace("\n", "<br>")).append("</p>\n");
+                        .append(comLinks(escapar(paragrafo), corPrimariaEscura).replace("\n", "<br>")).append("</p>\n");
             }
         }
         h.append("</td></tr>\n");
@@ -203,9 +210,9 @@ public class EmailTemplateService {
             h.append("<tr><td style=\"background-color:#FFFFFF;border-left:1px solid ").append(BORDA).append(";border-right:1px solid ").append(BORDA)
                     .append(";padding:0 24px 24px 24px;\">\n");
             h.append("<table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" style=\"background-color:").append(RESUMO_FUNDO)
-                    .append(";border:1px solid ").append(BORDA).append(";border-left:4px solid ").append(DOURADO).append(";\">\n");
+                    .append(";border:1px solid ").append(BORDA).append(";border-left:4px solid ").append(corPrimaria).append(";\">\n");
             if (naoVazio(m.resumoTitulo())) {
-                h.append("<tr><td colspan=\"2\" style=\"padding:14px 16px 6px 16px;").append(FONTE).append("color:").append(DOURADO_ESCURO)
+                h.append("<tr><td colspan=\"2\" style=\"padding:14px 16px 6px 16px;").append(FONTE).append("color:").append(corPrimariaEscura)
                         .append(";font-size:13px;font-weight:bold;\">").append(escapar(m.resumoTitulo())).append("</td></tr>\n");
             }
             for (Linha linha : m.resumo()) {
@@ -246,7 +253,7 @@ public class EmailTemplateService {
     // ---- texto simples ----
 
     private String texto(Modelo m){
-        EmpresaEmail empresa = m.empresa() != null ? m.empresa() : new EmpresaEmail("Sistema ERP", null, null, null, null);
+        EmpresaEmail empresa = m.empresa() != null ? m.empresa() : new EmpresaEmail(nomePadrao, null, null, null, null);
         StringBuilder t = new StringBuilder();
         t.append(m.titulo()).append("\n\n");
         if (naoVazio(m.mensagem())) {
@@ -300,7 +307,7 @@ public class EmailTemplateService {
     }
 
     // recebe texto JA escapado: links http(s) viram <a> seguros (sem javascript:, rel noopener); pontuacao final fica fora do link
-    static String comLinks(String escapado){
+    static String comLinks(String escapado, String corLink){
         Matcher m = URL.matcher(escapado);
         StringBuilder sb = new StringBuilder();
         while (m.find()) {
@@ -316,7 +323,7 @@ public class EmailTemplateService {
                 resto = url.charAt(url.length() - 1) + resto;
                 url = url.substring(0, url.length() - 1);
             }
-            String link = "<a href=\"" + url + "\" target=\"_blank\" rel=\"noopener noreferrer\" style=\"color:" + DOURADO_ESCURO + ";text-decoration:underline;\">" + url + "</a>";
+            String link = "<a href=\"" + url + "\" target=\"_blank\" rel=\"noopener noreferrer\" style=\"color:" + corLink + ";text-decoration:underline;\">" + url + "</a>";
             m.appendReplacement(sb, Matcher.quoteReplacement(link + resto));
         }
         m.appendTail(sb);

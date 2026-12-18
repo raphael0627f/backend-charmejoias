@@ -1,5 +1,8 @@
 package com.manager.app.fluxocaixa;
 
+import com.manager.app.configuracao.Modulo;
+import com.manager.app.configuracao.ModuloAtivo;
+
 import com.manager.app.fluxocaixa.FluxoCaixaCalculo.Visao;
 import com.manager.app.fluxocaixa.dto.FluxoCaixaDTOs;
 import lombok.RequiredArgsConstructor;
@@ -19,6 +22,7 @@ import java.util.List;
 import java.util.UUID;
 
 // fluxo de caixa (somente leitura): resumo, série por período, detalhe dos valores e exportação
+@ModuloAtivo(Modulo.FLUXO_CAIXA)
 @RestController
 @RequestMapping("/fluxo-caixa")
 @RequiredArgsConstructor

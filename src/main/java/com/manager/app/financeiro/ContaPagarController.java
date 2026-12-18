@@ -1,5 +1,8 @@
 package com.manager.app.financeiro;
 
+import com.manager.app.configuracao.Modulo;
+import com.manager.app.configuracao.ModuloAtivo;
+
 import com.manager.app.financeiro.dto.AnexoDTO;
 import com.manager.app.financeiro.dto.PagamentoDTOs;
 import com.manager.app.financeiro.dto.LoteLancamentoDTOs;
@@ -30,6 +33,7 @@ import java.util.stream.Collectors;
 import java.time.LocalDate;
 import java.util.List;
 
+@ModuloAtivo(Modulo.FINANCEIRO)
 @RestController
 @RequiredArgsConstructor
 @RequestMapping("/contas-pagar")

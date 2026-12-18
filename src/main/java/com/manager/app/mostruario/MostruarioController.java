@@ -1,5 +1,8 @@
 package com.manager.app.mostruario;
 
+import com.manager.app.configuracao.Modulo;
+import com.manager.app.configuracao.ModuloAtivo;
+
 import com.manager.app.mostruario.dto.MostruarioRequestDTO;
 import com.manager.app.mostruario.dto.MostruarioResponseDTO;
 import com.manager.app.shared.ModoBusca;
@@ -15,6 +18,7 @@ import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
 import java.net.URI;
 
+@ModuloAtivo(Modulo.MOSTRUARIO)
 @RestController
 @RequiredArgsConstructor
 @RequestMapping(value = "/mostruarios")

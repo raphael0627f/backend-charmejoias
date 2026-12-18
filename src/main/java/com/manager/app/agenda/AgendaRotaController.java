@@ -1,5 +1,8 @@
 package com.manager.app.agenda;
 
+import com.manager.app.configuracao.Modulo;
+import com.manager.app.configuracao.ModuloAtivo;
+
 import com.manager.app.agenda.dto.AgendaRotaRequestDTO;
 import com.manager.app.agenda.dto.AgendaRotaResponseDTO;
 import jakarta.validation.Valid;
@@ -14,6 +17,7 @@ import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
 import java.net.URI;
 
+@ModuloAtivo(Modulo.AGENDA)
 @RestController
 @RequiredArgsConstructor
 @RequestMapping(value = "/agenda/rotas")

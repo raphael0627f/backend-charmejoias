@@ -1,5 +1,8 @@
 package com.manager.app.montagem;
 
+import com.manager.app.configuracao.Modulo;
+import com.manager.app.configuracao.ModuloAtivo;
+
 import com.manager.app.consignacao.Consignacao;
 import com.manager.app.consignacao.ConsignacaoMapper;
 import com.manager.app.consignacao.dto.ConsignacaoRequestDTO;
@@ -31,6 +34,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
+@ModuloAtivo(Modulo.MONTAGEM)
 @RestController
 @RequiredArgsConstructor
 @RequestMapping(value = "/montagens")

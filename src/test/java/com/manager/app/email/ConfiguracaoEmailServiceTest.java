@@ -40,7 +40,7 @@ class ConfiguracaoEmailServiceTest {
     }
 
     private ConfiguracaoEmailService service(String hostAmbiente) {
-        return new ConfiguracaoEmailService(repository, criptografia, auditor, resumoMapper, new EmailTemplateService(modeloEmpresaRepo(), "./nao-existe/logo.png"),
+        return new ConfiguracaoEmailService(repository, criptografia, auditor, resumoMapper, new EmailTemplateService(modeloEmpresaRepo(), "./nao-existe/logo.png", com.manager.app.configuracao.ConfiguracaoTestes.padrao()),
                 hostAmbiente, 587, "user-env", "senha-env", "env@empresa.com.br", true, false, 30000);
     }
 
@@ -208,7 +208,7 @@ class ConfiguracaoEmailServiceTest {
         ConfiguracaoEmailService s = service("");
         s.salvar(request());
         SegredoCriptografiaService outra = new SegredoCriptografiaService("outro-segredo-completamente-diferente-123", "");
-        ConfiguracaoEmailService comOutraChave = new ConfiguracaoEmailService(repository, outra, auditor, resumoMapper, new EmailTemplateService(modeloEmpresaRepo(), "./nao-existe/logo.png"),
+        ConfiguracaoEmailService comOutraChave = new ConfiguracaoEmailService(repository, outra, auditor, resumoMapper, new EmailTemplateService(modeloEmpresaRepo(), "./nao-existe/logo.png", com.manager.app.configuracao.ConfiguracaoTestes.padrao()),
                 "", 587, "", "", "", true, false, 30000);
         assertThatThrownBy(comOutraChave::resolverParaEnvio).isInstanceOf(EmailNaoConfiguradoException.class)
                 .hasMessageContaining("Informe a senha novamente");
