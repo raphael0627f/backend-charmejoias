@@ -16,7 +16,7 @@ A instalação deixa de ter nome, marca, módulos e padrões fixos no código. T
   "modulos": { "pedidos": true, "agenda": true, "planejadorRota": true, "fluxoCaixa": true, "financeiro": true, "infinitepay": true,
                "notaFiscal": true, "spc": true, "montagem": true, "mostruario": true, "indicadores": true, "backup": true },
   "regras": { "ncmPadrao": "71171900", "unidadePadrao": "UN", "referenciaObrigatoriaEmVariavel": false },
-  "impressosConsignacao": [ { "tipo": "JOIAS", "rotulo": "Beijo Semi-Joias" }, { "tipo": "PADRAO", "rotulo": "Charme Jóias" } ],
+  "impressosConsignacao": [ { "tipo": "PADRAO", "rotulo": "Charme Jóias" }, { "tipo": "JOIAS", "rotulo": "Beijo Semi-Joias" } ],
   "links": [ { "rotulo": "Encomendas", "url": "https://..." } ]
 }
 ```

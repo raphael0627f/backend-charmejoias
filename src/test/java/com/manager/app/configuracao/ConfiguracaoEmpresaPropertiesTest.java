@@ -37,8 +37,8 @@ class ConfiguracaoEmpresaPropertiesTest {
     @Test
     void impressosDaConsignacaoNaMesmaOrdemEComOsMesmosArquivosDeHoje() {
         var impressos = config.getImpressos().getConsignacao();
-        assertThat(impressos).extracting(ConfiguracaoEmpresaProperties.ImpressoConsignacao::getTipo).containsExactly("JOIAS", "PADRAO");
-        assertThat(impressos).extracting(ConfiguracaoEmpresaProperties.ImpressoConsignacao::getRotulo).containsExactly("Beijo Semi-Joias", "Charme Jóias");
+        assertThat(impressos).extracting(ConfiguracaoEmpresaProperties.ImpressoConsignacao::getTipo).containsExactly("PADRAO", "JOIAS");
+        assertThat(impressos).extracting(ConfiguracaoEmpresaProperties.ImpressoConsignacao::getRotulo).containsExactly("Charme Jóias", "Beijo Semi-Joias");
 
         var joias = config.impressoConsignacao("JOIAS");
         assertThat(joias.getCabecalho()).isEqualTo("cabecalhoBeijo.png");
