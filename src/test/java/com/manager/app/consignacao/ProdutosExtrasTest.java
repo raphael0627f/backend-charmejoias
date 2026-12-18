@@ -77,6 +77,7 @@ class ProdutosExtrasTest {
             Produto produto = new Produto();
             produto.setId(id);
             produto.setNome("Produto de teste");
+            produto.setPrecoVenda(new BigDecimal("10.00"));
             when(produtoService.findByIdAndAtivo(id)).thenReturn(produto);
         }
         when(mostruarioService.findById(1L)).thenReturn(new Mostruario());
@@ -203,5 +204,28 @@ class ProdutosExtrasTest {
         assertThat(linhas.get(1).get("tipoProduto")).isEqualTo("Extras");
         assertThat((String) linhas.get(1).get("nomeProduto")).endsWith("(Extra)");
         assertThat((String) linhas.get(0).get("nomeProduto")).doesNotContain("Extra");
+    }
+
+    // correção da montagem (retirar/somar): extras do mesmo produto não são tocados nem usados
+    @Test
+    void retirarEAdicionarProdutosIgnoramExtraDoMesmoProduto() {
+        prepararMocks();
+        Consignacao c = service.create(requisicao(List.of(item(produtoId, 2, "10.00")), List.of(item(produtoId, 5, "10.00"))));
+        c.setId(7L);
+        c.setConfirmada(false);
+        c.setCancelada(false);
+        long seq = 200;
+        for (ConsignacaoProduto linha : c.getProdutos()) linha.setId(seq++);
+        when(repository.findById(7L)).thenReturn(Optional.of(c));
+
+        service.retirarProdutos(7L, List.of(new ConsignacaoItemAdicionar(produtoId, null, 2)));
+        assertThat(c.getProdutosNormais()).isEmpty();
+        assertThat(c.getProdutosExtras()).hasSize(1);
+        assertThat(c.getProdutosExtras().get(0).getQuantidade()).isEqualTo(5);
+
+        service.adicionarProdutos(7L, List.of(new ConsignacaoItemAdicionar(produtoId, null, 3)));
+        assertThat(c.getProdutosNormais()).hasSize(1);
+        assertThat(c.getProdutosNormais().get(0).getQuantidade()).isEqualTo(3);
+        assertThat(c.getProdutosExtras().get(0).getQuantidade()).isEqualTo(5);
     }
 }

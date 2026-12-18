@@ -135,7 +135,8 @@ public class MontagemConferencia {
         for (var consignacao : montagem.getConsignacoes()) {
             if (Boolean.TRUE.equals(consignacao.getCancelada())) continue;
             for (var cp : consignacao.getProdutos()) {
-                if (cp.getProduto() == null) continue;
+                if (cp.isExtra() || cp.getProduto() == null) continue; // extras não entram na conferência
+
                 existente.merge(hash(consignacao.getId(), cp.getProduto().getId(),
                         cp.getProdutoVariacao() != null ? cp.getProdutoVariacao().getId() : null),
                         cp.getQuantidade() != null ? cp.getQuantidade() : 0, Integer::sum);
@@ -183,6 +184,7 @@ public class MontagemConferencia {
     private static String nomeNaConsignacao(MontagemMostruario montagem, Long consignacaoId, UUID produtoId){
         return montagem.getConsignacoes().stream().filter(c -> c.getId().equals(consignacaoId))
                 .flatMap(c -> c.getProdutos().stream())
+                .filter(cp -> !cp.isExtra())
                 .filter(cp -> cp.getProduto() != null && cp.getProduto().getId().equals(produtoId))
                 .map(cp -> java.util.Optional.ofNullable(cp.getProduto().getNome())).findFirst().flatMap(x -> x).orElse(null);
     }

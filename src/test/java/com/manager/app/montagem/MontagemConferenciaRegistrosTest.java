@@ -71,6 +71,14 @@ class MontagemConferenciaRegistrosTest {
         consignacao.getProdutos().add(cp);
     }
 
+    void extraNaConsignacao(Produto p, int qtd) {
+        ConsignacaoProduto cp = new ConsignacaoProduto();
+        cp.setProduto(p);
+        cp.setQuantidade(qtd);
+        cp.setExtra(true);
+        consignacao.getProdutos().add(cp);
+    }
+
     MontagemItemIncluido registro(long itemId, Produto p, int qtd, int minuto) {
         MontagemItemIncluido r = new MontagemItemIncluido();
         r.setId(seq++);
@@ -163,5 +171,38 @@ class MontagemConferenciaRegistrosTest {
         registro(1, a, 2, 0);
         montagem.getConsignacoes().clear();
         assertEquals(2, pendente());
+    }
+
+    // produtos extras (2D) nunca contam na conferência: mesmo produto como normal e como extra
+    @Test
+    void extraDoMesmoProdutoNaoEscondePendente() {
+        item(1, a, 4);
+        naConsignacao(a, 1);       // entraram 4, hoje só existe 1 normal
+        extraNaConsignacao(a, 3);  // o extra NÃO pode "completar" os 4
+        registro(1, a, 4, 0);
+        assertEquals(3, pendente());
+    }
+
+    @Test
+    void soExtraNaConsignacaoDeixaTudoPendenteESemSobra() {
+        item(1, a, 2);
+        extraNaConsignacao(a, 5);
+        assertEquals(2, pendente());
+        registro(1, a, 2, 0);
+        assertEquals(2, pendente());
+        assertEquals(0, conferencia.sobrasRegistros(montagem).size());
+    }
+
+    @Test
+    void extraNaoGeraSobraFalsaNemInflaOValido() {
+        PedidoProduto it = item(1, a, 2);
+        naConsignacao(a, 2);
+        extraNaConsignacao(a, 4);
+        registro(1, a, 2, 0);
+        assertEquals(0, pendente());
+        it.setQuantidadeCancelada(2); // pedido deixou de justificar: sobra é só o que há de normal (2), nunca 6
+        List<MontagemConferencia.SobraRegistro> sobras = conferencia.sobrasRegistros(montagem);
+        assertEquals(1, sobras.size());
+        assertEquals(2, sobras.get(0).quantidade());
     }
 }
