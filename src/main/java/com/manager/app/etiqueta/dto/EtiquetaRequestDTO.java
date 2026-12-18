@@ -14,6 +14,8 @@ import java.util.List;
 public class EtiquetaRequestDTO {
 
     private Integer inicio;
+    // id do modelo (GET /configuracao-empresa, etiquetas.modelos); tem prioridade sobre o campo legado "impressora"
+    private String modelo;
     private Impressora impressora;
     private TipoItem tipo;
     private List<EtiquetaProdutoDTO> produtos;

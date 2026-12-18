@@ -16,4 +16,5 @@ public class EtiquetaDTO {
     private String codigoBarras;
     private BigDecimal precoVenda;
     private String sku;
+    private String tamanho;
 }

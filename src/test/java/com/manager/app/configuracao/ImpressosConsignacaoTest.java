@@ -137,9 +137,14 @@ class ImpressosConsignacaoTest {
 
     @Test
     void relatoriosDeEtiquetaConfiguradosExistemNoProjeto() {
-        var etiqueta = ConfiguracaoTestes.padrao().getImpressos().getEtiqueta();
-        assertThat(getClass().getResource("/reports/etiqueta/" + etiqueta.getTinta())).isNotNull();
-        assertThat(getClass().getResource("/reports/etiqueta/" + etiqueta.getPadrao())).isNotNull();
+        for (String perfil : new String[]{"", "beijo"}) {
+            for (var modelo : ConfiguracaoTestes.comPerfil(perfil.isEmpty() ? new String[0] : new String[]{perfil}).getEtiquetas().getModelos()) {
+                assertThat(getClass().getResource("/reports/etiqueta/" + modelo.getRelatorio())).as(modelo.getId()).isNotNull();
+                for (String img : new String[]{modelo.getLogo(), modelo.getRodape(), modelo.getInstagram()}) {
+                    if (img != null && !img.isBlank()) assertThat(getClass().getResource("/images/" + img)).as(img).isNotNull();
+                }
+            }
+        }
     }
 
     @Test

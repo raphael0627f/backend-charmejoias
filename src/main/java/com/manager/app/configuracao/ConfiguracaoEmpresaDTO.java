@@ -3,7 +3,8 @@ package com.manager.app.configuracao;
 import java.util.List;
 
 // resposta pública (sem login) de GET /configuracao-empresa: nenhum segredo, e-mail, dado pessoal ou URL interna
-public record ConfiguracaoEmpresaDTO(Empresa empresa, Marca marca, Modulos modulos, Regras regras, List<ImpressoConsignacao> impressosConsignacao) {
+public record ConfiguracaoEmpresaDTO(Empresa empresa, Marca marca, Modulos modulos, Regras regras, List<ImpressoConsignacao> impressosConsignacao,
+                                   Etiquetas etiquetas) {
 
     public record Empresa(String nome, String nomeCurto, String segmento) {
     }
@@ -15,8 +16,15 @@ public record ConfiguracaoEmpresaDTO(Empresa empresa, Marca marca, Modulos modul
                           boolean notaFiscal, boolean spc, boolean montagem, boolean mostruario, boolean indicadores, boolean backup) {
     }
 
+    public record Etiquetas(String modeloPadrao, List<ModeloEtiqueta> modelos) {
+    }
+
+    public record ModeloEtiqueta(String id, String rotulo, boolean usaTamanho) {
+    }
+
     public record Regras(String ncmPadrao, String unidadePadrao, boolean referenciaObrigatoriaEmVariavel, boolean datasConsignacaoObrigatorias,
-                         boolean mostrarDataPreAcertoNaConsignacao, boolean mostrarPreAcertoNoAcerto, boolean impressoMostraDataCriacao) {
+                         boolean mostrarDataPreAcertoNaConsignacao, boolean mostrarPreAcertoNoAcerto, boolean impressoMostraDataCriacao,
+                         boolean etiquetaImprimeReferencia) {
     }
 
     public record ImpressoConsignacao(String tipo, String rotulo) {

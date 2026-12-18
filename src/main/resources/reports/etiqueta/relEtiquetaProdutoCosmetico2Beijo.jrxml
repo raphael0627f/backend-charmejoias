@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Created with Jaspersoft Studio version 6.21.5.final using JasperReports Library version 6.21.5-74d586df47b25dbd05bd0957999819196e59934a  -->
+<jasperReport xmlns="http://jasperreports.sourceforge.net/jasperreports" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://jasperreports.sourceforge.net/jasperreports http://jasperreports.sourceforge.net/xsd/jasperreport.xsd" name="test" columnCount="3" printOrder="Horizontal" pageWidth="297" pageHeight="85" columnWidth="99" leftMargin="0" rightMargin="0" topMargin="0" bottomMargin="0" uuid="9c2b0e13-d6ff-4cf2-8310-281f09f7597a">
+	<property name="com.jaspersoft.studio.data.sql.tables" value=""/>
+	<property name="com.jaspersoft.studio.data.defaultdataadapter" value="BEIJODB.jrdax"/>
+	<property name="com.jaspersoft.studio.unit." value="mm"/>
+	<style name="fundo BRANCO" mode="Transparent" forecolor="#FFFFFF" backcolor="#DEDE16">
+		<conditionalStyle>
+			<conditionExpression><![CDATA[$F{Nome}.equals( "9230090003990" )]]></conditionExpression>
+			<style mode="Opaque" forecolor="#FFFFFF" backcolor="#FFFFFF"/>
+		</conditionalStyle>
+	</style>
+	<parameter name="LOGO" class="java.lang.String"/>
+	<queryString>
+		<![CDATA[SELECT `Nome`,
+	`CodProduto`,
+	`CodBarras`
+FROM sistemadb.tb_etiqueta]]>
+	</queryString>
+	<field name="descricao" class="java.lang.String">
+		<property name="com.jaspersoft.studio.field.name" value="Nome"/>
+		<property name="com.jaspersoft.studio.field.label" value="Nome"/>
+		<property name="com.jaspersoft.studio.field.tree.path" value="tb_etiqueta"/>
+	</field>
+	<field name="sku" class="java.lang.String">
+		<property name="com.jaspersoft.studio.field.name" value="CodProduto"/>
+		<property name="com.jaspersoft.studio.field.label" value="CodProduto"/>
+		<property name="com.jaspersoft.studio.field.tree.path" value="tb_etiqueta"/>
+	</field>
+	<field name="codigoBarras" class="java.lang.String">
+		<property name="com.jaspersoft.studio.field.name" value="CodBarras"/>
+		<property name="com.jaspersoft.studio.field.label" value="CodBarras"/>
+		<property name="com.jaspersoft.studio.field.tree.path" value="tb_etiqueta"/>
+	</field>
+	<detail>
+		<band height="85" splitType="Stretch">
+			<property name="com.jaspersoft.studio.layout"/>
+			<property name="com.jaspersoft.studio.unit.height" value="mm"/>
+			<componentElement>
+				<reportElement mode="Opaque" x="5" y="31" width="85" height="24" backcolor="rgba(255, 255, 255, 0.0)" uuid="60a976b8-7c74-4a19-85f6-4f5feee3d502">
+					<property name="com.jaspersoft.studio.unit.barWidth" value="px"/>
+					<property name="com.jaspersoft.studio.unit.barHeight" value="mm"/>
+				</reportElement>
+				<jr:barbecue xmlns:jr="http://jasperreports.sourceforge.net/jasperreports/components" xsi:schemaLocation="http://jasperreports.sourceforge.net/jasperreports/components http://jasperreports.sourceforge.net/xsd/components.xsd" type="Code128" drawText="false" checksumRequired="false" barWidth="2" barHeight="56" rotation="None">
+					<jr:codeExpression><![CDATA[$F{codigoBarras}]]></jr:codeExpression>
+				</jr:barbecue>
+			</componentElement>
+			<textField>
+				<reportElement x="5" y="56" width="85" height="24" uuid="6778b411-3f11-4034-808e-4b33f68dd0e5"/>
+				<textElement textAlignment="Center">
+					<font fontName="SansSerif" size="5" isBold="true"/>
+				</textElement>
+				<textFieldExpression><![CDATA[($F{descricao} == null) ? "" : $F{descricao}]]></textFieldExpression>
+			</textField>
+			<textField>
+				<reportElement mode="Opaque" x="5" y="46" width="85" height="11" backcolor="#FFFFFF" uuid="95e3fbe2-d7bb-4021-ab03-279bcb6fd9ae">
+					<property name="com.jaspersoft.studio.unit.height" value="px"/>
+				</reportElement>
+				<textElement textAlignment="Center">
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[($F{sku} == null) ? "" : $F{sku}]]></textFieldExpression>
+			</textField>
+			<image hAlign="Left" onErrorType="Blank">
+				<reportElement x="23" y="11" width="51" height="21" uuid="e686249e-0c11-4f71-9fbb-d90b6289df8f"/>
+				<imageExpression><![CDATA[($F{codigoBarras} == null) ? null : $P{LOGO}]]></imageExpression>
+			</image>
+		</band>
+	</detail>
+</jasperReport>
