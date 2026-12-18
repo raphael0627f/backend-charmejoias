@@ -1,5 +1,8 @@
 package com.manager.app.financeiro;
 
+import com.manager.app.configuracao.Modulo;
+import com.manager.app.configuracao.ModuloAtivo;
+
 import com.manager.app.financeiro.dto.CategoriaDespesaRequestDTO;
 import com.manager.app.financeiro.dto.CategoriaDespesaResponseDTO;
 import jakarta.validation.Valid;
@@ -12,6 +15,7 @@ import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 import java.net.URI;
 import java.util.List;
 
+@ModuloAtivo(Modulo.FINANCEIRO)
 @RestController
 @RequiredArgsConstructor
 @RequestMapping("/categorias-despesa")

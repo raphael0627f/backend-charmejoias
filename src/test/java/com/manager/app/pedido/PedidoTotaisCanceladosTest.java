@@ -12,7 +12,7 @@ import static org.mockito.Mockito.mock;
 // totais dos relatórios contam só as unidades não canceladas, exceto em pedido CANCELADO
 class PedidoTotaisCanceladosTest {
 
-    private final PedidoRelatorioService service = new PedidoRelatorioService(mock(PedidoRepository.class));
+    private final PedidoRelatorioService service = new PedidoRelatorioService(mock(PedidoRepository.class), mock(com.manager.app.configuracao.ConfiguracaoEmpresaService.class));
 
     private static PedidoProduto item(int quantidade, int cancelada) {
         PedidoProduto item = new PedidoProduto();

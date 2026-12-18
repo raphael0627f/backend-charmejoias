@@ -79,6 +79,7 @@ public class ConsignacaoService {
     private final com.manager.app.preacerto.PreAcertoConsignacaoRepository preAcertoConsignacaoRepository;
     private final com.manager.app.montagem.MontagemMostruarioRepository montagemMostruarioRepository;
     private final com.manager.app.cidade.CidadeService cidadeService;
+    private final com.manager.app.configuracao.ConfiguracaoEmpresaProperties configuracaoEmpresa;
 
     // logo dos relatórios de consignação, buscada numa pasta fora do projeto (mesmo nível da
     // pasta de XMLs de NFe) - se o arquivo não existir lá, o relatório sai sem logo em vez de
@@ -650,24 +651,18 @@ public class ConsignacaoService {
     }
 
     public byte[] gerarRelatorio(Long id, TipoRelatorioConsignacao tipo){
+        var impresso = configuracaoEmpresa.impressoConsignacao(tipo.name());
+        if (impresso == null) throw new ItemInvalidoException("Tipo de impresso da consignação não configurado.");
         try {
             Consignacao consignacao = this.findById(id);
             JRMapCollectionDataSource dataSource = new JRMapCollectionDataSource(dataConsignacao(consignacao));
             boolean semCliente = consignacao.getCliente() == null;
             Map<String, Object> params = new HashMap<>();
 
-            String relPath;
-            if (tipo == TipoRelatorioConsignacao.JOIAS) {
-                params.put("cabecalho", Files.newInputStream(Path.of(relatorioPath+"/cabecalhoBeijo.png")));
-                params.put("rodape", Files.newInputStream(Path.of(relatorioPath+"/rodapeBeijo.png")));
-                relPath = "/reports/consignacao/relConsigJoiasNovoBeijo.jasper";
-            } else {
-                params.put("cabecalho", Files.newInputStream(Path.of(relatorioPath+"/cabecalhoCharme.png")));
-                params.put("rodape", Files.newInputStream(Path.of(relatorioPath+"/rodapeCharme.png")));
-                relPath = semCliente
-                        ? "/reports/consignacao/relConsigJoiasNovoCharme.jasper"
-                        : "/reports/consignacao/relConsigJoiasCharme.jasper";
-            }
+            // cabeçalho, rodapé e relatório de cada tipo vêm de app.impressos.consignacao[*]
+            params.put("cabecalho", Files.newInputStream(Path.of(relatorioPath + "/" + impresso.getCabecalho())));
+            params.put("rodape", Files.newInputStream(Path.of(relatorioPath + "/" + impresso.getRodape())));
+            String relPath = "/reports/consignacao/" + impresso.relatorioPara(semCliente);
 
             InputStream jasperStream = getClass().getResourceAsStream(relPath);
             JasperPrint print = JasperFillManager.fillReport(jasperStream, params, dataSource);

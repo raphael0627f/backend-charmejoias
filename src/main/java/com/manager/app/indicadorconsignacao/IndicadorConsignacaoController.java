@@ -1,5 +1,8 @@
 package com.manager.app.indicadorconsignacao;
 
+import com.manager.app.configuracao.Modulo;
+import com.manager.app.configuracao.ModuloAtivo;
+
 import com.manager.app.indicadorconsignacao.dto.IndicadorDTOs;
 import lombok.RequiredArgsConstructor;
 import org.springframework.format.annotation.DateTimeFormat;
@@ -14,6 +17,7 @@ import java.time.LocalDate;
 import java.util.UUID;
 
 // indicadores de consignação (somente leitura)
+@ModuloAtivo(Modulo.INDICADORES)
 @RestController
 @RequestMapping("/indicadores-consignacao")
 @RequiredArgsConstructor

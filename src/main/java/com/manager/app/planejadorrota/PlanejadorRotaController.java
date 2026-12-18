@@ -1,5 +1,8 @@
 package com.manager.app.planejadorrota;
 
+import com.manager.app.configuracao.Modulo;
+import com.manager.app.configuracao.ModuloAtivo;
+
 import com.manager.app.planejadorrota.dto.PlanejadorRotaPedidoResumoDTO;
 import com.manager.app.planejadorrota.dto.PlanejadorRotaRequestDTO;
 import com.manager.app.planejadorrota.dto.PlanejadorRotaResponseDTO;
@@ -21,6 +24,7 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 
+@ModuloAtivo(Modulo.PLANEJADOR_ROTA)
 @RestController
 @RequiredArgsConstructor
 @RequestMapping(value = "/planejador-rotas")

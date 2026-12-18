@@ -40,13 +40,13 @@ public class MontagemRelatorioService {
     static final int LIMITE = 200;
     static final String SEM_INSTRUCOES = "Nenhuma instrução cadastrada.";
     private static final String RELATORIO = "/reports/montagem/relMontagemKit.jasper";
-    // a mesma logo dos relatórios de pedido (resources/images); se não existir, o relatório sai sem logo
-    private static final String LOGO = "/images/logo_charme.png";
 
     static final String ACERTO_NAO_DEFINIDO = "Não definida";
 
     private final MontagemMostruarioRepository repository;
     private final AgendaMarcadorRepository agendaRepository;
+    // logo dos relatórios: app.marca.logo-relatorio; se não existir, o relatório sai sem logo
+    private final com.manager.app.configuracao.ConfiguracaoEmpresaService configuracaoEmpresa;
 
     @Transactional(readOnly = true)
     public byte[] gerar(List<Long> ids){
@@ -126,10 +126,8 @@ public class MontagemRelatorioService {
         }
     }
 
-    private byte[] logo() throws java.io.IOException {
-        try (InputStream logo = getClass().getResourceAsStream(LOGO)) {
-            return logo == null ? null : logo.readAllBytes();
-        }
+    private byte[] logo() {
+        return configuracaoEmpresa.logoRelatorio();
     }
 
     // cada preenchimento precisa de um fluxo novo da logo (o fluxo é consumido ao desenhar)

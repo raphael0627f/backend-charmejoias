@@ -1,0 +1,64 @@
+package com.manager.app.configuracao;
+
+import org.junit.jupiter.api.Test;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+// leitura da configuração padrão (application.properties): os valores atuais da Charme, sem alterar nada para ela
+class ConfiguracaoEmpresaPropertiesTest {
+
+    private final ConfiguracaoEmpresaProperties config = ConfiguracaoTestes.padrao();
+
+    @Test
+    void empresaEMarcaPadrao() {
+        assertThat(config.getEmpresa().getNome()).isEqualTo("Charme Joias");
+        assertThat(config.getEmpresa().getNomeCurto()).isEqualTo("Charme");
+        assertThat(config.getEmpresa().getSegmento()).isEqualTo("semijoias");
+        assertThat(config.getMarca().getCorPrimaria()).isEqualTo("#d4af37");
+        assertThat(config.getMarca().getCorPrimariaEscura()).isEqualTo("#7A5C00");
+        assertThat(config.getMarca().getTituloAba()).isEqualTo("ERP Manager");
+        assertThat(config.getMarca().getDescricao()).isEqualTo("Gestão de consignações, pedidos e acertos");
+    }
+
+    @Test
+    void todosOsModulosLigadosPorPadrao() {
+        for (Modulo modulo : Modulo.values()) {
+            assertThat(config.getModulos().ativo(modulo)).as(modulo.name()).isTrue();
+        }
+    }
+
+    @Test
+    void regrasPadrao() {
+        assertThat(config.getRegras().getNcmPadrao()).isEqualTo("71171900");
+        assertThat(config.getRegras().getUnidadePadrao()).isEqualTo("UN");
+        assertThat(config.getRegras().isReferenciaObrigatoriaEmVariavel()).isFalse();
+    }
+
+    @Test
+    void impressosDaConsignacaoNaMesmaOrdemEComOsMesmosArquivosDeHoje() {
+        var impressos = config.getImpressos().getConsignacao();
+        assertThat(impressos).extracting(ConfiguracaoEmpresaProperties.ImpressoConsignacao::getTipo).containsExactly("JOIAS", "PADRAO");
+        assertThat(impressos).extracting(ConfiguracaoEmpresaProperties.ImpressoConsignacao::getRotulo).containsExactly("Beijo Semi-Joias", "Charme Jóias");
+
+        var joias = config.impressoConsignacao("JOIAS");
+        assertThat(joias.getCabecalho()).isEqualTo("cabecalhoBeijo.png");
+        assertThat(joias.getRodape()).isEqualTo("rodapeBeijo.png");
+        assertThat(joias.relatorioPara(false)).isEqualTo("relConsigJoiasNovoBeijo.jasper");
+        assertThat(joias.relatorioPara(true)).isEqualTo("relConsigJoiasNovoBeijo.jasper");
+
+        var padrao = config.impressoConsignacao("PADRAO");
+        assertThat(padrao.getCabecalho()).isEqualTo("cabecalhoCharme.png");
+        assertThat(padrao.getRodape()).isEqualTo("rodapeCharme.png");
+        assertThat(padrao.relatorioPara(false)).isEqualTo("relConsigJoiasCharme.jasper");
+        assertThat(padrao.relatorioPara(true)).isEqualTo("relConsigJoiasNovoCharme.jasper");
+        assertThat(config.impressoConsignacao("OUTRO")).isNull();
+    }
+
+    @Test
+    void linksPadrao() {
+        assertThat(config.getLinks()).hasSize(8);
+        assertThat(config.getLinks().get(0).getRotulo()).isEqualTo("Encomendas");
+        assertThat(config.getLinks().get(6).getRotulo()).isEqualTo("Pesquisa de satisfação");
+        assertThat(config.getLinks()).allSatisfy(l -> assertThat(l.getUrl()).startsWith("http"));
+    }
+}

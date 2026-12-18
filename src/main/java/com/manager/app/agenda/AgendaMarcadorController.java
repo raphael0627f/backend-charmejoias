@@ -1,5 +1,8 @@
 package com.manager.app.agenda;
 
+import com.manager.app.configuracao.Modulo;
+import com.manager.app.configuracao.ModuloAtivo;
+
 import com.manager.app.agenda.dto.AgendaMarcadorRequestDTO;
 import com.manager.app.agenda.dto.AgendaMarcadorResponseDTO;
 import jakarta.validation.Valid;
@@ -14,6 +17,7 @@ import java.net.URI;
 import java.time.LocalDate;
 import java.util.List;
 
+@ModuloAtivo(Modulo.AGENDA)
 @RestController
 @RequiredArgsConstructor
 @RequestMapping(value = "/agenda/marcadores")

@@ -17,6 +17,7 @@ import java.util.concurrent.TimeUnit;
 // Receptor não configurado = ciclo sem efeito. Pode ser desligado por propriedade (app.infinitepay.fila-agendador-enabled=false).
 @Slf4j
 @Component
+@org.springframework.boot.autoconfigure.condition.ConditionalOnProperty(name = "app.modulos.infinitepay", havingValue = "true", matchIfMissing = true)
 public class BaixaAutomaticaAgendador {
 
     private final BaixaAutomaticaService servico;

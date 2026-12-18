@@ -1,5 +1,8 @@
 package com.manager.app.pedido;
 
+import com.manager.app.configuracao.Modulo;
+import com.manager.app.configuracao.ModuloAtivo;
+
 import com.manager.app.consignacao.dto.ConsignacaoRequestDTO;
 import com.manager.app.consignacao.dto.ConsignacaoResponseDTO;
 import com.manager.app.pedido.dto.PedidoCancelamentoRequestDTO;
@@ -31,6 +34,7 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.stream.Collectors;
 
+@ModuloAtivo(Modulo.PEDIDOS)
 @RestController
 @RequiredArgsConstructor
 @RequestMapping(value="/pedidos")

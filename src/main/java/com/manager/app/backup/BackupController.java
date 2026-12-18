@@ -1,5 +1,8 @@
 package com.manager.app.backup;
 
+import com.manager.app.configuracao.Modulo;
+import com.manager.app.configuracao.ModuloAtivo;
+
 import com.manager.app.backup.dto.BackupArquivoResponseDTO;
 import lombok.RequiredArgsConstructor;
 import org.springframework.core.io.FileSystemResource;
@@ -14,6 +17,7 @@ import java.nio.file.Path;
 import java.util.List;
 
 // só quem tem BACKUP_GERENCIAR (perfil ADMIN) - o dump contém todos os dados do sistema
+@ModuloAtivo(Modulo.BACKUP)
 @RestController
 @RequiredArgsConstructor
 @RequestMapping(value = "/backups")

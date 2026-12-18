@@ -12,6 +12,7 @@ import java.util.Set;
 @Component
 @RequiredArgsConstructor
 @Slf4j
+@org.springframework.boot.autoconfigure.condition.ConditionalOnProperty(name = "app.modulos.nota-fiscal", havingValue = "true", matchIfMissing = true)
 public class NotaFiscalStatusScheduler {
 
     private static final List<StatusNotaFiscal> STATUS_PENDENTES = List.of(

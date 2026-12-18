@@ -1,5 +1,8 @@
 package com.manager.app.financeiro;
 
+import com.manager.app.configuracao.Modulo;
+import com.manager.app.configuracao.ModuloAtivo;
+
 import com.manager.app.financeiro.dto.CreditoClienteDTOs;
 import com.manager.app.financeiro.dto.ExcedenteDTOs;
 import lombok.RequiredArgsConstructor;
@@ -7,6 +10,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
+@ModuloAtivo(Modulo.FINANCEIRO)
 @RestController
 @RequestMapping("/excedentes-acerto")
 @RequiredArgsConstructor

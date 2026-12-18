@@ -38,7 +38,7 @@ class EmailTemplateServiceTest {
 
     EmailTemplateService service(String caminhoLogo) {
         when(empresaRepository.findAll(any(org.springframework.data.domain.Pageable.class))).thenReturn(new PageImpl<>(List.of()));
-        return new EmailTemplateService(empresaRepository, caminhoLogo);
+        return new EmailTemplateService(empresaRepository, caminhoLogo, com.manager.app.configuracao.ConfiguracaoTestes.padrao());
     }
 
     EmailTemplateService.EmpresaEmail empresaCompleta() {
@@ -84,7 +84,7 @@ class EmailTemplateServiceTest {
                 .doesNotContain("<a href=\"javascript")
                 .contains("&lt;a href=&quot;");
         // a aspa escapada nao escapa do atributo href
-        assertThat(EmailTemplateService.comLinks("http://a.com/&quot;onclick=x")).contains("href=\"http://a.com/\"");
+        assertThat(EmailTemplateService.comLinks("http://a.com/&quot;onclick=x", "#7A5C00")).contains("href=\"http://a.com/\"");
     }
 
     @Test
@@ -182,14 +182,14 @@ class EmailTemplateServiceTest {
         en.setUf("RJ");
         en.setCep("27200000");
         e.setEndereco(en);
-        EmailTemplateService.EmpresaEmail dados = EmailTemplateService.deEmpresa(e);
+        EmailTemplateService.EmpresaEmail dados = EmailTemplateService.deEmpresa(e, "Padrão");
         assertThat(dados.nome()).isEqualTo("Charme");
         assertThat(dados.cnpj()).isEqualTo("12.345.678/0001-90");
         assertThat(dados.endereco()).isEqualTo("Rua A, 10 - Centro - Volta Redonda/RJ - CEP 27200000");
         e.setEndereco(null);
         e.setNomeFantasia(" ");
-        assertThat(EmailTemplateService.deEmpresa(e).nome()).isEqualTo("Charme LTDA");
-        assertThat(EmailTemplateService.deEmpresa(e).endereco()).isNull();
+        assertThat(EmailTemplateService.deEmpresa(e, "Padrão").nome()).isEqualTo("Charme LTDA");
+        assertThat(EmailTemplateService.deEmpresa(e, "Padrão").endereco()).isNull();
     }
 
     private void percorrer(Part parte, List<String> tipos, List<String> cids) throws Exception {

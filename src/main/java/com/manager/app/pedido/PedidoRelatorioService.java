@@ -42,11 +42,12 @@ import java.util.Map;
 public class PedidoRelatorioService {
 
     private static final String SEM_GRUPO = "Sem grupo";
-    private static final String LOGO = "/images/logo_charme.png";
     private static final DateTimeFormatter DATA = DateTimeFormatter.ofPattern("dd/MM/yyyy");
     private static final Locale PT_BR = Locale.of("pt", "BR");
 
     private final PedidoRepository repository;
+    // logo dos relatórios: app.marca.logo-relatorio; se não existir, o relatório sai sem logo
+    private final com.manager.app.configuracao.ConfiguracaoEmpresaService configuracaoEmpresa;
 
     public enum OrdemSeparacao { CLIENTE, PRODUTO }
 
@@ -283,10 +284,10 @@ public class PedidoRelatorioService {
 
     private JasperPrint preencher(String relatorio, List<?> linhas){
         Map<String, Object> params = new HashMap<>();
-        // a logo vem do classpath (resources/images); se não existir, o relatório sai sem logo
-        try (InputStream jasper = getClass().getResourceAsStream(relatorio);
-             InputStream logoStream = getClass().getResourceAsStream(LOGO)) {
-            params.put("LOGO", logoStream);
+        // a logo vem de app.marca.logo-relatorio; se não existir, o relatório sai sem logo
+        byte[] logo = configuracaoEmpresa.logoRelatorio();
+        try (InputStream jasper = getClass().getResourceAsStream(relatorio)) {
+            params.put("LOGO", logo == null ? null : new java.io.ByteArrayInputStream(logo));
             return JasperFillManager.fillReport(jasper, params, new JRBeanCollectionDataSource(linhas));
         } catch (JRException | IOException e) {
             throw new IllegalStateException("Erro ao gerar o relatório de pedidos: " + e.getMessage(), e);

@@ -1,5 +1,8 @@
 package com.manager.app.financeiro;
 
+import com.manager.app.configuracao.Modulo;
+import com.manager.app.configuracao.ModuloAtivo;
+
 import com.manager.app.financeiro.dto.DocumentoFinanceiroDTOs;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -13,6 +16,7 @@ import org.springframework.web.bind.annotation.*;
 // resumo financeiro e geração de títulos a receber a partir do pré-acerto e do acerto de consignação.
 // As rotas ficam sob /pre-acertos-consignacao e /acertos-consignacao, mas só exigem permissões do Contas a Receber;
 // FinanceiroAutorizacaoInterceptor aplica o @PreAuthorize antes da leitura do corpo (403 antes de 400).
+@ModuloAtivo(Modulo.FINANCEIRO)
 @RestController
 @RequiredArgsConstructor
 public class TituloConsignacaoController {

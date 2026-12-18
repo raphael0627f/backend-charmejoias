@@ -1,5 +1,8 @@
 package com.manager.app.notafiscal;
 
+import com.manager.app.configuracao.Modulo;
+import com.manager.app.configuracao.ModuloAtivo;
+
 import com.manager.app.notafiscal.dto.CfopDisponivelDTO;
 import com.manager.app.notafiscal.dto.NotaFiscalCancelamentoRequestDTO;
 import com.manager.app.notafiscal.dto.NotaFiscalCorrecaoRequestDTO;
@@ -27,6 +30,7 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 
+@ModuloAtivo(Modulo.NOTA_FISCAL)
 @RestController
 @RequiredArgsConstructor
 @RequestMapping(value = "/notas-fiscais")

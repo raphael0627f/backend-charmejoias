@@ -1,5 +1,8 @@
 package com.manager.app.spc;
 
+import com.manager.app.configuracao.Modulo;
+import com.manager.app.configuracao.ModuloAtivo;
+
 import com.manager.app.spc.dto.SpcExclusaoRequestDTO;
 import com.manager.app.spc.dto.SpcInclusaoRequestDTO;
 import com.manager.app.spc.dto.SpcRegistroResponseDTO;
@@ -14,6 +17,7 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.UUID;
 
+@ModuloAtivo(Modulo.SPC)
 @RestController
 @RequiredArgsConstructor
 @RequestMapping(value = "/spc")
