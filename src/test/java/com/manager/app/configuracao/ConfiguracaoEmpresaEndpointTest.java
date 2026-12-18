@@ -135,8 +135,8 @@ class ConfiguracaoEmpresaEndpointTest {
     void imagensDaMarcaSaemSemLogin() throws Exception {
         mvc.perform(get("/configuracao-empresa/logo")).andExpect(status().isOk()).andExpect(content().contentType("image/png"));
         mvc.perform(get("/configuracao-empresa/icone")).andExpect(status().isOk()).andExpect(content().contentType("image/png"));
-        // sem favicon próprio, vale o ícone da marca (a Charme não muda)
-        mvc.perform(get("/configuracao-empresa/favicon")).andExpect(status().isOk()).andExpect(content().contentType("image/png"));
+        // favicon padrão da Charme: o mesmo arquivo .ico que o front usava, servido como image/x-icon
+        mvc.perform(get("/configuracao-empresa/favicon")).andExpect(status().isOk()).andExpect(content().contentType("image/x-icon"));
     }
 
     @Test

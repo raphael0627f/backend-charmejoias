@@ -18,7 +18,7 @@ class ConfiguracaoEmpresaPropertiesTest {
         assertThat(config.getMarca().getCorPrimariaEscura()).isEqualTo("#7A5C00");
         assertThat(config.getMarca().getTituloAba()).isEqualTo("ERP Manager");
         assertThat(config.getMarca().getCorSecundaria()).isNullOrEmpty();
-        assertThat(config.getMarca().getFavicon()).isNullOrEmpty();
+        assertThat(config.getMarca().getFavicon()).isEqualTo("classpath:/images/favicon_charme.ico");
         assertThat(config.getMarca().getDescricao()).isEqualTo("Gestão de consignações, pedidos e acertos");
     }
 

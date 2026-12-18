@@ -41,7 +41,13 @@ class MarcaBeijoTest {
         assertThat(marca.corPrimaria()).isEqualTo("#d4af37");
         assertThat(marca.corPrimariaEscura()).isEqualTo("#7A5C00");
         assertThat(marca.corSecundaria()).isNull();
-        // sem favicon configurado, o favicon é o próprio ícone da marca
-        assertThat(s.favicon().get().conteudo()).isEqualTo(s.icone().get().conteudo());
+        // favicon padrão = o arquivo .ico que o front da Charme usava (image/x-icon, idêntico byte a byte ao original)
+        var favicon = s.favicon().get();
+        assertThat(favicon.tipo()).isEqualTo("image/x-icon");
+        assertThat(favicon.conteudo()).hasSize(5365);
+        // sem favicon configurado, cai no ícone da marca
+        var props = ConfiguracaoTestes.padrao();
+        props.getMarca().setFavicon("");
+        assertThat(new ConfiguracaoEmpresaService(props, new DefaultResourceLoader()).favicon().get().conteudo()).isEqualTo(s.icone().get().conteudo());
     }
 }
