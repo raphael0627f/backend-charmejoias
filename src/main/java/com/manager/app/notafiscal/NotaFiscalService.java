@@ -166,6 +166,7 @@ public class NotaFiscalService {
             validation.validarCfop(itemRequest.getCfop(), ufEmpresa, ufCliente);
 
             Produto produto = produtoService.findById(itemRequest.getProdutoId());
+            validation.validarClasseDoItem(itemRequest.getClasse(), produto);
             BigDecimal desconto = descontosRateados != null
                     ? descontosRateados.get(indiceItem)
                     : (itemRequest.getDesconto() != null ? itemRequest.getDesconto() : BigDecimal.ZERO);
@@ -251,6 +252,7 @@ public class NotaFiscalService {
             validation.validarCfop(itemRequest.getCfop(), ufEmpresa, ufCliente);
 
             Produto produto = produtoService.findById(itemRequest.getProdutoId());
+            validation.validarClasseDoItem(itemRequest.getClasse(), produto);
             BigDecimal desconto = descontosRateados != null
                     ? descontosRateados.get(indiceItem)
                     : (itemRequest.getDesconto() != null ? itemRequest.getDesconto() : BigDecimal.ZERO);
