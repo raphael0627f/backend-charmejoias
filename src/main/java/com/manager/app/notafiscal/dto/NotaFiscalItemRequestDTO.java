@@ -26,6 +26,9 @@ public class NotaFiscalItemRequestDTO {
 
     private BigDecimal desconto;
 
+    // classe do item (PRODUTO ou JOIA); ausente = PRODUTO. JOIA só com o módulo "joias" ligado
+    private com.manager.app.produto.ClasseProduto classe;
+
     @NotBlank(message = "O campo CFOP é obrigatório.")
     private String cfop;
 }

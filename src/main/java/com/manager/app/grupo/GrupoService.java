@@ -6,7 +6,6 @@ import com.manager.app.shared.exception.ObjetoNaoEncontradoException;
 import com.manager.app.shared.ModoBusca;
 import com.manager.app.shared.specification.SpecificationUtils;
 import com.manager.app.cliente.ClienteRepository;
-import com.manager.app.joia.JoiaRepository;
 import com.manager.app.produto.ProdutoRepository;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
@@ -22,7 +21,6 @@ public class GrupoService {
     private final GrupoRepository repository;
     private final ClienteRepository clienteRepository;
     private final ProdutoRepository produtoRepository;
-    private final JoiaRepository joiaRepository;
 
     public Page<Grupo> findAll(String busca, ModoBusca modoBusca, TipoGrupo tipo, Pageable pageable){
         Specification<Grupo> spec = comBusca(busca, modoBusca);
@@ -55,8 +53,7 @@ public class GrupoService {
 
     private boolean emUso(Grupo grupo){
         return clienteRepository.existsByGrupos(grupo)
-                || produtoRepository.existsByGrupos(grupo)
-                || joiaRepository.existsByGrupos(grupo);
+                || produtoRepository.existsByGrupos(grupo);
     }
 
     @Transactional
