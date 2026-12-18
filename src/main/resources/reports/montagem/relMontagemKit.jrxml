@@ -39,7 +39,7 @@
 					<textElement verticalAlignment="Middle">
 						<font size="10"/>
 					</textElement>
-					<textFieldExpression><![CDATA["Cidade: " + ($F{cidadeCliente} == null || $F{cidadeCliente}.isEmpty() ? "-" : $F{cidadeCliente}) + "          Data do acerto: " + $F{dataAcerto}]]></textFieldExpression>
+					<textFieldExpression><![CDATA["Cidade: " + ($F{cidadeCliente} == null || $F{cidadeCliente}.isEmpty() ? "-" : $F{cidadeCliente}) + ($F{dataAcerto} == null || $F{dataAcerto}.isEmpty() ? "" : "          Data do acerto: " + $F{dataAcerto})]]></textFieldExpression>
 				</textField>
 				<textField isBlankWhenNull="true">
 					<reportElement x="0" y="42" width="555" height="14" uuid="6c1d8e20-3a51-4f6e-9b0a-6a4d2f7c1004"/>

@@ -100,7 +100,7 @@
 					<textElement textAlignment="Center" verticalAlignment="Middle">
 						<font size="7" isBold="true"/>
 					</textElement>
-					<textFieldExpression><![CDATA[$F{tipoProduto}]]></textFieldExpression>
+					<textFieldExpression><![CDATA[com.manager.app.shared.RelatorioTexto.vazio($F{tipoProduto})]]></textFieldExpression>
 				</textField>
 			</band>
 		</groupHeader>
