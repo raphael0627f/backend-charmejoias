@@ -42,9 +42,10 @@ public class ConsignacaoController {
             @RequestParam(required = false) @DateTimeFormat(pattern = "dd/MM/yyyy") LocalDate dataAcertoInicio,
             @RequestParam(required = false) @DateTimeFormat(pattern = "dd/MM/yyyy") LocalDate dataAcertoFim,
             @RequestParam(required = false) Long cidadeId,
+            @RequestParam(required = false) com.manager.app.shared.TipoItem tipo,
             @PageableDefault(size = 20, sort = "id") Pageable pageable){
         return ResponseEntity.ok(service.findAllResumo(busca, modoBusca, clienteId, temCliente, temAcerto, confirmada, cancelada,
-                dataEntregaInicio, dataEntregaFim, dataPreAcertoInicio, dataPreAcertoFim, dataAcertoInicio, dataAcertoFim, cidadeId, pageable));
+                dataEntregaInicio, dataEntregaFim, dataPreAcertoInicio, dataPreAcertoFim, dataAcertoInicio, dataAcertoFim, cidadeId, tipo, pageable));
     }
 
     @GetMapping(value = "/{id}")

@@ -90,16 +90,20 @@ public class ConsignacaoService {
                                       LocalDate dataAcertoInicio, LocalDate dataAcertoFim,
                                       Pageable pageable){
         return findAll(busca, modoBusca, clienteId, temCliente, temAcerto, confirmada, cancelada, dataEntregaInicio, dataEntregaFim,
-                dataPreAcertoInicio, dataPreAcertoFim, dataAcertoInicio, dataAcertoFim, null, pageable);
+                dataPreAcertoInicio, dataPreAcertoFim, dataAcertoInicio, dataAcertoFim, null, null, pageable);
     }
 
     // cidadeId (id de /cidades): consignações cujo cliente tem essa cidade no endereço principal (404 se a cidade não existe)
     public Page<Consignacao> findAll(String busca, ModoBusca modoBusca, UUID clienteId, Boolean temCliente, Boolean temAcerto, Boolean confirmada, Boolean cancelada,
                                       LocalDate dataEntregaInicio, LocalDate dataEntregaFim,
                                       LocalDate dataPreAcertoInicio, LocalDate dataPreAcertoFim,
-                                      LocalDate dataAcertoInicio, LocalDate dataAcertoFim, Long cidadeId,
+                                      LocalDate dataAcertoInicio, LocalDate dataAcertoFim, Long cidadeId, TipoItem tipo,
                                       Pageable pageable){
         Specification<Consignacao> spec = comBusca(busca, modoBusca);
+
+        if (tipo != null) {
+            spec = SpecificationUtils.and(spec, (root, query, cb) -> cb.equal(root.get("tipo"), tipo));
+        }
 
         if (cidadeId != null) {
             spec = SpecificationUtils.and(spec, com.manager.app.cliente.ClienteCidadeSpecs.consignacaoDoClienteNaCidade(cidadeService.findById(cidadeId).getIbge()));
@@ -172,16 +176,16 @@ public class ConsignacaoService {
                                                      LocalDate dataAcertoInicio, LocalDate dataAcertoFim,
                                                      Pageable pageable){
         return findAllResumo(busca, modoBusca, clienteId, temCliente, temAcerto, confirmada, cancelada, dataEntregaInicio, dataEntregaFim,
-                dataPreAcertoInicio, dataPreAcertoFim, dataAcertoInicio, dataAcertoFim, null, pageable);
+                dataPreAcertoInicio, dataPreAcertoFim, dataAcertoInicio, dataAcertoFim, null, null, pageable);
     }
 
     public Page<ConsignacaoResumoDTO> findAllResumo(String busca, ModoBusca modoBusca, UUID clienteId, Boolean temCliente, Boolean temAcerto, Boolean confirmada, Boolean cancelada,
                                                      LocalDate dataEntregaInicio, LocalDate dataEntregaFim,
                                                      LocalDate dataPreAcertoInicio, LocalDate dataPreAcertoFim,
-                                                     LocalDate dataAcertoInicio, LocalDate dataAcertoFim, Long cidadeId,
+                                                     LocalDate dataAcertoInicio, LocalDate dataAcertoFim, Long cidadeId, TipoItem tipo,
                                                      Pageable pageable){
         Page<Consignacao> pagina = findAll(busca, modoBusca, clienteId, temCliente, temAcerto, confirmada, cancelada,
-                dataEntregaInicio, dataEntregaFim, dataPreAcertoInicio, dataPreAcertoFim, dataAcertoInicio, dataAcertoFim, cidadeId, pageable);
+                dataEntregaInicio, dataEntregaFim, dataPreAcertoInicio, dataPreAcertoFim, dataAcertoInicio, dataAcertoFim, cidadeId, tipo, pageable);
 
         List<Long> ids = pagina.getContent().stream().map(Consignacao::getId).toList();
 
