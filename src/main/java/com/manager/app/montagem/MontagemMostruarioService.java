@@ -372,6 +372,7 @@ public class MontagemMostruarioService {
     private static String nomeDoProduto(Consignacao consignacao, UUID produtoId, Long variacaoId){
         if (consignacao == null) return null;
         return consignacao.getProdutos().stream()
+                .filter(l -> !l.isExtra())
                 .filter(l -> l.getProduto() != null && l.getProduto().getId().equals(produtoId))
                 .filter(l -> java.util.Objects.equals(l.getProdutoVariacao() != null ? l.getProdutoVariacao().getId() : null, variacaoId))
                 .map(l -> java.util.Optional.ofNullable(l.getProduto().getNome())).findFirst().flatMap(x -> x).orElse(null);

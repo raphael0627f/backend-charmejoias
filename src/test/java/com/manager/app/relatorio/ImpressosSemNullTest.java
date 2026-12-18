@@ -97,6 +97,7 @@ class ImpressosSemNullTest {
             List<String> t = textos(r);
             assertThat(t).as(r).contains("RUA TESTE - VnuCasa - BAIRRO TESTE - CIDADE TESTE - Vuf - 20000000",
                     "21999990000 / 2133334444  Vcomplemento", "VnomeCliente   Cód.: VcodCliente");
+            if (r.endsWith("relConsigSexShop")) assertThat(t).contains("Vcpf_cnpj", "Vdocumento");
             semNull(t, r);
             amostra("consignacao-" + r.substring(r.indexOf('/') + 1) + "-cliente-completo", r);
         }
@@ -105,17 +106,17 @@ class ImpressosSemNullTest {
     @Test
     void consignacoesComClienteSemTelefoneComplementoBairroNumeroECodigoNaoImprimemNull() throws Exception {
         for (String r : CONSIGNACOES_COM_CLIENTE) {
-            List<String> t = textos(r, "telefone", "complemento", "bairro", "nuCasa", "codCliente", "tipoProduto");
+            List<String> t = textos(r, "telefone", "complemento", "bairro", "nuCasa", "codCliente", "tipoProduto", "cpf_cnpj", "documento");
             assertThat(t).as(r).contains("RUA TESTE - CIDADE TESTE - Vuf - 20000000", "21999990000", "VnomeCliente");
             semNull(t, r);
-            amostra("consignacao-" + r.substring(r.indexOf('/') + 1) + "-cliente-campos-ausentes", r, "telefone", "complemento", "bairro", "nuCasa", "codCliente", "tipoProduto");
+            amostra("consignacao-" + r.substring(r.indexOf('/') + 1) + "-cliente-campos-ausentes", r, "telefone", "complemento", "bairro", "nuCasa", "codCliente", "tipoProduto", "cpf_cnpj", "documento");
         }
     }
 
     @Test
     void clienteSemEnderecoNemTelefonesNaoImprimeNull() throws Exception {
         for (String r : CONSIGNACOES_COM_CLIENTE) {
-            List<String> t = textos(r, "logradouro", "nuCasa", "bairro", "municipio", "uf", "cep", "complemento", "celular", "telefone");
+            List<String> t = textos(r, "logradouro", "nuCasa", "bairro", "municipio", "uf", "cep", "complemento", "celular", "telefone", "cpf_cnpj", "documento");
             semNull(t, r);
         }
     }

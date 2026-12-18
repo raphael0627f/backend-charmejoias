@@ -13,6 +13,7 @@ import lombok.Setter;
 public class AcertoConsignacaoProdutoResponseDTO {
     private Long id;
     private Integer quantidade;
+    private boolean extra;
     private ProdutoResponseDTO produto;
     private ProdutoVariacaoResponseDTO produtoVariacao;
     private JoiaResponseDTO joia;

@@ -53,6 +53,7 @@ public class PreAcertoConsignacaoService {
     private final ProdutoService produtoService;
     private final JoiaService joiaService;
     private final ConsignacaoValidation consignacaoValidation;
+    private final com.manager.app.configuracao.ConfiguracaoEmpresaProperties configuracaoEmpresa;
     private final UsuarioResumoMapper usuarioResumoMapper;
     private final UsuarioAuditorAware usuarioAuditorAware;
     private final com.manager.app.financeiro.ContaReceberRepository contaReceberRepository;
@@ -199,9 +200,17 @@ public class PreAcertoConsignacaoService {
         return variacao;
     }
 
-    private BigDecimal resolverPreco(Consignacao consignacao, Produto produto, ProdutoVariacao produtoVariacao, Joia joia, BigDecimal precoRequest){
+    // com a regra desligada (padrão da Charme) a API recusa qualquer item marcado como extra
+    private void exigirExtrasSeHouver(PreAcertoConsignacaoRequestDTO request){
+        if (request.getProdutos() != null && request.getProdutos().stream().anyMatch(PreAcertoConsignacaoProdutoRequestDTO::isExtra)) {
+            ConsignacaoValidation.exigirExtrasHabilitados(configuracaoEmpresa);
+        }
+    }
+
+    private BigDecimal resolverPreco(Consignacao consignacao, Produto produto, ProdutoVariacao produtoVariacao, Joia joia, BigDecimal precoRequest, boolean extra){
         if (consignacao != null) {
             for (ConsignacaoProduto item : consignacao.getProdutos()) {
+                if (item.isExtra() != extra) continue;
                 Long variacaoItemId = item.getProdutoVariacao() != null ? item.getProdutoVariacao().getId() : null;
                 Long variacaoNovaId = produtoVariacao != null ? produtoVariacao.getId() : null;
                 boolean mesmoProduto = produto != null && item.getProduto() != null
@@ -238,7 +247,8 @@ public class PreAcertoConsignacaoService {
         item.setProdutoVariacao(produtoVariacao);
         item.setJoia(joia);
         item.setQuantidade(produtoRequest.getQuantidade());
-        item.setPreco(resolverPreco(consignacao, produto, produtoVariacao, joia, produtoRequest.getPreco()));
+        item.setExtra(produtoRequest.isExtra());
+        item.setPreco(resolverPreco(consignacao, produto, produtoVariacao, joia, produtoRequest.getPreco(), produtoRequest.isExtra()));
     }
 
     private Consignacao resolverConsignacao(Long consignacaoId){
@@ -255,6 +265,7 @@ public class PreAcertoConsignacaoService {
 
     @Transactional
     public PreAcertoConsignacao create(PreAcertoConsignacaoRequestDTO request){
+        exigirExtrasSeHouver(request);
         PreAcertoConsignacao preAcerto = new PreAcertoConsignacao();
 
         Consignacao consignacao = resolverConsignacao(request.getConsignacaoId());
@@ -303,6 +314,7 @@ public class PreAcertoConsignacaoService {
         for (PreAcertoConsignacaoProdutoRequestDTO item : itens) {
             PreAcertoConsignacaoProduto existente = null;
             for (PreAcertoConsignacaoProduto p : atual.getProdutos()) {
+                if (p.isExtra() != item.isExtra()) continue;
                 Long variacaoAtualId = p.getProdutoVariacao() != null ? p.getProdutoVariacao().getId() : null;
                 boolean mesmoProduto = p.getProduto() != null && p.getProduto().getId().equals(item.getProdutoId())
                         && Objects.equals(variacaoAtualId, item.getProdutoVariacaoId());
@@ -323,7 +335,7 @@ public class PreAcertoConsignacaoService {
     private static String assinaturaDoValor(PreAcertoConsignacao p) {
         List<String> itens = new ArrayList<>();
         for (PreAcertoConsignacaoProduto i : p.getProdutos()) {
-            itens.add((i.getProduto() != null ? "p" + i.getProduto().getId() : "") + "|"
+            itens.add((i.isExtra() ? "x" : "") + (i.getProduto() != null ? "p" + i.getProduto().getId() : "") + "|"
                     + (i.getProdutoVariacao() != null ? i.getProdutoVariacao().getId() : "") + "|"
                     + (i.getJoia() != null ? "j" + i.getJoia().getId() : "") + "|" + i.getQuantidade() + "|"
                     + (i.getPreco() == null ? "" : i.getPreco().stripTrailingZeros().toPlainString()));
@@ -339,6 +351,7 @@ public class PreAcertoConsignacaoService {
         PreAcertoConsignacao preAcertoUpdate = request.getId() == null ? this.findById(null)
                 : repository.findByIdForUpdate(request.getId())
                 .orElseThrow(() -> new ObjetoNaoEncontradoException("Pré-acerto de consignação não encontrado. Id: " + request.getId()));
+        exigirExtrasSeHouver(request);
         boolean comTituloAtivo = contaReceberRepository.existsPreAcertoAtivo(preAcertoUpdate.getId());
         // com título ativo, qualquer tentativa de alterar itens, quantidades, preços, desconto, consignação ou cliente é recusada
         // (inclusive preço e cliente, que o fluxo normal ignoraria em silêncio); reenviar o corpo idêntico continua válido
@@ -373,6 +386,7 @@ public class PreAcertoConsignacaoService {
             PreAcertoConsignacaoProduto produtoExistente = null;
 
             for (PreAcertoConsignacaoProduto produto : preAcertoUpdate.getProdutos()) {
+                if (produto.isExtra() != produtoRequest.isExtra()) continue;
                 Long variacaoAtualId = produto.getProdutoVariacao() != null ? produto.getProdutoVariacao().getId() : null;
                 boolean mesmaVariacao = Objects.equals(variacaoAtualId, produtoRequest.getProdutoVariacaoId());
                 boolean mesmoProduto = produto.getProduto() != null && produto.getProduto().getId().equals(produtoRequest.getProdutoId()) && mesmaVariacao;

@@ -42,6 +42,7 @@ class ConfiguracaoEmpresaPropertiesTest {
         assertThat(r.isMostrarPreAcertoNoAcerto()).isTrue();
         assertThat(r.isImpressoMostraDataCriacao()).isFalse();
         assertThat(r.isEtiquetaImprimeReferencia()).isFalse();
+        assertThat(r.isPermitirProdutosExtras()).isFalse();
     }
 
     @Test
@@ -58,6 +59,7 @@ class ConfiguracaoEmpresaPropertiesTest {
         assertThat(r.isMostrarPreAcertoNoAcerto()).isTrue();
         assertThat(r.isImpressoMostraDataCriacao()).isTrue();
         assertThat(r.isEtiquetaImprimeReferencia()).isTrue();
+        assertThat(r.isPermitirProdutosExtras()).isTrue();
         // o que o perfil não menciona continua o padrão
         assertThat(beijo.getImpressos().getConsignacao()).hasSize(2);
         assertThat(beijo.getLinks()).hasSize(8);

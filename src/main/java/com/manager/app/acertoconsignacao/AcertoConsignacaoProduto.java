@@ -21,6 +21,9 @@ public class AcertoConsignacaoProduto {
 
     private Integer quantidade;
 
+    @Column(nullable = false)
+    private boolean extra = false;
+
     @JsonIgnore
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "acerto_consignacao_id")

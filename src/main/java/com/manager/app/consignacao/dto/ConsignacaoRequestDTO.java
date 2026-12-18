@@ -28,6 +28,9 @@ public class ConsignacaoRequestDTO {
     @NotNull(message = "Informe ao menos um produto na consignação.")
     private List<ConsignacaoProdutoRequestDTO> produtos;
 
+    // produtos extras (opcional): só com app.regras.permitir-produtos-extras; fora da lista normal
+    private List<ConsignacaoProdutoRequestDTO> produtosExtras;
+
     private LocalDate dataEntrega;
     private LocalDate dataPreAcertoConsignacao;
     private LocalDate dataAcertoConsignacao;

@@ -44,4 +44,11 @@ public class ConsignacaoValidation {
         }
     }
 
+
+    // com a regra desligada (padrão da Charme) a API recusa qualquer item extra
+    public static void exigirExtrasHabilitados(com.manager.app.configuracao.ConfiguracaoEmpresaProperties configuracao){
+        if (configuracao == null || !configuracao.getRegras().isPermitirProdutosExtras()) {
+            throw new ItemInvalidoException("Produtos extras não estão habilitados para esta empresa.");
+        }
+    }
 }

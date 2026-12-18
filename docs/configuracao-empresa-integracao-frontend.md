@@ -99,3 +99,43 @@ Sem mudança de contrato: `impressosConsignacao` continua uma lista `{tipo, rotu
 - Imagem ausente: o impresso responde 400 com `menssage` = "Imagem do impresso não encontrada na pasta de relatórios do servidor: <arquivo>." (antes saía um erro genérico). Só esse impresso falha; o restante do sistema não é afetado.
 - Data de criação (ddMMyy): o impresso Sex Shop a mostra na linha do KIT somente com `regras.impressoMostraDataCriacao=true` (nunca imprime "null"); o Semi Joias nunca a mostra, como na Beijo.
 - Campos ausentes (telefone, celular, complemento, bairro, número, código do cliente, categoria, data de acerto/entrega etc.) deixam de sair como "null" nos impressos da consignação (Charme, Sex Shop, Semi Joias), no kit da montagem e nos pedidos: o campo some junto com o separador/rótulo; com tudo preenchido o texto é idêntico ao de antes. Sem mudança de contrato.
+
+
+## Etapa 2D: produtos extras
+
+Itens "extras" são produtos que entram na consignação, no pré-acerto e no acerto **fora da lista normal**, marcados como `extra`. Só existem quando a regra está ligada.
+
+### Regra
+
+`GET /configuracao-empresa` → `regras.permitirProdutosExtras` (boolean). Propriedade `app.regras.permitir-produtos-extras` (variável `APP_REGRAS_PERMITIR_PRODUTOS_EXTRAS`), padrão `false` (Charme); `true` no perfil `beijo`. Com `false` o formulário não deve oferecer o campo de extras.
+
+### Consignação (`POST /consignacoes`, `PUT /consignacoes`, `GET /consignacoes/{id}`)
+
+- Request: `produtos` (itens normais, como antes) e `produtosExtras` (lista **opcional**, mesmo DTO de item: `produtoId`, `produtoVariacaoId`, `quantidade`, `preco`).
+- Response: `produtos` traz **somente os normais**; `produtosExtras` traz os extras (lista vazia quando não há; nunca ausente). Cada item ganha `extra` (boolean).
+- No `PUT`, normais e extras são sincronizados separadamente: o mesmo produto pode existir como normal e como extra ao mesmo tempo; incluir, alterar ou remover extras não mexe nos normais e vice-versa. Um item some quando sai da lista em que estava.
+- Totais (`quantidadeTotal`, `valorTotal`, `quantidadePorCategoria`, resumos) **já incluem os extras**; o front não deve somá-los de novo.
+
+### Pré-acerto (`/pre-acertos-consignacao`) e acerto (`/acertos-consignacao`)
+
+- Uma única lista `produtos`, com o boolean `extra` em cada item, no request e na resposta (padrão `false`).
+- Casamento de itens (com a consignação, entre request e registro gravado) respeita `extra`: normal e extra do mesmo produto são itens distintos.
+- Pré-acerto: o preço de um item vem da linha da consignação com a mesma marca `extra`; sem linha correspondente, `preco` é obrigatório (como já era).
+- Acerto: `produtos` são os itens **devolvidos**; devolver um extra exige que o extra exista na consignação (`extra: true`) e a quantidade não pode passar da do extra. `GET /acertos-consignacao/{id}/produtos-vendidos` ganha `extra` em cada linha.
+- Totais do acerto (`quantidadeProdutosAcertados`, `quantidadeProdutosDevolvidos`, `valorTotalProdutosAcertados`, `valorTotalComDesconto`) incluem os extras. Desconto, título a receber e excedente derivam desses totais, portanto contam os extras.
+
+### Erro com a regra desligada
+
+Qualquer requisição com `produtosExtras` não vazio (consignação) ou com item `extra: true` (pré-acerto, acerto) responde `400` com `menssage`: "Produtos extras não estão habilitados para esta empresa." Listas vazias/ausentes e `extra: false` continuam aceitos. As respostas não mudam além do novo campo `extra: false` e de `produtosExtras: []`.
+
+### Impressos
+
+Na consignação os extras saem **ao final** do impresso, num grupo próprio "Extras" e com a marca "(Extra)" depois do nome. Vale para todos os modelos (Sex Shop, Semi Joias, Charme); sem extras o impresso é idêntico ao de antes.
+
+Exceção conhecida: o impresso JOIAS (Semi Joias) mostra apenas o SKU do produto e não tem coluna de nome, então ali o extra aparece só pelo grupo "Extras" (sem a marca "(Extra)"). Isso é intencional.
+
+Cliente sem CPF ou sem identidade: o impresso padrão (Sex Shop) deixa o campo em branco em vez de imprimir "null"; preenchidos, os textos são idênticos aos de antes.
+
+### Banco
+
+Migration `V94` (idempotente, `ADD COLUMN IF NOT EXISTS extra BOOLEAN NOT NULL DEFAULT FALSE`) em `consignacoes_produtos`, `pre_acertos_consignacao_produtos` e `acertos_consignacao_produtos`. Linhas existentes ficam `extra = false`.

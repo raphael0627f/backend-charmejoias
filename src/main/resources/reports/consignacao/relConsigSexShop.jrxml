@@ -258,7 +258,7 @@ ORDER BY sistemadb.tb_consignacoesprodutos.`TipoProduto` DESC]]>
 					<property name="com.jaspersoft.studio.unit.height" value="px"/>
 					<property name="com.jaspersoft.studio.unit.width" value="px"/>
 				</reportElement>
-				<textFieldExpression><![CDATA[$F{cpf_cnpj}]]></textFieldExpression>
+				<textFieldExpression><![CDATA[com.manager.app.shared.RelatorioTexto.vazio($F{cpf_cnpj})]]></textFieldExpression>
 			</textField>
 			<staticText>
 				<reportElement x="151" y="83" width="55" height="15" uuid="b69f5a8f-6778-4395-8b3e-868841153c23">
@@ -272,7 +272,7 @@ ORDER BY sistemadb.tb_consignacoesprodutos.`TipoProduto` DESC]]>
 					<property name="com.jaspersoft.studio.unit.height" value="px"/>
 					<property name="com.jaspersoft.studio.unit.width" value="px"/>
 				</reportElement>
-				<textFieldExpression><![CDATA[$F{documento}]]></textFieldExpression>
+				<textFieldExpression><![CDATA[com.manager.app.shared.RelatorioTexto.vazio($F{documento})]]></textFieldExpression>
 			</textField>
 			<staticText>
 				<reportElement x="0" y="98" width="62" height="15" uuid="8acb7a70-b2aa-44c4-ae08-eed82b68cac1">

@@ -36,7 +36,7 @@ public class ConfiguracaoEmpresaService {
                 new ConfiguracaoEmpresaDTO.Modulos(mo.isPedidos(), mo.isAgenda(), mo.isPlanejadorRota(), mo.isFluxoCaixa(), mo.isFinanceiro(), mo.isInfinitepay(),
                         mo.isNotaFiscal(), mo.isSpc(), mo.isMontagem(), mo.isMostruario(), mo.isIndicadores(), mo.isBackup()),
                 new ConfiguracaoEmpresaDTO.Regras(r.getNcmPadrao(), r.getUnidadePadrao(), r.isReferenciaObrigatoriaEmVariavel(), r.isDatasConsignacaoObrigatorias(),
-                        r.isMostrarDataPreAcertoNaConsignacao(), r.isMostrarPreAcertoNoAcerto(), r.isImpressoMostraDataCriacao(), r.isEtiquetaImprimeReferencia()),
+                        r.isMostrarDataPreAcertoNaConsignacao(), r.isMostrarPreAcertoNoAcerto(), r.isImpressoMostraDataCriacao(), r.isEtiquetaImprimeReferencia(), r.isPermitirProdutosExtras()),
                 propriedades.getImpressos().getConsignacao().stream().map(i -> new ConfiguracaoEmpresaDTO.ImpressoConsignacao(i.getTipo(), i.getRotulo())).toList(),
                 new ConfiguracaoEmpresaDTO.Etiquetas(propriedades.getEtiquetas().getModeloPadrao(),
                         propriedades.getEtiquetas().getModelos().stream().map(x -> new ConfiguracaoEmpresaDTO.ModeloEtiqueta(x.getId(), x.getRotulo(), x.isUsaTamanho())).toList()));

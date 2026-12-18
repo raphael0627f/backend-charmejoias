@@ -23,6 +23,7 @@ import java.util.List;
         "cliente",
         "mostruario",
         "produtos",
+        "produtosExtras",
         "dataEntrega",
         "dataPreAcertoConsignacao",
         "dataAcertoConsignacao",
@@ -45,6 +46,7 @@ public class ConsignacaoResponseDTO {
     private Cliente cliente;
     private Mostruario mostruario;
     private List<ConsignacaoProdutoResponseDTO> produtos;
+    private List<ConsignacaoProdutoResponseDTO> produtosExtras;
     private LocalDate dataEntrega;
     private LocalDate dataPreAcertoConsignacao;
     private LocalDate dataAcertoConsignacao;

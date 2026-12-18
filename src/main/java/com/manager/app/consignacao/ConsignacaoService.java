@@ -301,6 +301,54 @@ public class ConsignacaoService {
         return variacao;
     }
 
+    // itens extras do request (lista opcional); só existem com app.regras.permitir-produtos-extras
+    private List<ConsignacaoProdutoRequestDTO> extrasDe(ConsignacaoRequestDTO request){
+        return request.getProdutosExtras() != null ? request.getProdutosExtras() : List.of();
+    }
+
+    private ConsignacaoProduto novoItem(ConsignacaoProdutoRequestDTO produtoRequest, TipoItem tipo, boolean extra){
+        ConsignacaoProduto item = new ConsignacaoProduto();
+        preencherItem(item, produtoRequest, tipo);
+        item.setQuantidade(produtoRequest.getQuantidade());
+        item.setPreco(produtoRequest.getPreco());
+        item.setExtra(extra);
+        return item;
+    }
+
+    // sincroniza os itens normais OU os extras: um produto pode existir como normal e como extra ao mesmo tempo, então o casamento respeita a marca
+    private void sincronizarItens(Consignacao consignacao, List<ConsignacaoProdutoRequestDTO> itensRequest, TipoItem tipo, boolean extra, List<ConsignacaoProduto> produtosAtuais){
+        for (ConsignacaoProdutoRequestDTO produtoRequest : itensRequest){
+            ConsignacaoProduto produtoExistente = null;
+
+            for (ConsignacaoProduto produto : consignacao.getProdutos()){
+                if (produto.isExtra() != extra) continue;
+                Long variacaoAtualId = produto.getProdutoVariacao() != null ? produto.getProdutoVariacao().getId() : null;
+                boolean mesmaVariacao = Objects.equals(variacaoAtualId, produtoRequest.getProdutoVariacaoId());
+                boolean mesmoProduto = produto.getProduto() != null && produto.getProduto().getId().equals(produtoRequest.getProdutoId()) && mesmaVariacao;
+                boolean mesmaJoia = produto.getJoia() != null && produto.getJoia().getId().equals(produtoRequest.getJoiaId());
+                if (mesmoProduto || mesmaJoia) {
+                    produtoExistente = produto;
+                    break;
+                }
+            }
+
+            if(produtoExistente != null){
+
+                if (!produtoExistente.getQuantidade().equals(produtoRequest.getQuantidade())) {
+                    produtoExistente.setQuantidade(produtoRequest.getQuantidade());
+                }
+
+                if (produtoExistente.getPreco().compareTo(produtoRequest.getPreco()) != 0) {
+                    produtoExistente.setPreco(produtoRequest.getPreco());
+                }
+
+                produtosAtuais.remove(produtoExistente);
+            } else {
+                consignacao.adicionarProduto(novoItem(produtoRequest, tipo, extra));
+            }
+        }
+    }
+
     @Transactional
     public Consignacao create(ConsignacaoRequestDTO request){
         Consignacao consignacao = new Consignacao();
@@ -318,14 +366,13 @@ public class ConsignacaoService {
         consignacao.setDataPreAcertoConsignacao(request.getDataPreAcertoConsignacao());
         consignacao.setDataAcertoConsignacao(request.getDataAcertoConsignacao());
 
+        if (!extrasDe(request).isEmpty()) ConsignacaoValidation.exigirExtrasHabilitados(configuracaoEmpresa);
+
         for (ConsignacaoProdutoRequestDTO produtoRequest : request.getProdutos()){
-            ConsignacaoProduto produto = new ConsignacaoProduto();
-
-            preencherItem(produto, produtoRequest, request.getTipo());
-            produto.setQuantidade(produtoRequest.getQuantidade());
-            produto.setPreco(produtoRequest.getPreco());
-
-            consignacao.adicionarProduto(produto);
+            consignacao.adicionarProduto(novoItem(produtoRequest, request.getTipo(), false));
+        }
+        for (ConsignacaoProdutoRequestDTO produtoRequest : extrasDe(request)){
+            consignacao.adicionarProduto(novoItem(produtoRequest, request.getTipo(), true));
         }
 
         return repository.save(consignacao);
@@ -357,40 +404,10 @@ public class ConsignacaoService {
 
         List<ConsignacaoProduto> produtosAtuais = new ArrayList<>(consignacaoUpdate.getProdutos());
 
-        for (ConsignacaoProdutoRequestDTO produtoRequest : request.getProdutos()){
-            ConsignacaoProduto produtoExistente = null;
+        if (!extrasDe(request).isEmpty()) ConsignacaoValidation.exigirExtrasHabilitados(configuracaoEmpresa);
 
-            for (ConsignacaoProduto produto : consignacaoUpdate.getProdutos()){
-                Long variacaoAtualId = produto.getProdutoVariacao() != null ? produto.getProdutoVariacao().getId() : null;
-                boolean mesmaVariacao = Objects.equals(variacaoAtualId, produtoRequest.getProdutoVariacaoId());
-                boolean mesmoProduto = produto.getProduto() != null && produto.getProduto().getId().equals(produtoRequest.getProdutoId()) && mesmaVariacao;
-                boolean mesmaJoia = produto.getJoia() != null && produto.getJoia().getId().equals(produtoRequest.getJoiaId());
-                if (mesmoProduto || mesmaJoia) {
-                    produtoExistente = produto;
-                    break;
-                }
-            }
-
-            if(produtoExistente != null){
-
-                if (!produtoExistente.getQuantidade().equals(produtoRequest.getQuantidade())) {
-                    produtoExistente.setQuantidade(produtoRequest.getQuantidade());
-                }
-
-                if (produtoExistente.getPreco().compareTo(produtoRequest.getPreco()) != 0) {
-                    produtoExistente.setPreco(produtoRequest.getPreco());
-                }
-
-                produtosAtuais.remove(produtoExistente);
-            } else {
-                ConsignacaoProduto novoProduto = new ConsignacaoProduto();
-
-                preencherItem(novoProduto, produtoRequest, request.getTipo());
-                novoProduto.setQuantidade(produtoRequest.getQuantidade());
-                novoProduto.setPreco(produtoRequest.getPreco());
-                consignacaoUpdate.adicionarProduto(novoProduto);
-            }
-        }
+        sincronizarItens(consignacaoUpdate, request.getProdutos(), request.getTipo(), false, produtosAtuais);
+        sincronizarItens(consignacaoUpdate, extrasDe(request), request.getTipo(), true, produtosAtuais);
 
         for (ConsignacaoProduto removerProduto : produtosAtuais) {
             consignacaoUpdate.removerProduto(removerProduto);
@@ -424,7 +441,7 @@ public class ConsignacaoService {
             int faltaRetirar = retirar.quantidade();
             for (ConsignacaoProduto linha : new ArrayList<>(consignacao.getProdutos())) {
                 if (faltaRetirar <= 0) break;
-                if (linha.getProduto() == null || !linha.getProduto().getId().equals(retirar.produtoId())) continue;
+                if (linha.isExtra() || linha.getProduto() == null || !linha.getProduto().getId().equals(retirar.produtoId())) continue;
                 Long variacaoLinha = linha.getProdutoVariacao() != null ? linha.getProdutoVariacao().getId() : null;
                 if (!Objects.equals(variacaoLinha, retirar.produtoVariacaoId())) continue;
                 int atual = linha.getQuantidade() != null ? linha.getQuantidade() : 0;
@@ -462,6 +479,7 @@ public class ConsignacaoService {
             ProdutoVariacao variacao = resolverProdutoVariacao(adicionar.produtoVariacaoId(), produto.getId());
 
             ConsignacaoProduto existente = consignacao.getProdutos().stream()
+                    .filter(p -> !p.isExtra())
                     .filter(p -> p.getProduto() != null && p.getProduto().getId().equals(produto.getId()))
                     .filter(p -> Objects.equals(p.getProdutoVariacao() != null ? p.getProdutoVariacao().getId() : null, adicionar.produtoVariacaoId()))
                     .findFirst()
@@ -589,7 +607,7 @@ public class ConsignacaoService {
                 ? Comparator.comparingLong(item -> codigoNumerico(item.getJoia().getCodigo()))
                 : Comparator.comparingLong(item -> codigoNumerico(item.getProdutoVariacao() != null ? item.getProdutoVariacao().getSku() : item.getProduto().getSku()));
 
-        produtos.sort(porCategoria.thenComparing(porItem));
+        produtos.sort(Comparator.comparing(ConsignacaoProduto::isExtra).thenComparing(porCategoria).thenComparing(porItem));
         return produtos;
     }
 
@@ -610,6 +628,7 @@ public class ConsignacaoService {
             String nome = produto != null ? produto.getNome() : joia.getNome();
             String categoria = produto != null ? (produto.getCategoria() != null ? produto.getCategoria().getNome() : null) : (joia.getCategoria() != null ? joia.getCategoria().getNome() : null);
 
+            linha.put("extra", consignacaoProduto.isExtra());
             linha.put("id", consignacao.getId() != null ? consignacao.getId().intValue() : null);
             // data de criação (ddMMyy) só quando a regra app.regras.impresso-mostra-data-criacao está ligada; o impresso a exibe somente com o parâmetro MOSTRA_DATA_CRIACAO
             linha.put("dataCriacao", mostraDataCriacao && consignacao.getCreatedAt() != null ? consignacao.getCreatedAt().format(DateTimeFormatter.ofPattern("ddMMyy")) : null);
@@ -622,10 +641,11 @@ public class ConsignacaoService {
             linha.put("descricao", consignacao.getDescricao() != null ? consignacao.getDescricao() : "");
 
             linha.put("codProduto", codigo);
-            linha.put("nomeProduto", nome);
+            // produto extra: sai no fim do impresso, num grupo próprio "Extras", com a marca "(Extra)" no nome (só existe com a regra permitir-produtos-extras)
+            linha.put("nomeProduto", consignacaoProduto.isExtra() ? nome + " (Extra)" : nome);
             linha.put("valorProduto", consignacaoProduto.getPreco() != null ? consignacaoProduto.getPreco().doubleValue() : null);
             linha.put("qtdProduto", consignacaoProduto.getQuantidade());
-            linha.put("tipoProduto", categoria);
+            linha.put("tipoProduto", consignacaoProduto.isExtra() ? "Extras" : categoria);
 
             if (cliente != null){
                 linha.put("codCliente", cliente.getCodigo());
