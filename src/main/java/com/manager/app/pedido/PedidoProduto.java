@@ -4,7 +4,6 @@ import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 import lombok.*;
 import com.manager.app.grupo.Grupo;
-import com.manager.app.joia.Joia;
 import com.manager.app.produto.Produto;
 import com.manager.app.produto.ProdutoVariacao;
 
@@ -54,11 +53,7 @@ public class PedidoProduto {
     @JoinColumn(name = "produto_variacao_id")
     private ProdutoVariacao produtoVariacao;
 
-    @ManyToOne
-    @JoinColumn(name = "joia_id")
-    private Joia joia;
-
-    // só preenchido em itens avulsos (sem produto/joia cadastrado) - deixa o
+    // só preenchido em itens avulsos (sem produto cadastrado) - deixa o
     // relatório de separação agrupar esses itens por departamento também
     @ManyToOne
     @JoinColumn(name = "grupo_id")

@@ -4,13 +4,12 @@ import com.manager.app.consignacao.dto.ConsignacaoProdutoRequestDTO;
 import com.manager.app.consignacao.dto.ConsignacaoProdutoResponseDTO;
 import com.manager.app.consignacao.dto.ConsignacaoRequestDTO;
 import com.manager.app.consignacao.dto.ConsignacaoResponseDTO;
-import com.manager.app.joia.JoiaMapper;
 import com.manager.app.produto.ProdutoMapper;
 import com.manager.app.usuario.UsuarioResumoMapper;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 
-@Mapper(componentModel = "spring", uses = {UsuarioResumoMapper.class, ProdutoMapper.class, JoiaMapper.class})
+@Mapper(componentModel = "spring", uses = {UsuarioResumoMapper.class, ProdutoMapper.class})
 public interface ConsignacaoMapper {
 
     // cliente/mostruario sao resolvidos por id no service; confirmada/createdAt/updatedAt/
@@ -38,17 +37,15 @@ public interface ConsignacaoMapper {
     @Mapping(target = "produtosExtras", source = "produtosExtras")
     ConsignacaoResponseDTO toResponseDTO(Consignacao entity);
 
-    // produto/produtoVariacao/joia sao resolvidos por id no service, id nasce no banco
+    // produto/produtoVariacao sao resolvidos por id no service, id nasce no banco
     @Mapping(target = "id", ignore = true)
     @Mapping(target = "consignacao", ignore = true)
     @Mapping(target = "produto", ignore = true)
     @Mapping(target = "produtoVariacao", ignore = true)
-    @Mapping(target = "joia", ignore = true)
     ConsignacaoProduto toEntity(ConsignacaoProdutoRequestDTO dto);
 
     @Mapping(target = "produtoId", ignore = true)
     @Mapping(target = "produtoVariacaoId", ignore = true)
-    @Mapping(target = "joiaId", ignore = true)
     ConsignacaoProdutoRequestDTO toDTO(ConsignacaoProduto entity);
 
     @Mapping(target = "produto", qualifiedByName = "produtoToResponseDTO")

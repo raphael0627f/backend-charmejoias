@@ -22,6 +22,7 @@ import java.util.List;
         "id",
         "consignacaoId",
         "preAcertoId",
+        "tipo",
         "cliente",
         "desconto",
         "observacoes",
@@ -41,6 +42,7 @@ public class AcertoConsignacaoResumoDTO {
     private Long id;
     private Long consignacaoId;
     private Long preAcertoId;
+    private com.manager.app.shared.TipoItem tipo;
     private ClienteResumoDTO cliente;
     private BigDecimal desconto;
     private String observacoes;

@@ -43,9 +43,9 @@ public class PedidoValidation {
         }
     }
 
-    // item avulso = sem produto nem joia cadastrados (só descrição/grupo digitados)
+    // item avulso = sem produto cadastrado (só descrição/grupo digitados)
     public boolean itemAvulso(PedidoProduto item){
-        return item.getProduto() == null && item.getJoia() == null;
+        return item.getProduto() == null;
     }
 
     // um item avulso precisa ser vinculado a um produto cadastrado antes de ser separado
@@ -84,7 +84,7 @@ public class PedidoValidation {
 
     // vínculo pendente (obrigatório para a separação): avulso sem produto ou item de bandeja ainda não vinculado
     public static boolean vinculoPendente(PedidoProduto item){
-        return (item.getProduto() == null && item.getJoia() == null) || itemBandejaPendente(item);
+        return item.getProduto() == null || itemBandejaPendente(item);
     }
 
     // item que aceita vínculo (ou troca de vínculo): avulso, vinculado a partir de avulso ou de categoria vinculável
@@ -168,24 +168,17 @@ public class PedidoValidation {
         return produtoId == null;
     }
 
-    public void validarItem(TipoItem tipo, UUID produtoId, UUID joiaId, Long produtoVariacaoId){
+    public void validarItem(TipoItem tipo, UUID produtoId, Long produtoVariacaoId){
         if (tipo == TipoItem.JOIA) {
-            if (joiaId == null) {
-                throw new ItemInvalidoException("Informe a joia para pedidos do tipo JOIA.");
+            if (produtoId == null) {
+                throw new ItemInvalidoException("Informe o produto para pedidos do tipo JOIA.");
             }
-            if (produtoId != null) {
-                throw new ItemInvalidoException("Não é possível informar produto em um pedido do tipo JOIA.");
-            }
-            if (produtoVariacaoId != null) {
-                throw new ItemInvalidoException("Não é possível informar variação de produto em um pedido do tipo JOIA.");
-            }
-        } else {
-            if (joiaId != null) {
-                throw new ItemInvalidoException("Não é possível informar joia em um pedido do tipo PRODUTO.");
-            }
-            if (produtoVariacaoId != null && produtoNovo(produtoId)) {
-                throw new ItemInvalidoException("Informe o produto para informar a variação do produto.");
-            }
+        } else if (produtoVariacaoId != null && produtoNovo(produtoId)) {
+            throw new ItemInvalidoException("Informe o produto para informar a variação do produto.");
         }
+    }
+
+    public void validarClasse(TipoItem tipo, com.manager.app.produto.Produto produto){
+        com.manager.app.produto.ClasseDoItem.validar(tipo, produto, "um pedido");
     }
 }

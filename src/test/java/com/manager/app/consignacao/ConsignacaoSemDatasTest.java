@@ -127,4 +127,21 @@ class ConsignacaoSemDatasTest {
         assertThat(dto.getDataPreAcertoConsignacao()).isNull();
         assertThat(dto.getDataAcertoConsignacao()).isNull();
     }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void filtroTipoNaListagemAplicaIgualdadeNoTipo() {
+        when(repository.findAll(ArgumentMatchers.<Specification<Consignacao>>any(), any(org.springframework.data.domain.Pageable.class))).thenReturn(new PageImpl<>(List.of()));
+        service.findAllResumo(null, null, null, null, null, null, null, null, null, null, null, null, null, null, TipoItem.JOIA, PageRequest.of(0, 20));
+        org.mockito.ArgumentCaptor<Specification<Consignacao>> captor = org.mockito.ArgumentCaptor.forClass(Specification.class);
+        org.mockito.Mockito.verify(repository).findAll(captor.capture(), any(org.springframework.data.domain.Pageable.class));
+
+        jakarta.persistence.criteria.Root<Consignacao> root = org.mockito.Mockito.mock(jakarta.persistence.criteria.Root.class);
+        jakarta.persistence.criteria.CriteriaQuery<?> query = org.mockito.Mockito.mock(jakarta.persistence.criteria.CriteriaQuery.class);
+        jakarta.persistence.criteria.CriteriaBuilder cb = org.mockito.Mockito.mock(jakarta.persistence.criteria.CriteriaBuilder.class);
+        jakarta.persistence.criteria.Path<Object> caminho = org.mockito.Mockito.mock(jakarta.persistence.criteria.Path.class);
+        when(root.get("tipo")).thenReturn(caminho);
+        captor.getValue().toPredicate(root, query, cb);
+        org.mockito.Mockito.verify(cb).equal(caminho, TipoItem.JOIA);
+    }
 }

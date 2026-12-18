@@ -5,7 +5,6 @@ import com.manager.app.configuracao.ConfiguracaoTestes;
 import com.manager.app.etiqueta.dto.EtiquetaDTO;
 import com.manager.app.etiqueta.dto.EtiquetaProdutoDTO;
 import com.manager.app.etiqueta.dto.EtiquetaRequestDTO;
-import com.manager.app.joia.JoiaService;
 import com.manager.app.produto.Produto;
 import com.manager.app.produto.ProdutoService;
 import com.manager.app.shared.TipoItem;
@@ -37,7 +36,7 @@ class EtiquetaModelosTest {
         p.setReferencia("REF-001");
         p.setPrecoVenda(new BigDecimal("59.90"));
         when(produtos.findById(produtoId)).thenReturn(p);
-        return new EtiquetaService(produtos, mock(JoiaService.class), config);
+        return new EtiquetaService(produtos, config);
     }
 
     private EtiquetaRequestDTO requisicao(String modelo, Impressora impressora, String tamanho) {

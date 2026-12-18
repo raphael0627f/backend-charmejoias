@@ -237,14 +237,10 @@ public class PedidoRelatorioService {
     }
 
     // mesma regra da tela (PedidoProdutoMapper.grupoNomeDe): grupos de produto do cadastro do produto;
-    // se não tiver, os da joia; se não tiver, o grupo escolhido manualmente no item avulso
+    // se não tiver, o grupo escolhido manualmente no item avulso
     private static List<Grupo> gruposDe(PedidoProduto item){
         if (item.getProduto() != null && item.getProduto().getGrupos() != null) {
             List<Grupo> grupos = gruposDeProduto(item.getProduto().getGrupos());
-            if (!grupos.isEmpty()) return grupos;
-        }
-        if (item.getJoia() != null && item.getJoia().getGrupos() != null) {
-            List<Grupo> grupos = gruposDeProduto(item.getJoia().getGrupos());
             if (!grupos.isEmpty()) return grupos;
         }
         return item.getGrupo() != null ? List.of(item.getGrupo()) : List.of();
@@ -311,13 +307,11 @@ public class PedidoRelatorioService {
 
     private static String codigoDe(PedidoProduto item){
         if (item.getProduto() != null) return item.getProduto().getSku() != null ? item.getProduto().getSku() : "-";
-        if (item.getJoia() != null) return item.getJoia().getCodigo() != null ? item.getJoia().getCodigo() : "-";
         return "-";
     }
 
     private static String nomeDe(PedidoProduto item){
         if (item.getProduto() != null) return item.getProduto().getNome();
-        if (item.getJoia() != null) return item.getJoia().getNome();
         return item.getDescricao() != null ? item.getDescricao() : "";
     }
 

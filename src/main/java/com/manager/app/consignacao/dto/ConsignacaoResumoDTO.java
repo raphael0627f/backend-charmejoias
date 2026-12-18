@@ -2,6 +2,7 @@ package com.manager.app.consignacao.dto;
 
 import com.fasterxml.jackson.annotation.JsonPropertyOrder;
 import com.manager.app.mostruario.Mostruario;
+import com.manager.app.shared.TipoItem;
 import com.manager.app.usuario.dto.UsuarioResumoDTO;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -21,6 +22,7 @@ import java.util.List;
 @JsonPropertyOrder({
         "id",
         "descricao",
+        "tipo",
         "cliente",
         "mostruario",
         "dataEntrega",
@@ -46,6 +48,7 @@ public class ConsignacaoResumoDTO {
 
     private Long id;
     private String descricao;
+    private TipoItem tipo;
     private ClienteResumoDTO cliente;
     private Mostruario mostruario;
     private LocalDate dataEntrega;

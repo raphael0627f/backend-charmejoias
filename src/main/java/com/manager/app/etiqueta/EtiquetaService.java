@@ -3,7 +3,6 @@ package com.manager.app.etiqueta;
 import com.manager.app.etiqueta.dto.EtiquetaDTO;
 import com.manager.app.etiqueta.dto.EtiquetaProdutoDTO;
 import com.manager.app.etiqueta.dto.EtiquetaRequestDTO;
-import com.manager.app.joia.Joia;
 import com.manager.app.produto.Produto;
 import com.manager.app.produto.ProdutoVariacao;
 import com.manager.app.shared.TipoItem;
@@ -15,7 +14,6 @@ import net.sf.jasperreports.engine.JasperFillManager;
 import net.sf.jasperreports.engine.JasperPrint;
 import net.sf.jasperreports.engine.data.JRBeanCollectionDataSource;
 import org.springframework.stereotype.Service;
-import com.manager.app.joia.JoiaService;
 import com.manager.app.produto.ProdutoService;
 
 import java.io.InputStream;
@@ -30,7 +28,6 @@ import java.util.Map;
 public class EtiquetaService {
 
     private final ProdutoService produtoService;
-    private final JoiaService joiaService;
     private final com.manager.app.configuracao.ConfiguracaoEmpresaProperties configuracaoEmpresa;
 
     private List<EtiquetaDTO> dataEtiqueta(EtiquetaRequestDTO request, boolean usaTamanho){
@@ -43,17 +40,10 @@ public class EtiquetaService {
             }
         }
 
-        boolean isJoia = request.getTipo() == TipoItem.JOIA;
-
         for(EtiquetaProdutoDTO produtoEtiqueta : request.getProdutos()){
             EtiquetaDTO etiqueta = new EtiquetaDTO();
 
-            if (isJoia) {
-                Joia joia = joiaService.findById(produtoEtiqueta.getProdutoId());
-                etiqueta.setDescricao(joia.getNome());
-                etiqueta.setCodigoBarras(joia.getCodigo());
-                etiqueta.setPrecoVenda(joia.getPrecoVenda());
-            } else if (produtoEtiqueta.getProdutoVariacaoId() != null) {
+            if (produtoEtiqueta.getProdutoVariacaoId() != null) {
                 ProdutoVariacao variacao = produtoService.findVariacaoById(produtoEtiqueta.getProdutoVariacaoId());
                 etiqueta.setDescricao(variacao.getProduto().getNome());
                 etiqueta.setCodigoBarras(variacao.getCodigoBarras());

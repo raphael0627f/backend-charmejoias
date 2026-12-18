@@ -8,7 +8,6 @@ import com.manager.app.consignacao.dto.QuantidadePorCategoriaDTO;
 import com.manager.app.acertojoia.AcertoJoiaConsignacao;
 import com.manager.app.cliente.Cliente;
 import com.manager.app.endereco.Endereco;
-import com.manager.app.joia.Joia;
 import com.manager.app.mostruario.MostruarioService;
 import com.manager.app.produto.Produto;
 import com.manager.app.produto.ProdutoVariacao;
@@ -33,7 +32,6 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import com.manager.app.cliente.ClienteService;
-import com.manager.app.joia.JoiaService;
 import com.manager.app.produto.ProdutoService;
 import com.manager.app.usuario.UsuarioResumoMapper;
 
@@ -71,7 +69,6 @@ public class ConsignacaoService {
     private final com.manager.app.acertoconsignacao.AcertoConsignacaoRepository acertoConsignacaoRepository;
     private final ClienteService clienteService;
     private final ProdutoService produtoService;
-    private final JoiaService joiaService;
     private final MostruarioService mostruarioService;
     private final ConsignacaoValidation validation;
     private final UsuarioResumoMapper usuarioResumoMapper;
@@ -93,16 +90,20 @@ public class ConsignacaoService {
                                       LocalDate dataAcertoInicio, LocalDate dataAcertoFim,
                                       Pageable pageable){
         return findAll(busca, modoBusca, clienteId, temCliente, temAcerto, confirmada, cancelada, dataEntregaInicio, dataEntregaFim,
-                dataPreAcertoInicio, dataPreAcertoFim, dataAcertoInicio, dataAcertoFim, null, pageable);
+                dataPreAcertoInicio, dataPreAcertoFim, dataAcertoInicio, dataAcertoFim, null, null, pageable);
     }
 
     // cidadeId (id de /cidades): consignações cujo cliente tem essa cidade no endereço principal (404 se a cidade não existe)
     public Page<Consignacao> findAll(String busca, ModoBusca modoBusca, UUID clienteId, Boolean temCliente, Boolean temAcerto, Boolean confirmada, Boolean cancelada,
                                       LocalDate dataEntregaInicio, LocalDate dataEntregaFim,
                                       LocalDate dataPreAcertoInicio, LocalDate dataPreAcertoFim,
-                                      LocalDate dataAcertoInicio, LocalDate dataAcertoFim, Long cidadeId,
+                                      LocalDate dataAcertoInicio, LocalDate dataAcertoFim, Long cidadeId, TipoItem tipo,
                                       Pageable pageable){
         Specification<Consignacao> spec = comBusca(busca, modoBusca);
+
+        if (tipo != null) {
+            spec = SpecificationUtils.and(spec, (root, query, cb) -> cb.equal(root.get("tipo"), tipo));
+        }
 
         if (cidadeId != null) {
             spec = SpecificationUtils.and(spec, com.manager.app.cliente.ClienteCidadeSpecs.consignacaoDoClienteNaCidade(cidadeService.findById(cidadeId).getIbge()));
@@ -166,7 +167,7 @@ public class ConsignacaoService {
     }
 
     // versao enxuta pra listagem: nao toca em consignacao.produtos (evita carregar
-    // produto/joia/variacao/categoria/fornecedor/ncm inteiros por linha, que é o que deixava a
+    // produto/variacao/categoria/fornecedor/ncm inteiros por linha, que é o que deixava a
     // listagem lenta) - os agregados (itensCount, quantidadeTotal, valorTotal, quantidadePorCategoria)
     // vêm de duas queries de GROUP BY à parte, batendo só nos ids da página atual
     public Page<ConsignacaoResumoDTO> findAllResumo(String busca, ModoBusca modoBusca, UUID clienteId, Boolean temCliente, Boolean temAcerto, Boolean confirmada, Boolean cancelada,
@@ -175,16 +176,16 @@ public class ConsignacaoService {
                                                      LocalDate dataAcertoInicio, LocalDate dataAcertoFim,
                                                      Pageable pageable){
         return findAllResumo(busca, modoBusca, clienteId, temCliente, temAcerto, confirmada, cancelada, dataEntregaInicio, dataEntregaFim,
-                dataPreAcertoInicio, dataPreAcertoFim, dataAcertoInicio, dataAcertoFim, null, pageable);
+                dataPreAcertoInicio, dataPreAcertoFim, dataAcertoInicio, dataAcertoFim, null, null, pageable);
     }
 
     public Page<ConsignacaoResumoDTO> findAllResumo(String busca, ModoBusca modoBusca, UUID clienteId, Boolean temCliente, Boolean temAcerto, Boolean confirmada, Boolean cancelada,
                                                      LocalDate dataEntregaInicio, LocalDate dataEntregaFim,
                                                      LocalDate dataPreAcertoInicio, LocalDate dataPreAcertoFim,
-                                                     LocalDate dataAcertoInicio, LocalDate dataAcertoFim, Long cidadeId,
+                                                     LocalDate dataAcertoInicio, LocalDate dataAcertoFim, Long cidadeId, TipoItem tipo,
                                                      Pageable pageable){
         Page<Consignacao> pagina = findAll(busca, modoBusca, clienteId, temCliente, temAcerto, confirmada, cancelada,
-                dataEntregaInicio, dataEntregaFim, dataPreAcertoInicio, dataPreAcertoFim, dataAcertoInicio, dataAcertoFim, cidadeId, pageable);
+                dataEntregaInicio, dataEntregaFim, dataPreAcertoInicio, dataPreAcertoFim, dataAcertoInicio, dataAcertoFim, cidadeId, tipo, pageable);
 
         List<Long> ids = pagina.getContent().stream().map(Consignacao::getId).toList();
 
@@ -228,6 +229,7 @@ public class ConsignacaoService {
         ConsignacaoResumoDTO dto = new ConsignacaoResumoDTO();
         dto.setId(consignacao.getId());
         dto.setDescricao(consignacao.getDescricao());
+        dto.setTipo(consignacao.getTipo());
         dto.setCliente(consignacao.getCliente() != null
                 ? new ClienteResumoDTO(consignacao.getCliente().getCodigo(), consignacao.getCliente().getNome())
                 : null);
@@ -278,18 +280,12 @@ public class ConsignacaoService {
     }
 
     private void preencherItem(ConsignacaoProduto produto, ConsignacaoProdutoRequestDTO produtoRequest, TipoItem tipo){
-        validation.validarItem(tipo, produtoRequest.getProdutoId(), produtoRequest.getJoiaId(), produtoRequest.getProdutoVariacaoId());
+        validation.validarItem(tipo, produtoRequest.getProdutoId(), produtoRequest.getProdutoVariacaoId());
 
-        if (tipo == TipoItem.JOIA){
-            produto.setJoia(joiaService.findByIdAndAtivo(produtoRequest.getJoiaId()));
-            produto.setProduto(null);
-            produto.setProdutoVariacao(null);
-        } else {
-            var produtoEncontrado = produtoService.findByIdAndAtivo(produtoRequest.getProdutoId());
-            produto.setProduto(produtoEncontrado);
-            produto.setJoia(null);
-            produto.setProdutoVariacao(resolverProdutoVariacao(produtoRequest.getProdutoVariacaoId(), produtoEncontrado.getId()));
-        }
+        var produtoEncontrado = produtoService.findByIdAndAtivo(produtoRequest.getProdutoId());
+        validation.validarClasse(tipo, produtoEncontrado);
+        produto.setProduto(produtoEncontrado);
+        produto.setProdutoVariacao(resolverProdutoVariacao(produtoRequest.getProdutoVariacaoId(), produtoEncontrado.getId()));
     }
 
     private ProdutoVariacao resolverProdutoVariacao(Long produtoVariacaoId, UUID produtoId){
@@ -325,8 +321,7 @@ public class ConsignacaoService {
                 Long variacaoAtualId = produto.getProdutoVariacao() != null ? produto.getProdutoVariacao().getId() : null;
                 boolean mesmaVariacao = Objects.equals(variacaoAtualId, produtoRequest.getProdutoVariacaoId());
                 boolean mesmoProduto = produto.getProduto() != null && produto.getProduto().getId().equals(produtoRequest.getProdutoId()) && mesmaVariacao;
-                boolean mesmaJoia = produto.getJoia() != null && produto.getJoia().getId().equals(produtoRequest.getJoiaId());
-                if (mesmoProduto || mesmaJoia) {
+                if (mesmoProduto) {
                     produtoExistente = produto;
                     break;
                 }
@@ -570,10 +565,7 @@ public class ConsignacaoService {
     }
 
     private String categoriaDe(ConsignacaoProduto item){
-        if (item.getProduto() != null){
-            return item.getProduto().getCategoria() != null ? item.getProduto().getCategoria().getNome() : "";
-        }
-        return item.getJoia().getCategoria() != null ? item.getJoia().getCategoria().getNome() : "";
+        return item.getProduto().getCategoria() != null ? item.getProduto().getCategoria().getNome() : "";
     }
 
     private int indiceCategoria(String categoria, List<String> ordem){
@@ -603,9 +595,7 @@ public class ConsignacaoService {
                 .comparingInt((ConsignacaoProduto item) -> indiceCategoria(categoriaDe(item), ordemCategorias))
                 .thenComparing(item -> categoriaDe(item).toLowerCase());
 
-        Comparator<ConsignacaoProduto> porItem = joia
-                ? Comparator.comparingLong(item -> codigoNumerico(item.getJoia().getCodigo()))
-                : Comparator.comparingLong(item -> codigoNumerico(item.getProdutoVariacao() != null ? item.getProdutoVariacao().getSku() : item.getProduto().getSku()));
+        Comparator<ConsignacaoProduto> porItem = Comparator.comparingLong(item -> codigoNumerico(item.getProdutoVariacao() != null ? item.getProdutoVariacao().getSku() : item.getProduto().getSku()));
 
         produtos.sort(Comparator.comparing(ConsignacaoProduto::isExtra).thenComparing(porCategoria).thenComparing(porItem));
         return produtos;
@@ -620,13 +610,12 @@ public class ConsignacaoService {
         for (ConsignacaoProduto consignacaoProduto : ordenarProdutos(consignacao)){
             Map<String, Object> linha = new HashMap<>();
             Produto produto = consignacaoProduto.getProduto();
-            Joia joia = consignacaoProduto.getJoia();
             ProdutoVariacao variacao = consignacaoProduto.getProdutoVariacao();
             DateTimeFormatter formatter = DateTimeFormatter.ofPattern("dd/MM/yyyy");
 
-            String codigo = variacao != null ? variacao.getSku() : (produto != null ? produto.getSku() : joia.getCodigo());
-            String nome = produto != null ? produto.getNome() : joia.getNome();
-            String categoria = produto != null ? (produto.getCategoria() != null ? produto.getCategoria().getNome() : null) : (joia.getCategoria() != null ? joia.getCategoria().getNome() : null);
+            String codigo = variacao != null ? variacao.getSku() : produto.getSku();
+            String nome = produto.getNome();
+            String categoria = produto.getCategoria() != null ? produto.getCategoria().getNome() : null;
 
             linha.put("extra", consignacaoProduto.isExtra());
             linha.put("id", consignacao.getId() != null ? consignacao.getId().intValue() : null);

@@ -1,6 +1,5 @@
 package com.manager.app.consignacao.dto;
 
-import com.manager.app.joia.dto.JoiaResponseDTO;
 import com.manager.app.produto.dto.ProdutoResponseDTO;
 import com.manager.app.produto.dto.ProdutoVariacaoResponseDTO;
 import lombok.Getter;
@@ -19,5 +18,4 @@ public class ConsignacaoProdutoResponseDTO {
     private boolean extra;
     private ProdutoResponseDTO produto;
     private ProdutoVariacaoResponseDTO produtoVariacao;
-    private JoiaResponseDTO joia;
 }
