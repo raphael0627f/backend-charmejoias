@@ -69,6 +69,7 @@ public class AcertoConsignacao {
 
     AcertoConsignacaoProduto devolvidoDe(ConsignacaoProduto item){
         for (AcertoConsignacaoProduto devolvido : produtos) {
+            if (item.isExtra() != devolvido.isExtra()) continue;
             Long variacaoItemId = item.getProdutoVariacao() != null ? item.getProdutoVariacao().getId() : null;
             Long variacaoDevolvidoId = devolvido.getProdutoVariacao() != null ? devolvido.getProdutoVariacao().getId() : null;
             boolean mesmoProduto = item.getProduto() != null && devolvido.getProduto() != null

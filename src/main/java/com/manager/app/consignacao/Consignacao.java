@@ -15,6 +15,7 @@ import com.manager.app.usuario.Usuario;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -82,6 +83,17 @@ public class Consignacao {
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "updated_by_id")
     private Usuario updatedBy;
+
+    // itens da lista normal e itens extras (regra app.regras.permitir-produtos-extras); os totais abaixo somam TODOS os itens
+    @JsonIgnore
+    public List<ConsignacaoProduto> getProdutosNormais() {
+        return produtos.stream().filter(p -> !p.isExtra()).toList();
+    }
+
+    @JsonIgnore
+    public List<ConsignacaoProduto> getProdutosExtras() {
+        return produtos.stream().filter(ConsignacaoProduto::isExtra).toList();
+    }
 
     public Integer getQuantidadeTotal() {
         return produtos.stream().mapToInt(ConsignacaoProduto::getQuantidade).sum();

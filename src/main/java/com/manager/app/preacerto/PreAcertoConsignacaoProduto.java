@@ -23,6 +23,9 @@ public class PreAcertoConsignacaoProduto {
 
     private Integer quantidade;
 
+    @Column(nullable = false)
+    private boolean extra = false;
+
     @Column(precision = 10, scale = 2)
     private BigDecimal preco;
 

@@ -23,6 +23,10 @@ public class ConsignacaoProduto {
 
     private Integer quantidade;
 
+    // produto extra: fora da lista normal (regra app.regras.permitir-produtos-extras)
+    @Column(nullable = false)
+    private boolean extra = false;
+
     @Column(precision = 10, scale = 2)
     private BigDecimal preco;
 

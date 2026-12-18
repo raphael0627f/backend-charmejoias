@@ -95,6 +95,8 @@ public class ConfiguracaoEmpresaProperties {
         private boolean impressoMostraDataCriacao;
         // true = a etiqueta de produto (sem variação) imprime a referência do produto no lugar do SKU
         private boolean etiquetaImprimeReferencia;
+        // true = a consignação, o pré-acerto e o acerto aceitam produtos extras (itens fora da lista normal, marcados "Extra")
+        private boolean permitirProdutosExtras;
     }
 
     @Getter

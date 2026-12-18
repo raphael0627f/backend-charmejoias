@@ -15,7 +15,7 @@ import java.math.BigDecimal;
 @Setter
 @NoArgsConstructor
 @AllArgsConstructor
-@JsonPropertyOrder({ "produto", "produtoVariacao", "joia", "quantidade", "preco", "valorTotal" })
+@JsonPropertyOrder({ "produto", "produtoVariacao", "joia", "quantidade", "preco", "valorTotal", "extra" })
 public class ProdutoVendidoDTO {
 
     private Produto produto;
@@ -24,4 +24,5 @@ public class ProdutoVendidoDTO {
     private Integer quantidade;
     private BigDecimal preco;
     private BigDecimal valorTotal;
+    private boolean extra;
 }

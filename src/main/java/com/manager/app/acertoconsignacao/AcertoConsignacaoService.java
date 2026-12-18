@@ -53,6 +53,7 @@ public class AcertoConsignacaoService {
     private final ProdutoService produtoService;
     private final JoiaService joiaService;
     private final ConsignacaoValidation consignacaoValidation;
+    private final com.manager.app.configuracao.ConfiguracaoEmpresaProperties configuracaoEmpresa;
     private final com.manager.app.usuario.UsuarioResumoMapper usuarioResumoMapper;
     private final UsuarioAuditorAware usuarioAuditorAware;
     private final com.manager.app.financeiro.ContaReceberRepository contaReceberRepository;
@@ -206,7 +207,7 @@ public class AcertoConsignacaoService {
 
             if (quantidadeVendida > 0) {
                 BigDecimal valorTotal = item.getPreco().multiply(BigDecimal.valueOf(quantidadeVendida));
-                vendidos.add(new ProdutoVendidoDTO(item.getProduto(), item.getProdutoVariacao(), item.getJoia(), quantidadeVendida, item.getPreco(), valorTotal));
+                vendidos.add(new ProdutoVendidoDTO(item.getProduto(), item.getProdutoVariacao(), item.getJoia(), quantidadeVendida, item.getPreco(), valorTotal, item.isExtra()));
             }
         }
 
@@ -246,8 +247,16 @@ public class AcertoConsignacaoService {
         return variacao;
     }
 
-    private ConsignacaoProduto buscarItemNaConsignacao(Consignacao consignacao, Produto produto, ProdutoVariacao produtoVariacao, Joia joia){
+    // com a regra desligada (padrão da Charme) a API recusa qualquer item marcado como extra
+    private void exigirExtrasSeHouver(AcertoConsignacaoRequestDTO request){
+        if (request.getProdutos() != null && request.getProdutos().stream().anyMatch(AcertoConsignacaoProdutoRequestDTO::isExtra)) {
+            ConsignacaoValidation.exigirExtrasHabilitados(configuracaoEmpresa);
+        }
+    }
+
+    private ConsignacaoProduto buscarItemNaConsignacao(Consignacao consignacao, Produto produto, ProdutoVariacao produtoVariacao, Joia joia, boolean extra){
         for (ConsignacaoProduto item : consignacao.getProdutos()) {
+            if (item.isExtra() != extra) continue;
             Long variacaoItemId = item.getProdutoVariacao() != null ? item.getProdutoVariacao().getId() : null;
             Long variacaoNovaId = produtoVariacao != null ? produtoVariacao.getId() : null;
             boolean mesmoProduto = produto != null && item.getProduto() != null
@@ -275,7 +284,7 @@ public class AcertoConsignacaoService {
             produtoVariacao = resolverProdutoVariacao(produtoRequest.getProdutoVariacaoId(), produto.getId());
         }
 
-        ConsignacaoProduto itemConsignacao = buscarItemNaConsignacao(consignacao, produto, produtoVariacao, joia);
+        ConsignacaoProduto itemConsignacao = buscarItemNaConsignacao(consignacao, produto, produtoVariacao, joia, produtoRequest.isExtra());
 
         if (produtoRequest.getQuantidade() == null || produtoRequest.getQuantidade() <= 0) {
             throw new ItemInvalidoException("A quantidade devolvida deve ser maior que zero.");
@@ -287,6 +296,7 @@ public class AcertoConsignacaoService {
         item.setProduto(produto);
         item.setProdutoVariacao(produtoVariacao);
         item.setJoia(joia);
+        item.setExtra(produtoRequest.isExtra());
         item.setQuantidade(produtoRequest.getQuantidade());
     }
 
@@ -299,6 +309,7 @@ public class AcertoConsignacaoService {
         }
 
         validarConsignacaoDisponivel(consignacao.getId());
+        exigirExtrasSeHouver(request);
 
         AcertoConsignacao acerto = new AcertoConsignacao();
         acerto.setConsignacao(consignacao);
@@ -327,6 +338,7 @@ public class AcertoConsignacaoService {
         for (AcertoConsignacaoProdutoRequestDTO item : itens) {
             AcertoConsignacaoProduto existente = null;
             for (AcertoConsignacaoProduto p : atual.getProdutos()) {
+                if (p.isExtra() != item.isExtra()) continue;
                 Long variacaoAtualId = p.getProdutoVariacao() != null ? p.getProdutoVariacao().getId() : null;
                 boolean mesmoProduto = p.getProduto() != null && p.getProduto().getId().equals(item.getProdutoId())
                         && Objects.equals(variacaoAtualId, item.getProdutoVariacaoId());
@@ -356,6 +368,7 @@ public class AcertoConsignacaoService {
             throw new ItemInvalidoException(MENSAGEM_COM_TITULO);
         }
 
+        exigirExtrasSeHouver(request);
         Consignacao consignacao = acertoUpdate.getConsignacao();
 
         acertoUpdate.setPreAcerto(resolverPreAcerto(request.getPreAcertoId()));
@@ -368,6 +381,7 @@ public class AcertoConsignacaoService {
             AcertoConsignacaoProduto produtoExistente = null;
 
             for (AcertoConsignacaoProduto produto : acertoUpdate.getProdutos()) {
+                if (produto.isExtra() != produtoRequest.isExtra()) continue;
                 Long variacaoAtualId = produto.getProdutoVariacao() != null ? produto.getProdutoVariacao().getId() : null;
                 boolean mesmaVariacao = Objects.equals(variacaoAtualId, produtoRequest.getProdutoVariacaoId());
                 boolean mesmoProduto = produto.getProduto() != null && produto.getProduto().getId().equals(produtoRequest.getProdutoId()) && mesmaVariacao;

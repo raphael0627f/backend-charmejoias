@@ -24,7 +24,7 @@ public record ConfiguracaoEmpresaDTO(Empresa empresa, Marca marca, Modulos modul
 
     public record Regras(String ncmPadrao, String unidadePadrao, boolean referenciaObrigatoriaEmVariavel, boolean datasConsignacaoObrigatorias,
                          boolean mostrarDataPreAcertoNaConsignacao, boolean mostrarPreAcertoNoAcerto, boolean impressoMostraDataCriacao,
-                         boolean etiquetaImprimeReferencia) {
+                         boolean etiquetaImprimeReferencia, boolean permitirProdutosExtras) {
     }
 
     public record ImpressoConsignacao(String tipo, String rotulo) {

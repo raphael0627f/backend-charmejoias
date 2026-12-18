@@ -83,9 +83,9 @@ public class IndicadorConsignacaoRepository {
 
     // quantidade devolvida de cada item da consignação no acerto (mesma regra de AcertoConsignacao.devolvidoDe: mesmo produto+variação ou mesma joia).
     // Devolvidos agregados UMA vez (hash join) em vez de uma subconsulta por item: em produção são ~30 mil itens devolvidos e ~700 mil itens de consignação.
-    private static final String DEVOLVIDO = "LEFT JOIN (SELECT acerto_consignacao_id, produto_id, COALESCE(produto_variacao_id, 0) AS variacao, SUM(quantidade) AS qtd FROM acertos_consignacao_produtos "
-            + "WHERE produto_id IS NOT NULL GROUP BY acerto_consignacao_id, produto_id, COALESCE(produto_variacao_id, 0)) dp ON dp.acerto_consignacao_id = a.id AND dp.produto_id = cp.produto_id "
-            + "AND dp.variacao = COALESCE(cp.produto_variacao_id, 0) "
+    private static final String DEVOLVIDO = "LEFT JOIN (SELECT acerto_consignacao_id, produto_id, COALESCE(produto_variacao_id, 0) AS variacao, extra, SUM(quantidade) AS qtd FROM acertos_consignacao_produtos "
+            + "WHERE produto_id IS NOT NULL GROUP BY acerto_consignacao_id, produto_id, COALESCE(produto_variacao_id, 0), extra) dp ON dp.acerto_consignacao_id = a.id AND dp.produto_id = cp.produto_id "
+            + "AND dp.variacao = COALESCE(cp.produto_variacao_id, 0) AND dp.extra = cp.extra "
             + "LEFT JOIN (SELECT acerto_consignacao_id, joia_id, SUM(quantidade) AS qtd FROM acertos_consignacao_produtos WHERE joia_id IS NOT NULL GROUP BY acerto_consignacao_id, joia_id) dj "
             + "ON dj.acerto_consignacao_id = a.id AND dj.joia_id = cp.joia_id";
 

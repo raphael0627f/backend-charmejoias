@@ -26,12 +26,16 @@ public interface ConsignacaoMapper {
     @Mapping(target = "updatedAt", ignore = true)
     @Mapping(target = "createdBy", ignore = true)
     @Mapping(target = "updatedBy", ignore = true)
+    @Mapping(target = "produtos", ignore = true)
     Consignacao toEntity(ConsignacaoRequestDTO dto);
 
     @Mapping(target = "clienteId", ignore = true)
     @Mapping(target = "mostruarioId", ignore = true)
+    @Mapping(target = "produtosExtras", ignore = true)
     ConsignacaoRequestDTO toDTO(Consignacao entity);
 
+    @Mapping(target = "produtos", source = "produtosNormais")
+    @Mapping(target = "produtosExtras", source = "produtosExtras")
     ConsignacaoResponseDTO toResponseDTO(Consignacao entity);
 
     // produto/produtoVariacao/joia sao resolvidos por id no service, id nasce no banco
