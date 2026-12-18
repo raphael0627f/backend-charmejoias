@@ -54,7 +54,7 @@ class ConfiguracaoEmpresaPropertiesTest {
         assertThat(r.isReferenciaObrigatoriaEmVariavel()).isTrue();
         assertThat(r.isDatasConsignacaoObrigatorias()).isTrue();
         assertThat(r.isMostrarDataPreAcertoNaConsignacao()).isTrue();
-        assertThat(r.isMostrarPreAcertoNoAcerto()).isFalse();
+        assertThat(r.isMostrarPreAcertoNoAcerto()).isTrue();
         assertThat(r.isImpressoMostraDataCriacao()).isTrue();
         // o que o perfil não menciona continua o padrão
         assertThat(beijo.getImpressos().getConsignacao()).hasSize(2);
