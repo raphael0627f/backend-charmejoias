@@ -43,3 +43,11 @@ V97: cada joia vira produto de classe JOIA com o **mesmo id** (`codigo`->`sku`, 
 - **(b) Mensagem e status**: ver a seção 1 (400, texto literal, formato `menssage`).
 - **Pedido tipo JOIA**: a tela fica para a fatia D, mas o backend já aceita pedido tipo JOIA com itens de produto de classe JOIA e valida a classe (mesma regra e mesma mensagem). Pedido tipo JOIA continua sem item avulso.
 - **(c) Dados sintéticos de teste** (mantidos na instância `dev,beijo`, porta 8081): ver a seção 9, preenchida quando o backend estiver no ar.
+
+## 9. Dados sintéticos de teste (instância `dev,beijo`, porta 8081; banco de dev local, mantidos)
+Login local de desenvolvimento. Todos os dados são sintéticos.
+- Cliente: `c0000000-0000-0000-0000-0000000000c1` ("Cliente sintetico 2E-C"); mostruário id 1.
+- Produtos classe JOIA: SKU `ZC01J` (id `f7427cf8-e484-42bd-8749-7ba4533c46cb`), `ZC02J` (id `eb6ac7e6-40c1-41cd-8023-5f61ffe4cc77`) e `ZC03J` (id `4db9f5c0-48fe-47a2-a387-77f3208029ab`, sem código de barras e sem variação = "joia migrada"). Produto classe PRODUTO: `ZC04P` (id `a772cc0a-01b2-4fc5-b137-b5cf2f3690dd`).
+- Consignação tipo JOIA 9325 (ZC01J x3 e ZC02J x2, confirmada), com pré-acerto 447 e acerto 378 (devolução de 1 ZC01J). Consignação tipo JOIA 9326 = "antiga migrada" (só ZC03J x4, confirmada).
+- Pedido tipo JOIA 473 (ZC02J x2). Pedido PRODUTO 474 com item avulso e consignação PRODUTO 9327 (criados na 8080).
+- Erros reais de classe: consignação PRODUTO com ZC01J -> 400 "O produto ZC01J é da classe JOIA e não pode ser usado em uma consignação do tipo PRODUTO."; pedido JOIA com ZC04P -> 400 "...em um pedido do tipo JOIA."
