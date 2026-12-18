@@ -36,11 +36,15 @@ public class ConfiguracaoEmpresaProperties {
         private String corPrimaria;
         // variação escura da cor primária, usada em texto e links sobre fundo claro (e-mails)
         private String corPrimariaEscura;
+        // cor secundária opcional (ex.: marrom da identidade); vazia = a empresa não define e o front mantém o visual padrão
+        private String corSecundaria;
         private String tituloAba;
         private String descricao;
         // imagens como recurso do Spring: classpath:/images/x.png ou file:/caminho/x.png
         private String logo;
         private String icone;
+        // ícone da aba do navegador; vazio = usa o ícone da marca
+        private String favicon;
         private String logoRelatorio;
     }
 

@@ -89,6 +89,9 @@ class ConfiguracaoEmpresaEndpointTest {
                 .andExpect(jsonPath("$.marca.descricao").value("Gestão de consignações, pedidos e acertos"))
                 .andExpect(jsonPath("$.marca.logoUrl").value("/configuracao-empresa/logo"))
                 .andExpect(jsonPath("$.marca.iconeUrl").value("/configuracao-empresa/icone"))
+                .andExpect(jsonPath("$.marca.faviconUrl").value("/configuracao-empresa/favicon"))
+                .andExpect(jsonPath("$.marca.corPrimariaEscura").value("#7A5C00"))
+                .andExpect(jsonPath("$.marca.corSecundaria").doesNotExist())
                 .andExpect(jsonPath("$.modulos.pedidos").value(true))
                 .andExpect(jsonPath("$.modulos.planejadorRota").value(true))
                 .andExpect(jsonPath("$.modulos.fluxoCaixa").value(true))
@@ -132,6 +135,8 @@ class ConfiguracaoEmpresaEndpointTest {
     void imagensDaMarcaSaemSemLogin() throws Exception {
         mvc.perform(get("/configuracao-empresa/logo")).andExpect(status().isOk()).andExpect(content().contentType("image/png"));
         mvc.perform(get("/configuracao-empresa/icone")).andExpect(status().isOk()).andExpect(content().contentType("image/png"));
+        // favicon padrão da Charme: o mesmo arquivo .ico que o front usava, servido como image/x-icon
+        mvc.perform(get("/configuracao-empresa/favicon")).andExpect(status().isOk()).andExpect(content().contentType("image/x-icon"));
     }
 
     @Test

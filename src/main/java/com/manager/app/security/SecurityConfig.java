@@ -39,7 +39,7 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/auth/login", "/auth/refresh", "/error").permitAll()
                         // configuração da instalação (nome, marca, módulos): pública e somente leitura, sem segredos
-                        .requestMatchers(HttpMethod.GET, "/configuracao-empresa", "/configuracao-empresa/logo", "/configuracao-empresa/icone").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/configuracao-empresa", "/configuracao-empresa/logo", "/configuracao-empresa/icone", "/configuracao-empresa/favicon").permitAll()
                         .anyRequest().authenticated())
                 .exceptionHandling(eh -> eh
                         .authenticationEntryPoint((request, response, ex) ->

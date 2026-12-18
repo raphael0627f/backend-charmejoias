@@ -17,6 +17,7 @@ public class ConfiguracaoEmpresaService {
 
     static final String CAMINHO_LOGO = "/configuracao-empresa/logo";
     static final String CAMINHO_ICONE = "/configuracao-empresa/icone";
+    static final String CAMINHO_FAVICON = "/configuracao-empresa/favicon";
 
     private final ConfiguracaoEmpresaProperties propriedades;
     private final ResourceLoader resourceLoader;
@@ -32,7 +33,8 @@ public class ConfiguracaoEmpresaService {
         var r = propriedades.getRegras();
         return new ConfiguracaoEmpresaDTO(
                 new ConfiguracaoEmpresaDTO.Empresa(e.getNome(), e.getNomeCurto(), e.getSegmento()),
-                new ConfiguracaoEmpresaDTO.Marca(m.getCorPrimaria(), m.getTituloAba(), m.getDescricao(), CAMINHO_LOGO, CAMINHO_ICONE),
+                new ConfiguracaoEmpresaDTO.Marca(m.getCorPrimaria(), m.getTituloAba(), m.getDescricao(), CAMINHO_LOGO, CAMINHO_ICONE,
+                        m.getCorPrimariaEscura(), vazioParaNulo(m.getCorSecundaria()), CAMINHO_FAVICON),
                 new ConfiguracaoEmpresaDTO.Modulos(mo.isPedidos(), mo.isAgenda(), mo.isPlanejadorRota(), mo.isFluxoCaixa(), mo.isFinanceiro(), mo.isInfinitepay(),
                         mo.isNotaFiscal(), mo.isSpc(), mo.isMontagem(), mo.isMostruario(), mo.isIndicadores(), mo.isBackup(), mo.isJoias()),
                 new ConfiguracaoEmpresaDTO.Regras(r.getNcmPadrao(), r.getUnidadePadrao(), r.isReferenciaObrigatoriaEmVariavel(), r.isDatasConsignacaoObrigatorias(),
@@ -56,6 +58,16 @@ public class ConfiguracaoEmpresaService {
 
     public Optional<Imagem> icone() {
         return carregar(propriedades.getMarca().getIcone());
+    }
+
+    // favicon próprio da empresa; sem ele, vale o ícone da marca
+    public Optional<Imagem> favicon() {
+        String favicon = propriedades.getMarca().getFavicon();
+        return carregar(favicon == null || favicon.isBlank() ? propriedades.getMarca().getIcone() : favicon);
+    }
+
+    private static String vazioParaNulo(String valor) {
+        return valor == null || valor.isBlank() ? null : valor.trim();
     }
 
     // logo dos relatórios (nulo = o relatório sai sem logo)

@@ -17,6 +17,8 @@ class ConfiguracaoEmpresaPropertiesTest {
         assertThat(config.getMarca().getCorPrimaria()).isEqualTo("#d4af37");
         assertThat(config.getMarca().getCorPrimariaEscura()).isEqualTo("#7A5C00");
         assertThat(config.getMarca().getTituloAba()).isEqualTo("ERP Manager");
+        assertThat(config.getMarca().getCorSecundaria()).isNullOrEmpty();
+        assertThat(config.getMarca().getFavicon()).isEqualTo("classpath:/images/favicon_charme.ico");
         assertThat(config.getMarca().getDescricao()).isEqualTo("Gestão de consignações, pedidos e acertos");
     }
 
@@ -52,6 +54,12 @@ class ConfiguracaoEmpresaPropertiesTest {
         var beijo = ConfiguracaoTestes.comPerfil("beijo");
         assertThat(beijo.getEmpresa().getNome()).isEqualTo("Beijo");
         assertThat(beijo.getMarca().getCorPrimaria()).isEqualTo("#ff0a5e");
+        assertThat(beijo.getMarca().getCorPrimariaEscura()).isEqualTo("#e8004f");
+        assertThat(beijo.getMarca().getCorSecundaria()).isEqualTo("#90573f");
+        assertThat(beijo.getMarca().getLogo()).isEqualTo("classpath:/images/logo_marca_beijo.png");
+        assertThat(beijo.getMarca().getIcone()).isEqualTo("classpath:/images/icone_beijo.png");
+        assertThat(beijo.getMarca().getFavicon()).isEqualTo("classpath:/images/favicon_beijo.png");
+        assertThat(beijo.getMarca().getLogoRelatorio()).isEqualTo("classpath:/images/logo_beijo.png");
         var r = beijo.getRegras();
         assertThat(r.getNcmPadrao()).isEqualTo("00000000");
         assertThat(r.getUnidadePadrao()).isEqualTo("UN");

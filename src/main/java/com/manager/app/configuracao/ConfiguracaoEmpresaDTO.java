@@ -9,7 +9,8 @@ public record ConfiguracaoEmpresaDTO(Empresa empresa, Marca marca, Modulos modul
     public record Empresa(String nome, String nomeCurto, String segmento) {
     }
 
-    public record Marca(String corPrimaria, String tituloAba, String descricao, String logoUrl, String iconeUrl) {
+    public record Marca(String corPrimaria, String tituloAba, String descricao, String logoUrl, String iconeUrl,
+                       String corPrimariaEscura, String corSecundaria, String faviconUrl) {
     }
 
     public record Modulos(boolean pedidos, boolean agenda, boolean planejadorRota, boolean fluxoCaixa, boolean financeiro, boolean infinitepay,

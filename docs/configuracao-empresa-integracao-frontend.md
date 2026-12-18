@@ -12,7 +12,8 @@ A instalação deixa de ter nome, marca, módulos e padrões fixos no código. T
 {
   "empresa": { "nome": "Charme Joias", "nomeCurto": "Charme", "segmento": "semijoias" },
   "marca": { "corPrimaria": "#d4af37", "tituloAba": "ERP Manager", "descricao": "Gestão de consignações, pedidos e acertos",
-             "logoUrl": "/configuracao-empresa/logo", "iconeUrl": "/configuracao-empresa/icone" },
+             "logoUrl": "/configuracao-empresa/logo", "iconeUrl": "/configuracao-empresa/icone",
+             "faviconUrl": "/configuracao-empresa/favicon", "corPrimariaEscura": "#7A5C00", "corSecundaria": null },
   "modulos": { "pedidos": true, "agenda": true, "planejadorRota": true, "fluxoCaixa": true, "financeiro": true, "infinitepay": true,
                "notaFiscal": true, "spc": true, "montagem": true, "mostruario": true, "indicadores": true, "backup": true },
   "regras": { "ncmPadrao": "71171900", "unidadePadrao": "", "referenciaObrigatoriaEmVariavel": true },
@@ -147,3 +148,9 @@ Migration `V94` (idempotente, `ADD COLUMN IF NOT EXISTS extra BOOLEAN NOT NULL D
 - Com o módulo desligado, todos os endpoints `/acertos-joia/**` respondem `404` genérico ("Recurso não encontrado."), como os demais módulos. O menu e as rotas do front devem ficar ocultos nesse caso (e exigir a permissão `ACERTO_JOIA_GERENCIAR`).
 - A listagem e o detalhe do Acerto Joias já devolvem `createdBy`, `updatedBy`, `createdAt` e `updatedAt` (sem mudança de contrato).
 - Impresso do Acerto Joias (`GET /acertos-joia/{id}/relatorio` e `/relatorio-final`): a página de cada consignação agora imprime os dados reais (cliente, endereço, produtos, quantidades e valores); antes os campos tinham nomes do sistema legado e saíam vazios. Campos ausentes do cliente saem em branco, nunca "null". Sem mudança de contrato (só o PDF).
+
+## Marca (etapa 2F): campos novos
+- `marca.corPrimariaEscura`: variação escura da primária (Charme `#7A5C00`; Beijo `#e8004f`, 4,6:1 sobre branco, enquanto `#ff0a5e` mede 3,8:1). Já usada nos e-mails; o front pode usá-la para fundos de botão e links sobre fundo claro quando atingir 4,5:1, ou calcular o tom legível por conta própria.
+- `marca.corSecundaria`: cor secundária **opcional**. É `null` quando a empresa não define (Charme, padrão): o front mantém o visual atual (`--brand-brown` do próprio tema, `#90573f`) e não aplica o degradê do login. Beijo: `#90573f`. Propriedade `app.marca.cor-secundaria` (env `APP_MARCA_COR_SECUNDARIA`).
+- `marca.faviconUrl` = `/configuracao-empresa/favicon` (relativo à raiz da API; o front prefixa `/backend`). `GET /configuracao-empresa/favicon` é público, cache de 10 min, com o tipo conforme a extensão do arquivo (`.ico` = `image/x-icon`, `.png` = `image/png`). Padrão da Charme: `classpath:/images/favicon_charme.ico`, o mesmo arquivo `favicon.ico` que o front usava (idêntico byte a byte), portanto a aba da Charme não muda; se `app.marca.favicon` for esvaziado, devolve o ícone da marca (`/icone`).
+- Beijo: `app.marca.logo/icone/favicon` apontam para `classpath:/images/logo_marca_beijo.png`, `icone_beijo.png` e `favicon_beijo.png` (copiados do front da Beijo). `app.marca.logo-relatorio` da Beijo = `classpath:/images/logo_beijo.png` (arquivo próprio que já existia e que os impressos de consignação da Beijo já usam); antes, os relatórios de pedido e de montagem da Beijo saíam com o logo da Charme.
