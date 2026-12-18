@@ -30,8 +30,8 @@ class ConfiguracaoEmpresaPropertiesTest {
     @Test
     void regrasPadrao() {
         assertThat(config.getRegras().getNcmPadrao()).isEqualTo("71171900");
-        assertThat(config.getRegras().getUnidadePadrao()).isEqualTo("UN");
-        assertThat(config.getRegras().isReferenciaObrigatoriaEmVariavel()).isFalse();
+        assertThat(config.getRegras().getUnidadePadrao()).isEmpty();
+        assertThat(config.getRegras().isReferenciaObrigatoriaEmVariavel()).isTrue();
     }
 
     @Test

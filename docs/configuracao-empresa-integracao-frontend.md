@@ -15,7 +15,7 @@ A instalação deixa de ter nome, marca, módulos e padrões fixos no código. T
              "logoUrl": "/configuracao-empresa/logo", "iconeUrl": "/configuracao-empresa/icone" },
   "modulos": { "pedidos": true, "agenda": true, "planejadorRota": true, "fluxoCaixa": true, "financeiro": true, "infinitepay": true,
                "notaFiscal": true, "spc": true, "montagem": true, "mostruario": true, "indicadores": true, "backup": true },
-  "regras": { "ncmPadrao": "71171900", "unidadePadrao": "UN", "referenciaObrigatoriaEmVariavel": false },
+  "regras": { "ncmPadrao": "71171900", "unidadePadrao": "", "referenciaObrigatoriaEmVariavel": true },
   "impressosConsignacao": [ { "tipo": "PADRAO", "rotulo": "Charme Jóias" }, { "tipo": "JOIAS", "rotulo": "Beijo Semi-Joias" } ],
   "links": [ { "rotulo": "Encomendas", "url": "https://..." } ]
 }
@@ -24,7 +24,7 @@ A instalação deixa de ter nome, marca, módulos e padrões fixos no código. T
 - Só o `GET` é público; qualquer outro método ou rota continua exigindo login. Nenhum segredo, e-mail ou dado pessoal é exposto (os arquivos de cabeçalho/rodapé dos impressos ficam só no servidor).
 - `impressosConsignacao`: mesma ordem e rótulos dos botões atuais; `tipo` é o valor do parâmetro `tipo` de `GET /consignacoes/{id}/relatorio` (`PADRAO` ou `JOIAS`).
 - `links`: lista da página `/links` (`rotulo`, `url`), com os valores atuais como padrão.
-- `regras.ncmPadrao` / `unidadePadrao`: substituem o `NCM_PADRAO = "71171900"` fixo do front. `referenciaObrigatoriaEmVariavel` é só estrutura nesta etapa.
+- `regras.ncmPadrao` substitui o `NCM_PADRAO = "71171900"` fixo do front. `unidadePadrao` vem **vazia** (`""`) na Charme: sem unidade padrão, o campo não é preenchido. `referenciaObrigatoriaEmVariavel` é `true` na Charme (hoje a referência já é obrigatória na variação); nesta etapa é só o valor exposto, o front é quem aplica.
 
 ## Módulos
 
