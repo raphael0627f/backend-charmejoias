@@ -43,6 +43,11 @@ public class Produto {
     @Enumerated(EnumType.STRING)
     private TipoProduto tipo;
 
+    // PRODUTO (padrão) ou JOIA; não muda depois de criado. A variação copia a classe do pai.
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
+    private ClasseProduto classe = ClasseProduto.PRODUTO;
+
     private String imagemUrl;
 
     @Column(precision = 10, scale = 2)
@@ -99,6 +104,9 @@ public class Produto {
 
     public void adicionarVariacao(ProdutoVariacao variacao) {
         variacao.setProduto(this);
+        if (this.classe != null) {
+            variacao.setClasse(this.classe);
+        }
         this.variacoes.add(variacao);
     }
 

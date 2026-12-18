@@ -32,6 +32,9 @@ public class ProdutoRequestDTO {
     @NotNull(message = "O campo Tipo é obrigatório.")
     private TipoProduto tipo;
 
+    // opcional: ausente = PRODUTO (na edição, ausente = mantém a classe atual)
+    private com.manager.app.produto.ClasseProduto classe;
+
     private BigDecimal precoCusto;
 
     private BigDecimal precoVenda;

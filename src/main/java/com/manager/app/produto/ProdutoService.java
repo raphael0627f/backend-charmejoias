@@ -56,12 +56,41 @@ public class ProdutoService {
     private final ProdutoValidation validation;
     private final GrupoValidation grupoValidation;
     private final ProdutoImagemStorageService imagemStorageService;
+    private final com.manager.app.configuracao.ConfiguracaoEmpresaProperties configuracao;
 
     private static final Pattern CODIGO_NUMERICO = Pattern.compile("^\\d{4}$");
     private static final int TAMANHO_CODIGO_BARRAS = 5;
 
-    public Page<Produto> findAll(String busca, ModoBusca modoBusca, Boolean ativo, Long categoriaId, Long fornecedorId, List<Long> gruposIds, Pageable pageable){
+    // classe ausente = PRODUTO (a empresa sem o módulo de joias nunca vê mudança)
+    public static ClasseProduto classeOuPadrao(ClasseProduto classe){
+        return classe == null ? ClasseProduto.PRODUTO : classe;
+    }
+
+    // com o módulo de joias desligado, a API recusa qualquer operação na classe JOIA (400)
+    private void exigirClasseDisponivel(ClasseProduto classe){
+        if (classe == ClasseProduto.JOIA && !configuracao.getModulos().isJoias()) {
+            throw new ItemInvalidoException("O cadastro de joias não está habilitado para esta empresa.");
+        }
+    }
+
+    // gravação exige a permissão da classe: PRODUTO_GERENCIAR para produto, JOIA_GERENCIAR para joia.
+    // O controller já exige uma das duas; sem usuário autenticado (chamada interna) não há o que checar.
+    private void exigirPermissaoDaClasse(ClasseProduto classe){
+        var autenticacao = org.springframework.security.core.context.SecurityContextHolder.getContext().getAuthentication();
+        if (autenticacao == null) return;
+        String necessaria = classe == ClasseProduto.JOIA ? "JOIA_GERENCIAR" : "PRODUTO_GERENCIAR";
+        if (autenticacao.getAuthorities().stream().noneMatch(a -> necessaria.equals(a.getAuthority()))) {
+            throw new org.springframework.security.access.AccessDeniedException(
+                    "Você não tem permissão para gerenciar " + (classe == ClasseProduto.JOIA ? "joias." : "produtos."));
+        }
+    }
+
+    public Page<Produto> findAll(String busca, ModoBusca modoBusca, Boolean ativo, Long categoriaId, Long fornecedorId, List<Long> gruposIds, ClasseProduto classeInformada, Pageable pageable){
+        ClasseProduto classe = classeOuPadrao(classeInformada);
+        exigirClasseDisponivel(classe);
         Specification<Produto> spec = comBusca(busca, modoBusca);
+        Specification<Produto> classeSpec = (root, query, cb) -> cb.equal(root.get("classe"), classe);
+        spec = spec == null ? classeSpec : spec.and(classeSpec);
 
         if (ativo != null) {
             Specification<Produto> ativoSpec = (root, query, cb) -> cb.equal(root.get("ativo"), ativo);
@@ -118,18 +147,20 @@ public class ProdutoService {
     }
 
     public Produto findBySku(String sku){
-        return repository.findBySkuAndAtivoTrue(sku).orElseThrow(() -> new ObjetoNaoEncontradoException("Produto não encontrado. SKU: " + sku));
+        return repository.findBySkuAndClasseAndAtivoTrue(sku, ClasseProduto.PRODUTO).orElseThrow(() -> new ObjetoNaoEncontradoException("Produto não encontrado. SKU: " + sku));
     }
 
     // busca exata pra bipagem de código de barras (Consignações, Pré-acertos, Nota Fiscal, Pedidos,
     // Etiquetas): tenta por sku/codigoBarras primeiro (produto ou variação), só cai pra referência se
     // não achar nada - mesmo comportamento que já existia replicado nos formulários do frontend
-    public List<Produto> buscarExata(String termo){
-        List<Produto> porSkuOuCodigoBarras = repository.buscarExataPorSkuOuCodigoBarras(termo);
+    public List<Produto> buscarExata(String termo, ClasseProduto classeInformada){
+        ClasseProduto classe = classeOuPadrao(classeInformada);
+        exigirClasseDisponivel(classe);
+        List<Produto> porSkuOuCodigoBarras = repository.buscarExataPorSkuOuCodigoBarras(termo, classe);
         if (!porSkuOuCodigoBarras.isEmpty()) {
             return porSkuOuCodigoBarras;
         }
-        return repository.buscarExataPorReferencia(termo);
+        return repository.buscarExataPorReferencia(termo, classe);
     }
 
     public ProdutoVariacao findVariacaoById(Long id){
@@ -137,18 +168,20 @@ public class ProdutoService {
     }
 
     public String proximoSku(){
-        return proximoSku(null);
+        return proximoSku(null, null);
     }
 
     // quando uma letra é informada, o SKU sugerido passa a ser "<número><LETRA>"
     // (ex.: "0001G") — o número é o próximo ainda não usado por nenhum SKU
     // (de produto ou de variação) terminado nessa mesma letra, diferente do
     // fluxo sem letra, que só olha o prefixo numérico de 4 dígitos.
-    public String proximoSku(String letra){
+    public String proximoSku(String letra, ClasseProduto classeInformada){
+        ClasseProduto classe = classeOuPadrao(classeInformada);
+        exigirClasseDisponivel(classe);
         String letraNormalizada = letra == null ? "" : letra.trim().toUpperCase();
         if (letraNormalizada.isEmpty()) {
             Set<Integer> usados = new HashSet<>();
-            for (String sku : repository.findAllSkus()) {
+            for (String sku : repository.findAllSkusByClasse(classe)) {
                 if (sku == null || sku.length() < 4) continue;
                 String prefixo = sku.substring(0, 4);
                 if (CODIGO_NUMERICO.matcher(prefixo).matches()) {
@@ -164,10 +197,10 @@ public class ProdutoService {
         }
 
         Set<String> skusExistentes = new HashSet<>();
-        for (String sku : repository.findAllSkus()) {
+        for (String sku : repository.findAllSkusByClasse(classe)) {
             if (sku != null) skusExistentes.add(sku.trim().toUpperCase());
         }
-        for (String sku : produtoVariacaoRepository.findAllSkus()) {
+        for (String sku : produtoVariacaoRepository.findAllSkusByClasse(classe)) {
             if (sku != null) skusExistentes.add(sku.trim().toUpperCase());
         }
 
@@ -266,8 +299,8 @@ public class ProdutoService {
         return itensOrdenados;
     }
 
-    private void validarSkuVariacaoUnico(String sku, Long idAtual){
-        validarSkuVariacaoUnico(sku, idAtual, null);
+    private void validarSkuVariacaoUnico(String sku, ClasseProduto classe, Long idAtual){
+        validarSkuVariacaoUnico(sku, classe, idAtual, null);
     }
 
     // `produtoIgnorado` exclui as variações do próprio produto sendo salvo: ao
@@ -275,38 +308,40 @@ public class ProdutoService {
     // pode reaproveitar o SKU de uma variação antiga do mesmo produto que só será
     // removida depois, no fim do update — sem isso o SKU aparece como "já existente"
     // mesmo pertencendo ao próprio produto que está sendo editado.
-    private void validarSkuVariacaoUnico(String sku, Long idAtual, java.util.UUID produtoIgnorado){
-        boolean existeEmProduto = repository.existsBySku(sku);
+    private void validarSkuVariacaoUnico(String sku, ClasseProduto classe, Long idAtual, java.util.UUID produtoIgnorado){
+        boolean existeEmProduto = repository.existsBySkuAndClasse(sku, classe);
         boolean existeEmVariacao;
         if (idAtual != null) {
-            existeEmVariacao = produtoVariacaoRepository.existsBySkuAndIdNot(sku, idAtual);
+            existeEmVariacao = produtoVariacaoRepository.existsBySkuAndClasseAndIdNot(sku, classe, idAtual);
         } else if (produtoIgnorado != null) {
-            existeEmVariacao = produtoVariacaoRepository.existsBySkuAndProdutoIdNot(sku, produtoIgnorado);
+            existeEmVariacao = produtoVariacaoRepository.existsBySkuAndClasseAndProdutoIdNot(sku, classe, produtoIgnorado);
         } else {
-            existeEmVariacao = produtoVariacaoRepository.existsBySku(sku);
+            existeEmVariacao = produtoVariacaoRepository.existsBySkuAndClasse(sku, classe);
         }
         if (existeEmProduto || existeEmVariacao) {
             throw new ObjetoExistenteException("Já existe um produto cadastrado com este SKU: " + sku);
         }
     }
 
-    public boolean skuDisponivel(String sku, UUID ignorarProdutoId, Long ignorarProdutoVariacaoId){
+    public boolean skuDisponivel(String sku, ClasseProduto classeInformada, UUID ignorarProdutoId, Long ignorarProdutoVariacaoId){
+        ClasseProduto classe = classeOuPadrao(classeInformada);
+        exigirClasseDisponivel(classe);
         boolean existeEmProduto = ignorarProdutoId != null
-                ? repository.existsBySkuAndIdNot(sku, ignorarProdutoId)
-                : repository.existsBySku(sku);
+                ? repository.existsBySkuAndClasseAndIdNot(sku, classe, ignorarProdutoId)
+                : repository.existsBySkuAndClasse(sku, classe);
         boolean existeEmVariacao = ignorarProdutoVariacaoId != null
-                ? produtoVariacaoRepository.existsBySkuAndIdNot(sku, ignorarProdutoVariacaoId)
-                : produtoVariacaoRepository.existsBySku(sku);
+                ? produtoVariacaoRepository.existsBySkuAndClasseAndIdNot(sku, classe, ignorarProdutoVariacaoId)
+                : produtoVariacaoRepository.existsBySkuAndClasse(sku, classe);
         return !existeEmProduto && !existeEmVariacao;
     }
 
     // codigo de barras compartilha o mesmo "espaco" entre produto simples e variacao -
     // um nao pode gerar um codigo que ja exista no outro
-    private String gerarCodigoBarrasUnico(){
+    private String gerarCodigoBarrasUnico(ClasseProduto classe){
         String codigo;
         do {
             codigo = NanoIdUtils.generate(TAMANHO_CODIGO_BARRAS);
-        } while (repository.existsByCodigoBarras(codigo) || produtoVariacaoRepository.existsByCodigoBarras(codigo));
+        } while (repository.existsByCodigoBarrasAndClasse(codigo, classe) || produtoVariacaoRepository.existsByCodigoBarrasAndClasse(codigo, classe));
         return codigo;
     }
 
@@ -320,13 +355,13 @@ public class ProdutoService {
         }
     }
 
-    private ProdutoVariacao montarNovaVariacao(ProdutoVariacaoRequestDTO reqVar){
-        return montarNovaVariacao(reqVar, null);
+    private ProdutoVariacao montarNovaVariacao(ProdutoVariacaoRequestDTO reqVar, ClasseProduto classe){
+        return montarNovaVariacao(reqVar, classe, null);
     }
 
-    private ProdutoVariacao montarNovaVariacao(ProdutoVariacaoRequestDTO reqVar, java.util.UUID produtoIgnorado){
+    private ProdutoVariacao montarNovaVariacao(ProdutoVariacaoRequestDTO reqVar, ClasseProduto classe, java.util.UUID produtoIgnorado){
         List<ItemVariacao> itensOrdenados = resolverItensOrdenados(reqVar.getItensVariacaoIds());
-        validarSkuVariacaoUnico(reqVar.getSku(), null, produtoIgnorado);
+        validarSkuVariacaoUnico(reqVar.getSku(), classe, null, produtoIgnorado);
 
         ProdutoVariacao pv = new ProdutoVariacao();
         pv.setSku(reqVar.getSku());
@@ -334,7 +369,8 @@ public class ProdutoService {
         pv.setPrecoVenda(reqVar.getPrecoVenda());
         pv.setQuantidadeEstoque(reqVar.getQuantidadeEstoque());
         pv.setAtivo(reqVar.isAtivo());
-        pv.setCodigoBarras(gerarCodigoBarrasUnico());
+        pv.setClasse(classe);
+        pv.setCodigoBarras(gerarCodigoBarrasUnico(classe));
         itensOrdenados.forEach(item -> {
             ProdutoVariacaoItem pvi = new ProdutoVariacaoItem();
             pvi.setItemVariacao(item);
@@ -345,7 +381,11 @@ public class ProdutoService {
 
     @Transactional
     public Produto create(Produto produto, ProdutoRelacoesDTO relacoes, List<ProdutoVariacaoRequestDTO> variacoesRequest){
-        validation.skuExistenteCreate(produto.getSku());
+        ClasseProduto classe = classeOuPadrao(produto.getClasse());
+        exigirClasseDisponivel(classe);
+        exigirPermissaoDaClasse(classe);
+        produto.setClasse(classe);
+        validation.skuExistenteCreate(produto.getSku(), classe);
 
         produto.setCategoria(categoriaService.findById(relacoes.getCategoriaId()));
         produto.setFornecedor(relacoes.getFornecedorId() != null
@@ -368,14 +408,14 @@ public class ProdutoService {
             if (produto.getPrecoVenda() == null) {
                 throw new ItemInvalidoException("O preço de venda é obrigatório para produto simples.");
             }
-            produto.setCodigoBarras(gerarCodigoBarrasUnico());
+            produto.setCodigoBarras(gerarCodigoBarrasUnico(classe));
         } else {
             if (variacoesRequest == null || variacoesRequest.isEmpty()) {
                 throw new ItemInvalidoException("Produto variável deve ter ao menos uma combinação de variação.");
             }
             validarCombinacoesDuplicadas(variacoesRequest);
             for (ProdutoVariacaoRequestDTO reqVar : variacoesRequest) {
-                produto.adicionarVariacao(montarNovaVariacao(reqVar));
+                produto.adicionarVariacao(montarNovaVariacao(reqVar, classe));
             }
         }
 
@@ -384,8 +424,14 @@ public class ProdutoService {
 
     @Transactional
     public Produto update(Produto produto, ProdutoRelacoesDTO relacoes, List<ProdutoVariacaoRequestDTO> variacoesRequest){
-        validation.skuExistenteUpdate(produto.getSku(), produto.getId());
         Produto produtoUpdate = repository.findById(produto.getId()).orElseThrow(() -> new ObjetoNaoEncontradoException("Produto não encontrado. Id: " + produto.getId()));
+        ClasseProduto classe = produtoUpdate.getClasse();
+        if (produto.getClasse() != null && produto.getClasse() != classe) {
+            throw new ItemInvalidoException("Não é permitido alterar a classe de um produto já cadastrado.");
+        }
+        exigirClasseDisponivel(classe);
+        exigirPermissaoDaClasse(classe);
+        validation.skuExistenteUpdate(produto.getSku(), produto.getId(), classe);
 
         produtoUpdate.setSku(produto.getSku());
         produtoUpdate.setReferencia(produto.getReferencia());
@@ -419,7 +465,7 @@ public class ProdutoService {
                 throw new ItemInvalidoException("O preço de venda é obrigatório para produto simples.");
             }
             if (produtoUpdate.getCodigoBarras() == null) {
-                produtoUpdate.setCodigoBarras(gerarCodigoBarrasUnico());
+                produtoUpdate.setCodigoBarras(gerarCodigoBarrasUnico(classe));
             }
             List<ProdutoVariacao> antigas = List.copyOf(produtoUpdate.getVariacoes());
             antigas.forEach(produtoUpdate::removerVariacao);
@@ -440,8 +486,9 @@ public class ProdutoService {
                     List<ItemVariacao> itensOrdenados = resolverItensOrdenados(reqVar.getItensVariacaoIds());
                     ProdutoVariacao existente = existentesPorId.remove(reqVar.getId());
                     if (!existente.getSku().equals(reqVar.getSku())) {
-                        validarSkuVariacaoUnico(reqVar.getSku(), existente.getId());
+                        validarSkuVariacaoUnico(reqVar.getSku(), classe, existente.getId());
                     }
+                    existente.setClasse(classe);
                     existente.setSku(reqVar.getSku());
                     existente.setPrecoCusto(reqVar.getPrecoCusto());
                     existente.setPrecoVenda(reqVar.getPrecoVenda());
@@ -479,7 +526,7 @@ public class ProdutoService {
             repository.flush();
 
             for (ProdutoVariacaoRequestDTO reqVar : novas) {
-                produtoUpdate.adicionarVariacao(montarNovaVariacao(reqVar, produtoUpdate.getId()));
+                produtoUpdate.adicionarVariacao(montarNovaVariacao(reqVar, classe, produtoUpdate.getId()));
             }
         }
 
@@ -504,6 +551,7 @@ public class ProdutoService {
     @Transactional
     public Produto activate(UUID id){
         Produto produto = this.findById(id);
+        exigirPermissaoDaClasse(produto.getClasse());
         produto.setAtivo(true);
         produto.getVariacoes().forEach(v -> v.setAtivo(true));
         return produto;
@@ -512,6 +560,7 @@ public class ProdutoService {
     @Transactional
     public void deactivate(UUID id){
         Produto produto = this.findById(id);
+        exigirPermissaoDaClasse(produto.getClasse());
         produto.setAtivo(false);
         produto.getVariacoes().forEach(v -> v.setAtivo(false));
     }
@@ -519,6 +568,7 @@ public class ProdutoService {
     @Transactional
     public Produto atualizarImagem(UUID id, MultipartFile imagem){
         Produto produto = this.findById(id);
+        exigirPermissaoDaClasse(produto.getClasse());
         if (produto.getImagemUrl() != null) {
             imagemStorageService.excluir(produto.getImagemUrl());
         }
@@ -537,6 +587,7 @@ public class ProdutoService {
     @Transactional
     public void removerImagem(UUID id){
         Produto produto = this.findById(id);
+        exigirPermissaoDaClasse(produto.getClasse());
         if (produto.getImagemUrl() != null) {
             imagemStorageService.excluir(produto.getImagemUrl());
             produto.setImagemUrl(null);

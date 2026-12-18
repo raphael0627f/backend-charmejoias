@@ -44,6 +44,11 @@ public class ProdutoVariacao {
 
     private String codigoBarras;
 
+    // sempre igual à classe do produto pai (mantida pela aplicação)
+    @jakarta.persistence.Enumerated(jakarta.persistence.EnumType.STRING)
+    @jakarta.persistence.Column(nullable = false)
+    private ClasseProduto classe = ClasseProduto.PRODUTO;
+
     @JsonIgnore
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "produto_id")

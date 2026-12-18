@@ -41,35 +41,38 @@ public class ProdutoController {
             @RequestParam(required = false) Long categoriaId,
             @RequestParam(required = false) Long fornecedorId,
             @RequestParam(required = false) List<Long> gruposIds,
+            @RequestParam(required = false) ClasseProduto classe,
             @PageableDefault(size = 20, sort = "id") Pageable pageable){
-        return ResponseEntity.ok(service.findAll(busca, modoBusca, ativo, categoriaId, fornecedorId, gruposIds, pageable).map(mapper::toResponseDTO));
+        return ResponseEntity.ok(service.findAll(busca, modoBusca, ativo, categoriaId, fornecedorId, gruposIds, classe, pageable).map(mapper::toResponseDTO));
     }
 
     @GetMapping(value = "/proximo-sku")
     public ResponseEntity<ProximoSkuProdutoResponseDTO> proximoSku(
-            @RequestParam(required = false) String letra){
-        return ResponseEntity.ok(new ProximoSkuProdutoResponseDTO(service.proximoSku(letra)));
+            @RequestParam(required = false) String letra,
+            @RequestParam(required = false) ClasseProduto classe){
+        return ResponseEntity.ok(new ProximoSkuProdutoResponseDTO(service.proximoSku(letra, classe)));
     }
 
     @GetMapping(value = "/sku-disponivel")
     public ResponseEntity<SkuDisponivelResponseDTO> skuDisponivel(
             @RequestParam String sku,
+            @RequestParam(required = false) ClasseProduto classe,
             @RequestParam(required = false) UUID ignorarProdutoId,
             @RequestParam(required = false) Long ignorarProdutoVariacaoId){
-        boolean disponivel = service.skuDisponivel(sku, ignorarProdutoId, ignorarProdutoVariacaoId);
+        boolean disponivel = service.skuDisponivel(sku, classe, ignorarProdutoId, ignorarProdutoVariacaoId);
         return ResponseEntity.ok(new SkuDisponivelResponseDTO(sku, disponivel));
     }
 
     @GetMapping(value = "/busca-exata")
-    public ResponseEntity<List<ProdutoResponseDTO>> buscaExata(@RequestParam String termo){
-        return ResponseEntity.ok(service.buscarExata(termo).stream().map(mapper::toResponseDTO).toList());
+    public ResponseEntity<List<ProdutoResponseDTO>> buscaExata(@RequestParam String termo, @RequestParam(required = false) ClasseProduto classe){
+        return ResponseEntity.ok(service.buscarExata(termo, classe).stream().map(mapper::toResponseDTO).toList());
     }
 
     // colar lista de códigos no pedido: resolve em lote (mesma regra da busca exata), até 500 códigos
     @PostMapping(value = "/resolver-codigos")
     public ResponseEntity<com.manager.app.produto.dto.ResolverCodigosDTOs.Resposta> resolverCodigos(
             @RequestBody @Valid com.manager.app.produto.dto.ResolverCodigosDTOs.Request request){
-        var resolucoes = resolucaoCodigos.resolver(request.codigos());
+        var resolucoes = resolucaoCodigos.resolver(request.codigos(), ProdutoService.classeOuPadrao(request.classe()));
         var resultados = resolucoes.stream().map(r -> {
             boolean achou = !r.produtos().isEmpty();
             String status = achou ? "ENCONTRADO" : (r.inativo() != null ? "INATIVO" : "NAO_ENCONTRADO");
@@ -96,7 +99,7 @@ public class ProdutoController {
     }
 
     @PostMapping
-    @PreAuthorize("hasAuthority('PRODUTO_GERENCIAR')")
+    @PreAuthorize("hasAnyAuthority('PRODUTO_GERENCIAR', 'JOIA_GERENCIAR')")
     public ResponseEntity<ProdutoResponseDTO> create(@RequestBody @Valid ProdutoRequestDTO produtoRequestDTO){
         ProdutoRelacoesDTO relacoes = new ProdutoRelacoesDTO(produtoRequestDTO.getCategoriaId(), produtoRequestDTO.getFornecedorId(), produtoRequestDTO.getGruposIds(), produtoRequestDTO.getNcmCodigo());
         Produto produto = service.create(mapper.toEntity(produtoRequestDTO), relacoes, produtoRequestDTO.getVariacoes());
@@ -105,7 +108,7 @@ public class ProdutoController {
     }
 
     @PutMapping
-    @PreAuthorize("hasAuthority('PRODUTO_GERENCIAR')")
+    @PreAuthorize("hasAnyAuthority('PRODUTO_GERENCIAR', 'JOIA_GERENCIAR')")
     public ResponseEntity<ProdutoResponseDTO> update(@RequestBody @Valid ProdutoRequestDTO produtoRequestDTO){
         ProdutoRelacoesDTO relacoes = new ProdutoRelacoesDTO(produtoRequestDTO.getCategoriaId(), produtoRequestDTO.getFornecedorId(), produtoRequestDTO.getGruposIds(), produtoRequestDTO.getNcmCodigo());
         Produto produto = service.update(mapper.toEntity(produtoRequestDTO), relacoes, produtoRequestDTO.getVariacoes());
@@ -113,20 +116,20 @@ public class ProdutoController {
     }
 
     @PutMapping(value = "activate/{id}")
-    @PreAuthorize("hasAuthority('PRODUTO_GERENCIAR')")
+    @PreAuthorize("hasAnyAuthority('PRODUTO_GERENCIAR', 'JOIA_GERENCIAR')")
     public ResponseEntity<ProdutoResponseDTO> activate(@PathVariable UUID id){
         return ResponseEntity.ok(mapper.toResponseDTO(service.activate(id)));
     }
 
     @DeleteMapping(value = "/{id}")
-    @PreAuthorize("hasAuthority('PRODUTO_GERENCIAR')")
+    @PreAuthorize("hasAnyAuthority('PRODUTO_GERENCIAR', 'JOIA_GERENCIAR')")
     public ResponseEntity<Void> delete(@PathVariable UUID id){
         service.deactivate(id);
         return ResponseEntity.noContent().build();
     }
 
     @PostMapping(value = "/{id}/imagem", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-    @PreAuthorize("hasAuthority('PRODUTO_GERENCIAR')")
+    @PreAuthorize("hasAnyAuthority('PRODUTO_GERENCIAR', 'JOIA_GERENCIAR')")
     public ResponseEntity<ProdutoResponseDTO> uploadImagem(@PathVariable UUID id, @RequestParam("imagem") MultipartFile imagem){
         return ResponseEntity.ok(mapper.toResponseDTO(service.atualizarImagem(id, imagem)));
     }
@@ -143,7 +146,7 @@ public class ProdutoController {
     }
 
     @DeleteMapping(value = "/{id}/imagem")
-    @PreAuthorize("hasAuthority('PRODUTO_GERENCIAR')")
+    @PreAuthorize("hasAnyAuthority('PRODUTO_GERENCIAR', 'JOIA_GERENCIAR')")
     public ResponseEntity<Void> deleteImagem(@PathVariable UUID id){
         service.removerImagem(id);
         return ResponseEntity.noContent().build();

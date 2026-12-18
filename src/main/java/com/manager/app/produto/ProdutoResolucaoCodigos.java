@@ -43,12 +43,12 @@ public class ProdutoResolucaoCodigos {
         return distintos;
     }
 
-    public List<Resolucao> resolver(List<String> codigos) {
+    public List<Resolucao> resolver(List<String> codigos, ClasseProduto classe) {
         Map<String, String> distintos = normalizar(codigos);
         Map<String, List<Produto>> porCodigo = new LinkedHashMap<>();
         Map<String, Long> variacaoPorCodigo = new LinkedHashMap<>();
 
-        for (Produto p : repository.buscarExataPorSkuOuCodigoBarrasEmLote(distintos.keySet())) {
+        for (Produto p : repository.buscarExataPorSkuOuCodigoBarrasEmLote(distintos.keySet(), classe)) {
             for (String chave : chavesDoProduto(p, distintos.keySet(), variacaoPorCodigo)) {
                 porCodigo.computeIfAbsent(chave, k -> new ArrayList<>()).add(p);
             }
@@ -56,7 +56,7 @@ public class ProdutoResolucaoCodigos {
         Set<String> semResultado = new LinkedHashSet<>(distintos.keySet());
         semResultado.removeAll(porCodigo.keySet());
         if (!semResultado.isEmpty()) {
-            for (Produto p : repository.buscarExataPorReferenciaEmLote(semResultado)) {
+            for (Produto p : repository.buscarExataPorReferenciaEmLote(semResultado, classe)) {
                 String ref = p.getReferencia() == null ? null : p.getReferencia().trim().toUpperCase(Locale.ROOT);
                 if (ref != null && semResultado.contains(ref)) porCodigo.computeIfAbsent(ref, k -> new ArrayList<>()).add(p);
             }
@@ -67,7 +67,7 @@ public class ProdutoResolucaoCodigos {
         restantes.removeAll(porCodigo.keySet());
         Map<String, Produto> inativos = new LinkedHashMap<>();
         if (!restantes.isEmpty()) {
-            for (Produto p : repository.buscarInativosEmLote(restantes)) {
+            for (Produto p : repository.buscarInativosEmLote(restantes, classe)) {
                 for (String chave : codigosDoProduto(p)) {
                     if (restantes.contains(chave)) inativos.putIfAbsent(chave, p);
                 }
