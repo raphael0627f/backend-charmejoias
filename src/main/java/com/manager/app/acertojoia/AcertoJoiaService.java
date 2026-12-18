@@ -37,6 +37,7 @@ public class AcertoJoiaService {
     private final ConsignacaoRepository consignacaoRepository;
     private final ConsignacaoService consignacaoService;
     private final AcertoJoiaValidation validation;
+    private final AcertoJoiaConsignacaoRepository acertoJoiaConsignacaoRepository;
 
     public Page<AcertoJoia> findAll(String busca, LocalDate dataInicio, LocalDate dataFim, Pageable pageable){
         Specification<AcertoJoia> spec = comBusca(busca);
@@ -81,6 +82,9 @@ public class AcertoJoiaService {
         consignacoes.forEach(com.manager.app.consignacao.ConsignacaoValidation::exigirNaoCancelada);
         maletas.forEach(com.manager.app.consignacao.ConsignacaoValidation::exigirNaoCancelada);
         acessorios.forEach(com.manager.app.consignacao.ConsignacaoValidation::exigirNaoCancelada);
+        consignacoes.forEach(c -> exigirConsignacaoLivre(c, null));
+        maletas.forEach(c -> exigirConsignacaoLivre(c, null));
+        acessorios.forEach(c -> exigirConsignacaoLivre(c, null));
 
 
         for (Consignacao consignacao : consignacoes){
@@ -130,6 +134,19 @@ public class AcertoJoiaService {
         return repository.save(acertoJoia);
     }
 
+    private void exigirConsignacaoLivre(Consignacao consignacao, Long acertoAtualId){
+        validation.exigirConsignacaoLivre(consignacao.getId(), acertoJoiaConsignacaoRepository.acertosDaConsignacao(consignacao.getId()), acertoAtualId);
+    }
+
+    // na edição, só as consignações que ENTRAM agora são conferidas; as que já faziam parte do acerto continuam valendo
+    private void exigirNovaConsignacaoLivre(Consignacao consignacao, AcertoJoia acerto){
+        boolean jaFazParte = acerto.getConsignacoes().stream()
+                .anyMatch(c -> c.getConsignacao() != null && c.getConsignacao().getId().equals(consignacao.getId()));
+        if (!jaFazParte) {
+            exigirConsignacaoLivre(consignacao, acerto.getId());
+        }
+    }
+
     @Transactional
     public AcertoJoia update(AcertoJoiaRequestDTO request){
         AcertoJoia acertoUpdate = this.findById(request.getId());
@@ -144,6 +161,7 @@ public class AcertoJoiaService {
         for (Long consignacaoId : request.getConsignacoesIds()){
             Consignacao consignacao = consignacaoService.findById(consignacaoId);
             com.manager.app.consignacao.ConsignacaoValidation.exigirNaoCancelada(consignacao);
+            exigirNovaConsignacaoLivre(consignacao, acertoUpdate);
             AcertoJoiaConsignacao acertoConsignacao = new AcertoJoiaConsignacao();
 
             acertoConsignacao.setDescricao(consignacao.getDescricao());
@@ -159,6 +177,7 @@ public class AcertoJoiaService {
         for (Long consignacaoId : request.getMaletasIds()){
             Consignacao consignacao = consignacaoService.findById(consignacaoId);
             com.manager.app.consignacao.ConsignacaoValidation.exigirNaoCancelada(consignacao);
+            exigirNovaConsignacaoLivre(consignacao, acertoUpdate);
             AcertoJoiaConsignacao acertoConsignacao = new AcertoJoiaConsignacao();
 
             acertoConsignacao.setDescricao(consignacao.getDescricao());
@@ -174,6 +193,7 @@ public class AcertoJoiaService {
         for (Long consignacaoId : request.getAcessoriosIds()){
             Consignacao consignacao = consignacaoService.findById(consignacaoId);
             com.manager.app.consignacao.ConsignacaoValidation.exigirNaoCancelada(consignacao);
+            exigirNovaConsignacaoLivre(consignacao, acertoUpdate);
             AcertoJoiaConsignacao acertoConsignacao = new AcertoJoiaConsignacao();
 
             acertoConsignacao.setDescricao(consignacao.getDescricao());
