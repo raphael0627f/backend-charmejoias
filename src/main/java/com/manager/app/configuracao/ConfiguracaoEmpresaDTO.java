@@ -2,8 +2,8 @@ package com.manager.app.configuracao;
 
 import java.util.List;
 
-// resposta pública (sem login) de GET /configuracao-empresa: nenhum segredo, e-mail ou dado pessoal
-public record ConfiguracaoEmpresaDTO(Empresa empresa, Marca marca, Modulos modulos, Regras regras, List<ImpressoConsignacao> impressosConsignacao, List<Link> links) {
+// resposta pública (sem login) de GET /configuracao-empresa: nenhum segredo, e-mail, dado pessoal ou URL interna
+public record ConfiguracaoEmpresaDTO(Empresa empresa, Marca marca, Modulos modulos, Regras regras, List<ImpressoConsignacao> impressosConsignacao) {
 
     public record Empresa(String nome, String nomeCurto, String segmento) {
     }
@@ -21,6 +21,7 @@ public record ConfiguracaoEmpresaDTO(Empresa empresa, Marca marca, Modulos modul
     public record ImpressoConsignacao(String tipo, String rotulo) {
     }
 
+    // fora da resposta pública: só em GET /configuracao-empresa/links (exige login), porque as URLs são internas da empresa
     public record Link(String rotulo, String url) {
     }
 }

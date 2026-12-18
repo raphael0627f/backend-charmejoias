@@ -36,8 +36,12 @@ public class ConfiguracaoEmpresaService {
                 new ConfiguracaoEmpresaDTO.Modulos(mo.isPedidos(), mo.isAgenda(), mo.isPlanejadorRota(), mo.isFluxoCaixa(), mo.isFinanceiro(), mo.isInfinitepay(),
                         mo.isNotaFiscal(), mo.isSpc(), mo.isMontagem(), mo.isMostruario(), mo.isIndicadores(), mo.isBackup()),
                 new ConfiguracaoEmpresaDTO.Regras(r.getNcmPadrao(), r.getUnidadePadrao(), r.isReferenciaObrigatoriaEmVariavel()),
-                propriedades.getImpressos().getConsignacao().stream().map(i -> new ConfiguracaoEmpresaDTO.ImpressoConsignacao(i.getTipo(), i.getRotulo())).toList(),
-                propriedades.getLinks().stream().map(l -> new ConfiguracaoEmpresaDTO.Link(l.getRotulo(), l.getUrl())).toList());
+                propriedades.getImpressos().getConsignacao().stream().map(i -> new ConfiguracaoEmpresaDTO.ImpressoConsignacao(i.getTipo(), i.getRotulo())).toList());
+    }
+
+    // links úteis da página /links: URLs internas, por isso só para usuário autenticado
+    public List<ConfiguracaoEmpresaDTO.Link> links() {
+        return propriedades.getLinks().stream().map(l -> new ConfiguracaoEmpresaDTO.Link(l.getRotulo(), l.getUrl())).toList();
     }
 
     public record Imagem(byte[] conteudo, String tipo) {

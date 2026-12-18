@@ -47,7 +47,18 @@ class ConfiguracaoEmpresaEndpointTest {
     static class Config {
         @Bean
         JwtAuthenticationFilter jwtAuthenticationFilter() {
-            return new JwtAuthenticationFilter(mock(JwtService.class), mock(AccessTokenRevogadoRepository.class));
+            // autentica quem envia o cabeçalho X-Teste-Login (no lugar do JWT real); sem ele, segue anônimo
+            return new JwtAuthenticationFilter(mock(JwtService.class), mock(AccessTokenRevogadoRepository.class)) {
+                @Override
+                protected void doFilterInternal(jakarta.servlet.http.HttpServletRequest request, jakarta.servlet.http.HttpServletResponse response,
+                                                jakarta.servlet.FilterChain chain) throws jakarta.servlet.ServletException, java.io.IOException {
+                    if (request.getHeader("X-Teste-Login") != null) {
+                        org.springframework.security.core.context.SecurityContextHolder.getContext().setAuthentication(
+                                new org.springframework.security.authentication.UsernamePasswordAuthenticationToken("usuario", null, java.util.List.of()));
+                    }
+                    chain.doFilter(request, response);
+                }
+            };
         }
 
         @Bean
@@ -91,19 +102,33 @@ class ConfiguracaoEmpresaEndpointTest {
                 .andExpect(jsonPath("$.impressosConsignacao[0].rotulo").value("Charme Jóias"))
                 .andExpect(jsonPath("$.impressosConsignacao[1].tipo").value("JOIAS"))
                 .andExpect(jsonPath("$.impressosConsignacao[1].rotulo").value("Beijo Semi-Joias"))
-                .andExpect(jsonPath("$.links", hasSize(8)))
+                .andExpect(jsonPath("$.links").doesNotExist())
                 // somente rótulo e tipo: nada de arquivos de impresso, caminhos, senhas ou segredos
                 .andExpect(content().string(not(containsString("cabecalho"))))
                 .andExpect(content().string(not(containsString("jasper"))))
                 .andExpect(content().string(not(containsString("password"))))
                 .andExpect(content().string(not(containsString("secret"))))
-                .andExpect(content().string(not(containsString("senha"))));
+                .andExpect(content().string(not(containsString("senha"))))
+                // URLs internas só em /configuracao-empresa/links, com login
+                .andExpect(content().string(not(containsString("docs.google"))))
+                .andExpect(content().string(not(containsString("\"links\""))))
+                .andExpect(content().string(not(containsString("hostgator"))));
     }
 
     @Test
     void imagensDaMarcaSaemSemLogin() throws Exception {
         mvc.perform(get("/configuracao-empresa/logo")).andExpect(status().isOk()).andExpect(content().contentType("image/png"));
         mvc.perform(get("/configuracao-empresa/icone")).andExpect(status().isOk()).andExpect(content().contentType("image/png"));
+    }
+
+    @Test
+    void linksExigemLoginEComLoginDevolveALista() throws Exception {
+        mvc.perform(get("/configuracao-empresa/links")).andExpect(status().isUnauthorized());
+        mvc.perform(get("/configuracao-empresa/links").header("X-Teste-Login", "sim"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$", hasSize(8)))
+                .andExpect(jsonPath("$[0].rotulo").value("Encomendas"))
+                .andExpect(jsonPath("$[0].url").value(org.hamcrest.Matchers.startsWith("http")));
     }
 
     @Test

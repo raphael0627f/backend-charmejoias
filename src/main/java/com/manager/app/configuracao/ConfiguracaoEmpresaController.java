@@ -9,9 +9,10 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.time.Duration;
+import java.util.List;
 import java.util.Optional;
 
-// configuração da instalação, pública (sem login) e somente leitura; a segurança libera apenas o GET destas rotas
+// configuração da instalação, somente leitura; a segurança libera sem login apenas o GET da configuração e das imagens (os links exigem login)
 @RestController
 @RequestMapping("/configuracao-empresa")
 @RequiredArgsConstructor
@@ -22,6 +23,12 @@ public class ConfiguracaoEmpresaController {
     @GetMapping
     public ResponseEntity<ConfiguracaoEmpresaDTO> obter() {
         return ResponseEntity.ok(service.obter());
+    }
+
+    // exige login (não consta da lista pública da SecurityConfig): qualquer usuário autenticado, como a página /links
+    @GetMapping("/links")
+    public ResponseEntity<List<ConfiguracaoEmpresaDTO.Link>> links() {
+        return ResponseEntity.ok(service.links());
     }
 
     @GetMapping("/logo")

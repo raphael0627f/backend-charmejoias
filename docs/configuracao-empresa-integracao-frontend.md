@@ -16,14 +16,13 @@ A instalação deixa de ter nome, marca, módulos e padrões fixos no código. T
   "modulos": { "pedidos": true, "agenda": true, "planejadorRota": true, "fluxoCaixa": true, "financeiro": true, "infinitepay": true,
                "notaFiscal": true, "spc": true, "montagem": true, "mostruario": true, "indicadores": true, "backup": true },
   "regras": { "ncmPadrao": "71171900", "unidadePadrao": "", "referenciaObrigatoriaEmVariavel": true },
-  "impressosConsignacao": [ { "tipo": "PADRAO", "rotulo": "Charme Jóias" }, { "tipo": "JOIAS", "rotulo": "Beijo Semi-Joias" } ],
-  "links": [ { "rotulo": "Encomendas", "url": "https://..." } ]
+  "impressosConsignacao": [ { "tipo": "PADRAO", "rotulo": "Charme Jóias" }, { "tipo": "JOIAS", "rotulo": "Beijo Semi-Joias" } ]
 }
 ```
 - `GET /configuracao-empresa/logo` e `/configuracao-empresa/icone`: imagem (PNG por padrão), públicas, cache de 10 min; 404 se a imagem configurada não existir.
-- Só o `GET` é público; qualquer outro método ou rota continua exigindo login. Nenhum segredo, e-mail ou dado pessoal é exposto (os arquivos de cabeçalho/rodapé dos impressos ficam só no servidor).
+- Só o `GET` da configuração e das duas imagens é público; qualquer outro método ou rota (inclusive `/links`) exige login. Nenhum segredo, e-mail ou dado pessoal é exposto (os arquivos de cabeçalho/rodapé dos impressos ficam só no servidor).
 - `impressosConsignacao`: mesma ordem e rótulos dos botões atuais; `tipo` é o valor do parâmetro `tipo` de `GET /consignacoes/{id}/relatorio` (`PADRAO` ou `JOIAS`).
-- `links`: lista da página `/links` (`rotulo`, `url`), com os valores atuais como padrão.
+- **`links` não faz parte da resposta pública** (as URLs são internas da empresa). A lista da página `/links` vem de `GET /configuracao-empresa/links` (pelo proxy: `/backend/configuracao-empresa/links`), que **exige login** (qualquer usuário autenticado; sem login = 401). Resposta: `[ { "rotulo": "Encomendas", "url": "https://..." } ]`, com os valores atuais como padrão.
 - `regras.ncmPadrao` substitui o `NCM_PADRAO = "71171900"` fixo do front. `unidadePadrao` vem **vazia** (`""`) na Charme: sem unidade padrão, o campo não é preenchido. `referenciaObrigatoriaEmVariavel` é `true` na Charme (hoje a referência já é obrigatória na variação); nesta etapa é só o valor exposto, o front é quem aplica.
 
 ## Módulos
