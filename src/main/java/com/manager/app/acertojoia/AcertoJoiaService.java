@@ -218,19 +218,19 @@ public class AcertoJoiaService {
 
             if(consignacaoExistente != null){
 
-                if (!consignacaoExistente.getDescricao().equals(consignacaoRequest.getDescricao())) {
+                if (!java.util.Objects.equals(consignacaoExistente.getDescricao(), consignacaoRequest.getDescricao())) {
                     consignacaoExistente.setDescricao(consignacaoRequest.getDescricao());
                 }
 
-                if (!consignacaoExistente.getQuantidadeProdutos().equals(consignacaoRequest.getQuantidadeProdutos())) {
+                if (!java.util.Objects.equals(consignacaoExistente.getQuantidadeProdutos(), consignacaoRequest.getQuantidadeProdutos())) {
                     consignacaoExistente.setQuantidadeProdutos(consignacaoRequest.getQuantidadeProdutos());
                 }
 
-                if (!consignacaoExistente.getTipo().equals(consignacaoRequest.getTipo())) {
+                if (!java.util.Objects.equals(consignacaoExistente.getTipo(), consignacaoRequest.getTipo())) {
                     consignacaoExistente.setTipo(consignacaoRequest.getTipo());
                 }
 
-                if (!consignacaoExistente.getValorTotal().equals(consignacaoRequest.getValorTotal())) {
+                if (!java.util.Objects.equals(consignacaoExistente.getValorTotal(), consignacaoRequest.getValorTotal())) {
                     consignacaoExistente.setValorTotal(consignacaoRequest.getValorTotal());
                 }
 
