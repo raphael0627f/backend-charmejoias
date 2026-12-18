@@ -89,6 +89,15 @@ public class ConfiguracaoEmpresaProperties {
     @Setter
     public static class Impressos {
         private List<ImpressoConsignacao> consignacao = new ArrayList<>();
+        private Etiqueta etiqueta = new Etiqueta();
+    }
+
+    // relatórios (.jasper em /reports/etiqueta/) da etiqueta de produto: impressora de tinta e as demais
+    @Getter
+    @Setter
+    public static class Etiqueta {
+        private String tinta;
+        private String padrao;
     }
 
     // um tipo de impresso da consignação: arquivos de cabeçalho e rodapé (na pasta app.storage.relatorio-path) e os relatórios .jasper

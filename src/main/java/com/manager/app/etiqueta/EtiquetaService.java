@@ -28,6 +28,7 @@ public class EtiquetaService {
 
     private final ProdutoService produtoService;
     private final JoiaService joiaService;
+    private final com.manager.app.configuracao.ConfiguracaoEmpresaProperties configuracaoEmpresa;
 
     private List<EtiquetaDTO> dataEtiqueta(EtiquetaRequestDTO request){
         List<EtiquetaDTO> etiquetas = new ArrayList<>();
@@ -78,9 +79,9 @@ public class EtiquetaService {
             Map<String, Object> params = new HashMap<>();
 
             if(request.getImpressora() == Impressora.TINTA) {
-                relPath = "/reports/etiqueta/relEtiquetaProdutoBrincoCharmeJoias.jasper";
+                relPath = "/reports/etiqueta/" + configuracaoEmpresa.getImpressos().getEtiqueta().getTinta();
             } else {
-                relPath = "/reports/etiqueta/relEtiquetaProdutoAnelCharmeJoias.jasper";
+                relPath = "/reports/etiqueta/" + configuracaoEmpresa.getImpressos().getEtiqueta().getPadrao();
                 //params.put("LOGO", getClass().getResourceAsStream("/images/logo_etiqueta.png"));
             }
 

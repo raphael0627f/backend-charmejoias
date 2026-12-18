@@ -40,4 +40,4 @@ Módulo desligado (`app.modulos.<chave-em-kebab>=false`, por exemplo `app.modulo
 - Impressos da consignação (cabeçalho, rodapé e relatório por tipo), com o mesmo resultado de antes para a Charme.
 - Logo dos PDFs de pedido e de montagem (`app.marca.logo-relatorio`).
 - E-mails: cor da marca (`cor-primaria`, `cor-primaria-escura`) e nome da empresa quando não há cadastro de empresa (`app.empresa.nome`).
-- Fora desta etapa (apenas inventariado): nomes `...CharmeJoias.jasper` das etiquetas em `EtiquetaService`.
+- Relatórios da etiqueta de produto: arquivos `.jasper` mapeados em `app.impressos.etiqueta.{tinta,padrao}` (os arquivos mantêm os nomes atuais; renomear fica fora desta etapa).

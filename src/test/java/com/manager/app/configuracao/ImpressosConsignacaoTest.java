@@ -73,6 +73,13 @@ class ImpressosConsignacaoTest {
     }
 
     @Test
+    void relatoriosDeEtiquetaConfiguradosExistemNoProjeto() {
+        var etiqueta = ConfiguracaoTestes.padrao().getImpressos().getEtiqueta();
+        assertThat(getClass().getResource("/reports/etiqueta/" + etiqueta.getTinta())).isNotNull();
+        assertThat(getClass().getResource("/reports/etiqueta/" + etiqueta.getPadrao())).isNotNull();
+    }
+
+    @Test
     void tipoSemConfiguracaoRecusaComMensagemFormal() throws Exception {
         ConfiguracaoEmpresaProperties config = ConfiguracaoTestes.padrao();
         ConsignacaoService servico = servico(config, consignacao());
