@@ -90,3 +90,12 @@ Observações:
 - O Lingerie da Beijo usa `relEtiquetaProdutoRoupa1Beijo.jasper` (`usaTamanho=true`, Comic Sans, logo, rodapé e Instagram); `RelEtiquetaTermica35x60` segue no projeto sem uso no perfil. O modelo "Roupa 50x70" da Beijo aponta para um relatório que nunca existiu no repositório deles e NÃO foi trazido.
 - Nova regra em `regras`: `etiquetaImprimeReferencia` (`app.regras.etiqueta-imprime-referencia`, padrão `false`): `true` imprime a referência do produto (sem variação) no lugar do SKU no texto da etiqueta; o código de barras continua sendo o SKU. Ligada no perfil beijo. O front não precisa agir (a troca acontece no PDF).
 - Pendência de negócio: o rótulo do item no formulário de etiquetas usa `valor` da variação na Charme e `nome` na Beijo; é só texto do front (o PDF não imprime nome de variação).
+
+## Impressos da consignação da Beijo (Etapa 2C)
+
+Sem mudança de contrato: `impressosConsignacao` continua uma lista `{tipo, rotulo}` e o enum de tipos continua `PADRAO` e `JOIAS`. O perfil `beijo` substitui a lista inteira da Charme por: `PADRAO` = "Sex Shop" (relatórios `relConsigSexShop` / `relConsigNovoSexShop`) e `JOIAS` = "Semi Joias" (`relConsigSemiJoias` / `relConsigNovoSemiJoias`), nessa ordem; nenhuma entrada da Charme sobra. A Charme segue com "Charme Jóias" e "Beijo Semi-Joias".
+
+- Imagens de cabeçalho e rodapé (`cabecalhoSexShop.png`, `rodapeSexShop.png`, `cabecalhoSemiJoias.png`, `rodapeSemiJoias.png`) NÃO ficam no repositório: ficam na pasta do servidor `app.storage.relatorio-path` (`LOGO_RELATORIO_PATH`), como as da Charme.
+- Imagem ausente: o impresso responde 400 com `menssage` = "Imagem do impresso não encontrada na pasta de relatórios do servidor: <arquivo>." (antes saía um erro genérico). Só esse impresso falha; o restante do sistema não é afetado.
+- Data de criação (ddMMyy): o impresso Sex Shop a mostra na linha do KIT somente com `regras.impressoMostraDataCriacao=true` (nunca imprime "null"); o Semi Joias nunca a mostra, como na Beijo.
+- Já existia, nos relatórios com cliente: campos de cliente ausentes (ex.: telefone) saem como "null" no texto; não faz parte desta etapa.

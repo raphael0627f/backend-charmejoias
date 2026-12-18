@@ -652,9 +652,20 @@ public class ConsignacaoService {
         return linhas;
     }
 
+    private Path arquivoDoImpresso(String nome) {
+        Path arquivo = nome == null || nome.isBlank() ? null : Path.of(relatorioPath, nome);
+        if (arquivo == null || !Files.isRegularFile(arquivo)) {
+            throw new ItemInvalidoException("Imagem do impresso não encontrada na pasta de relatórios do servidor: " + (nome == null ? "(não configurada)" : nome) + ".");
+        }
+        return arquivo;
+    }
+
     public byte[] gerarRelatorio(Long id, TipoRelatorioConsignacao tipo){
         var impresso = configuracaoEmpresa.impressoConsignacao(tipo.name());
         if (impresso == null) throw new ItemInvalidoException("Tipo de impresso da consignação não configurado.");
+        // cabeçalho e rodapé ficam na pasta do servidor (app.storage.relatorio-path); a falta de um deles recusa só este impresso, com mensagem clara
+        Path cabecalho = arquivoDoImpresso(impresso.getCabecalho());
+        Path rodape = arquivoDoImpresso(impresso.getRodape());
         try {
             Consignacao consignacao = this.findById(id);
             JRMapCollectionDataSource dataSource = new JRMapCollectionDataSource(dataConsignacao(consignacao));
@@ -663,11 +674,12 @@ public class ConsignacaoService {
             params.put("MOSTRA_DATA_CRIACAO", configuracaoEmpresa.getRegras().isImpressoMostraDataCriacao());
 
             // cabeçalho, rodapé e relatório de cada tipo vêm de app.impressos.consignacao[*]
-            params.put("cabecalho", Files.newInputStream(Path.of(relatorioPath + "/" + impresso.getCabecalho())));
-            params.put("rodape", Files.newInputStream(Path.of(relatorioPath + "/" + impresso.getRodape())));
+            params.put("cabecalho", Files.newInputStream(cabecalho));
+            params.put("rodape", Files.newInputStream(rodape));
             String relPath = "/reports/consignacao/" + impresso.relatorioPara(semCliente);
 
             InputStream jasperStream = getClass().getResourceAsStream(relPath);
+            if (jasperStream == null) throw new IllegalStateException("Relatório do impresso não encontrado: " + relPath);
             JasperPrint print = JasperFillManager.fillReport(jasperStream, params, dataSource);
             return JasperExportManager.exportReportToPdf(print);
         } catch (Exception e) {
