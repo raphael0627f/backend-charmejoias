@@ -37,7 +37,9 @@ public class ConfiguracaoEmpresaService {
                         mo.isNotaFiscal(), mo.isSpc(), mo.isMontagem(), mo.isMostruario(), mo.isIndicadores(), mo.isBackup()),
                 new ConfiguracaoEmpresaDTO.Regras(r.getNcmPadrao(), r.getUnidadePadrao(), r.isReferenciaObrigatoriaEmVariavel(), r.isDatasConsignacaoObrigatorias(),
                         r.isMostrarDataPreAcertoNaConsignacao(), r.isMostrarPreAcertoNoAcerto(), r.isImpressoMostraDataCriacao()),
-                propriedades.getImpressos().getConsignacao().stream().map(i -> new ConfiguracaoEmpresaDTO.ImpressoConsignacao(i.getTipo(), i.getRotulo())).toList());
+                propriedades.getImpressos().getConsignacao().stream().map(i -> new ConfiguracaoEmpresaDTO.ImpressoConsignacao(i.getTipo(), i.getRotulo())).toList(),
+                new ConfiguracaoEmpresaDTO.Etiquetas(propriedades.getEtiquetas().getModeloPadrao(),
+                        propriedades.getEtiquetas().getModelos().stream().map(x -> new ConfiguracaoEmpresaDTO.ModeloEtiqueta(x.getId(), x.getRotulo(), x.isUsaTamanho())).toList()));
     }
 
     // links úteis da página /links: URLs internas, por isso só para usuário autenticado

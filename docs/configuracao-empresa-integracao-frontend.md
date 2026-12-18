@@ -39,7 +39,7 @@ Módulo desligado (`app.modulos.<chave-em-kebab>=false`, por exemplo `app.modulo
 - Impressos da consignação (cabeçalho, rodapé e relatório por tipo), com o mesmo resultado de antes para a Charme.
 - Logo dos PDFs de pedido e de montagem (`app.marca.logo-relatorio`).
 - E-mails: cor da marca (`cor-primaria`, `cor-primaria-escura`) e nome da empresa quando não há cadastro de empresa (`app.empresa.nome`).
-- Relatórios da etiqueta de produto: arquivos `.jasper` mapeados em `app.impressos.etiqueta.{tinta,padrao}` (os arquivos mantêm os nomes atuais; renomear fica fora desta etapa).
+- Relatórios da etiqueta de produto: ver a seção "Etiquetas por empresa (Etapa 2B)" (substitui `app.impressos.etiqueta.*`).
 
 ## Regras de consignação e acerto (Etapa 2A)
 
@@ -56,3 +56,36 @@ Quatro chaves novas em `regras` (padrão = comportamento atual da Charme):
 - O que depende dessas datas já tolera a ausência: listagens e filtros por data (linhas sem data simplesmente não casam), situação financeira do cliente (usa a data de criação quando falta a entrega), títulos a receber (vencimento vem do lançamento, não da consignação), agenda, montagem e planejador (usam datas próprias). Uma consignação sem data de entrega não é encontrada pela busca automática de consignações da montagem por data de entrega.
 - Impresso: sem data, os campos "Data de Entrega", pré-acerto e acerto saem em branco (antes saía o texto "null"). A data de criação (ddMMyy) aparece no rodapé, entre o KIT e a descrição, só com a regra ligada e nos impressos do tipo `PADRAO`; os relatórios da Charme tolerando a ausência do parâmetro `MOSTRA_DATA_CRIACAO`.
 - Perfil de exemplo `application-beijo.properties` (cor `#ff0a5e`, nome "Beijo", `ncm-padrao=00000000`, `unidade-padrao=UN`, `referencia-obrigatoria-em-variavel=true` e regras: datas obrigatórias `true`, data de pré-acerto visível na consignação `true`, pré-acerto no acerto `true`, data de criação no impresso `true`; as regras `datasConsignacaoObrigatorias=false` e `mostrarPreAcertoNoAcerto=false` seguem suportadas por propriedade, mas a Beijo não as usa): `-Dspring-boot.run.profiles=dev,beijo`. Nunca ativar na produção da Charme.
+
+## Etiquetas por empresa (Etapa 2B)
+
+`GET /configuracao-empresa` (público) ganhou o objeto `etiquetas`:
+
+```json
+"etiquetas": {
+  "modeloPadrao": "ANEL",
+  "modelos": [
+    { "id": "BRINCO", "rotulo": "Brinco", "usaTamanho": false },
+    { "id": "ANEL",   "rotulo": "Anel",   "usaTamanho": false }
+  ]
+}
+```
+
+(valores acima = Charme; o nome do relatório e as imagens ficam só no backend). Perfil `beijo`: seis modelos (`ANEL`, `BRINCO`, `ROUPA1` Lingerie 35x60, `PIMACO`, `COSMETICO1` Geral, `COSMETICO2` Geral 2), padrão `COSMETICO1`.
+
+`POST /etiquetas/produtos` (corpo `EtiquetaRequestDTO`):
+
+| Campo | Observação |
+|---|---|
+| `modelo` | NOVO. Id de um modelo de `etiquetas.modelos`. Tem prioridade sobre `impressora`. |
+| `impressora` | LEGADO, mantido: `TINTA` = modelo Brinco; `TERMICA`/`LASER` = Anel (`app.etiquetas.modelo-legado-tinta` / `modelo-legado-padrao`). Sem `modelo` nem `impressora` usa `modeloPadrao`. |
+| `produtos[].tamanho` | NOVO, opcional. Impresso em MAIÚSCULAS e somente nos modelos com `usaTamanho=true`; nos demais é ignorado. |
+
+Erro: `modelo` desconhecido responde 400 com `menssage` = "Modelo de etiqueta não configurado: <id>.".
+
+Propriedades (`app.etiquetas.*`): `modelo-padrao`, `modelo-legado-tinta`, `modelo-legado-padrao` e `modelos[n].{id,rotulo,relatorio,usa-tamanho,logo,rodape,instagram}`; `relatorio` é um `.jasper` em `/reports/etiqueta/`; `logo`, `rodape` e `instagram` são nomes de imagem em `/images/` enviados como parâmetros LOGO, RODAPE e INSTAGRAM (em branco = não enviado; a Charme não envia nenhum, como antes).
+
+Observações:
+- Fonte Comic Sans MS (pasta `fonts/`, `fonts.xml`, `jasperreports_extension.properties`): registrada só como família extra; os relatórios da Charme usam SansSerif e não mudam. Comic Sans MS é fonte proprietária da Microsoft: exige decisão de licenciamento antes de distribuir o sistema a terceiros (alternativa livre: Comic Neue).
+- Já no projeto, fora do perfil beijo (ativar só por propriedade, exemplo comentado em `application-beijo.properties`): `relEtiquetaProdutoRoupa1Beijo.jasper` (com tamanho, Comic Sans, logo, rodapé e Instagram). O modelo "Roupa 50x70" da Beijo aponta para um relatório que nunca existiu no repositório deles e NÃO foi trazido.
+- Pendência de negócio (não alterada): a Beijo imprime a referência no lugar do SKU e o nome da variação em vez do valor; aqui permanece o comportamento atual (SKU).

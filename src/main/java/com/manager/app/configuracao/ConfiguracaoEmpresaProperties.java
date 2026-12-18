@@ -18,6 +18,7 @@ public class ConfiguracaoEmpresaProperties {
     private Marca marca = new Marca();
     private Modulos modulos = new Modulos();
     private Regras regras = new Regras();
+    private Etiquetas etiquetas = new Etiquetas();
     private Impressos impressos = new Impressos();
     private List<Link> links = new ArrayList<>();
 
@@ -98,15 +99,32 @@ public class ConfiguracaoEmpresaProperties {
     @Setter
     public static class Impressos {
         private List<ImpressoConsignacao> consignacao = new ArrayList<>();
-        private Etiqueta etiqueta = new Etiqueta();
     }
 
-    // relatórios (.jasper em /reports/etiqueta/) da etiqueta de produto: impressora de tinta e as demais
+    // modelos de etiqueta de produto da instalação (app.etiquetas.*)
     @Getter
     @Setter
-    public static class Etiqueta {
-        private String tinta;
-        private String padrao;
+    public static class Etiquetas {
+        // id do modelo selecionado ao abrir a tela
+        private String modeloPadrao;
+        // modelos aceitos pelo legado "impressora" da requisição: TINTA usa modeloLegadoTinta; as demais usam modeloLegadoPadrao
+        private String modeloLegadoTinta;
+        private String modeloLegadoPadrao;
+        private List<ModeloEtiqueta> modelos = new ArrayList<>();
+    }
+
+    // um modelo: relatório (.jasper em /reports/etiqueta/), se imprime o tamanho e as imagens (nomes em /images/) enviadas como parâmetros
+    // LOGO, RODAPE e INSTAGRAM (em branco = parâmetro não enviado)
+    @Getter
+    @Setter
+    public static class ModeloEtiqueta {
+        private String id;
+        private String rotulo;
+        private String relatorio;
+        private boolean usaTamanho;
+        private String logo;
+        private String rodape;
+        private String instagram;
     }
 
     // um tipo de impresso da consignação: arquivos de cabeçalho e rodapé (na pasta app.storage.relatorio-path) e os relatórios .jasper

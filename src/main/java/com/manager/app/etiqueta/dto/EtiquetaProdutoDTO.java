@@ -14,4 +14,6 @@ public class EtiquetaProdutoDTO {
     private UUID produtoId;
     private Long produtoVariacaoId;
     private Integer quantidade;
+    // opcional; impresso em maiúsculas apenas nos modelos que usam tamanho
+    private String tamanho;
 }

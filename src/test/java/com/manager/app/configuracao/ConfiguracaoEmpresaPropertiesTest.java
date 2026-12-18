@@ -62,6 +62,24 @@ class ConfiguracaoEmpresaPropertiesTest {
     }
 
     @Test
+    void etiquetasPadraoDaCharmeSaoBrincoEAnel() {
+        var e = config.getEtiquetas();
+        assertThat(e.getModeloPadrao()).isEqualTo("ANEL");
+        assertThat(e.getModelos()).extracting(m -> m.getId() + "|" + m.getRotulo() + "|" + m.getRelatorio() + "|" + m.isUsaTamanho())
+                .containsExactly("BRINCO|Brinco|relEtiquetaProdutoBrincoCharmeJoias.jasper|false", "ANEL|Anel|relEtiquetaProdutoAnelCharmeJoias.jasper|false");
+        // a Charme não envia imagens aos relatórios de etiqueta (como antes)
+        assertThat(e.getModelos()).allSatisfy(m -> assertThat(m.getLogo() == null || m.getLogo().isBlank()).isTrue());
+    }
+
+    @Test
+    void perfilBeijoTrazSeisModelosDeEtiqueta() {
+        var e = ConfiguracaoTestes.comPerfil("beijo").getEtiquetas();
+        assertThat(e.getModeloPadrao()).isEqualTo("COSMETICO1");
+        assertThat(e.getModelos()).extracting(ConfiguracaoEmpresaProperties.ModeloEtiqueta::getId)
+                .containsExactly("ANEL", "BRINCO", "ROUPA1", "PIMACO", "COSMETICO1", "COSMETICO2");
+    }
+
+    @Test
     void impressosDaConsignacaoNaMesmaOrdemEComOsMesmosArquivosDeHoje() {
         var impressos = config.getImpressos().getConsignacao();
         assertThat(impressos).extracting(ConfiguracaoEmpresaProperties.ImpressoConsignacao::getTipo).containsExactly("PADRAO", "JOIAS");
