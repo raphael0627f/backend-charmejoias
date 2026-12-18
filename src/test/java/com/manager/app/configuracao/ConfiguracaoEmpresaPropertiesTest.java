@@ -52,8 +52,8 @@ class ConfiguracaoEmpresaPropertiesTest {
         assertThat(r.getNcmPadrao()).isEqualTo("00000000");
         assertThat(r.getUnidadePadrao()).isEqualTo("UN");
         assertThat(r.isReferenciaObrigatoriaEmVariavel()).isTrue();
-        assertThat(r.isDatasConsignacaoObrigatorias()).isFalse();
-        assertThat(r.isMostrarDataPreAcertoNaConsignacao()).isFalse();
+        assertThat(r.isDatasConsignacaoObrigatorias()).isTrue();
+        assertThat(r.isMostrarDataPreAcertoNaConsignacao()).isTrue();
         assertThat(r.isMostrarPreAcertoNoAcerto()).isFalse();
         assertThat(r.isImpressoMostraDataCriacao()).isTrue();
         // o que o perfil não menciona continua o padrão
