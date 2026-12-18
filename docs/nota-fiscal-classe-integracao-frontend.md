@@ -4,7 +4,7 @@
 `POST /notas-fiscais` e `PUT /notas-fiscais/{id}` (itens `NotaFiscalItemRequestDTO`) ganham o campo opcional **`classe`** (`PRODUTO` | `JOIA`). Ausente = `PRODUTO`. O `produtoId` continua sendo o id do produto; a classe informada precisa ser a do produto.
 
 - Resposta (`NotaFiscalItemResponseDTO`): sem mudança; `produto.classe` já vem no produto embutido.
-- Com o módulo `joias` **desligado** (`GET /configuracoes-empresa`, `modulos.joias = false`): qualquer item com `classe = JOIA`, ou com produto de classe JOIA, responde **400** com a mensagem `A emissão de nota fiscal com joias não está habilitada para esta empresa.`
+- Com o módulo `joias` **desligado** (`GET /configuracao-empresa`, `modulos.joias = false`): qualquer item com `classe = JOIA`, ou com produto de classe JOIA, responde **400** com a mensagem `A emissão de nota fiscal com joias não está habilitada para esta empresa.`
 - Com o módulo ligado, classe diferente da do produto responde **400**: `O produto {sku} é da classe {classeDoProduto} e não pode ser usado em uma nota fiscal com itens da classe {classeInformada}.` (exemplo: `O produto 0001J é da classe JOIA e não pode ser usado em uma nota fiscal com itens da classe PRODUTO.`)
 - A busca do item na tela deve filtrar pela classe escolhida (`GET /produtos?classe=`, `GET /produtos/busca-exata?termo=&classe=`).
 - Regra fiscal: o NCM, a origem e a descrição vêm do produto, igual ao produto comum; nada específico de joia foi criado (CFOP continua escolhido por item entre os de `cfops-disponiveis`). Confirmar com o contador se a nota de joias exige tratamento próprio.
