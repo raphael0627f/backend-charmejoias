@@ -16,7 +16,7 @@ import java.util.UUID;
 public class PedidoProdutoRequestDTO {
 
     // id do item já salvo (quando vem, o item é atualizado em vez de procurado por produto/joia) -
-    // necessário pra itens avulsos, que não têm produto/joia pra casar
+    // necessário pra itens avulsos, que não têm produto pra casar
     private Long id;
 
     private String descricao;
@@ -30,7 +30,6 @@ public class PedidoProdutoRequestDTO {
     private BigDecimal preco;
     private UUID produtoId;
     private Long produtoVariacaoId;
-    private UUID joiaId;
-    // só usado em itens avulsos (sem produtoId/joiaId) - departamento pra separação
+    // só usado em itens avulsos (sem produtoId) - departamento pra separação
     private Long grupoId;
 }

@@ -26,9 +26,6 @@ import java.util.UUID;
         "produtoVariacaoId",
         "produtoVariacaoSku",
         "produtoVariacaoItens",
-        "joiaId",
-        "joiaCodigo",
-        "joiaNome",
         "grupoId",
         "grupoNome",
         "quantidadeCancelada",
@@ -51,23 +48,20 @@ public class PedidoProdutoResponseDTO {
     private Long produtoVariacaoId;
     private String produtoVariacaoSku;
     private List<ItemVariacaoDTO> produtoVariacaoItens;
-    private UUID joiaId;
-    private String joiaCodigo;
-    private String joiaNome;
     // grupoId só vem preenchido em itens avulsos (onde o usuário escolheu o
     // departamento manualmente); grupoNome vem sempre que dá pra resolver - do(s)
-    // grupo(s) do produto/joia cadastrado (juntos, separados por "/") ou, se
+    // grupo(s) do produto cadastrado (juntos, separados por "/") ou, se
     // avulso, do grupo escolhido
     private Long grupoId;
     private String grupoNome;
-    // categoria do produto/joia cadastrado (nulo em item avulso)
+    // categoria do produto cadastrado (nulo em item avulso)
     private String categoriaNome;
     // o item aceita vínculo/troca de produto na separação (avulso, vinculado a partir de avulso ou de categoria vinculável)
     private boolean aceitaVinculo;
     // vínculo obrigatório para a separação: item avulso ou item de bandeja ainda não vinculado a um produto
     private boolean vinculoPendente;
     // pra busca na tela de separação (bipagem): código de barras da variação (ou do produto
-    // simples) e referência do produto/joia cadastrado
+    // simples) e referência do produto cadastrado
     private String codigoBarras;
     private String referencia;
 }

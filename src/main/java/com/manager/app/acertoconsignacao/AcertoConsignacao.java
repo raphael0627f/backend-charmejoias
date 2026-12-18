@@ -75,9 +75,7 @@ public class AcertoConsignacao {
             boolean mesmoProduto = item.getProduto() != null && devolvido.getProduto() != null
                     && item.getProduto().getId().equals(devolvido.getProduto().getId())
                     && Objects.equals(variacaoItemId, variacaoDevolvidoId);
-            boolean mesmaJoia = item.getJoia() != null && devolvido.getJoia() != null
-                    && item.getJoia().getId().equals(devolvido.getJoia().getId());
-            if (mesmoProduto || mesmaJoia) {
+            if (mesmoProduto) {
                 return devolvido;
             }
         }

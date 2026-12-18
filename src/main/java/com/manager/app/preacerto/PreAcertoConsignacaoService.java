@@ -6,8 +6,6 @@ import com.manager.app.consignacao.Consignacao;
 import com.manager.app.consignacao.ConsignacaoProduto;
 import com.manager.app.consignacao.ConsignacaoRepository;
 import com.manager.app.consignacao.ConsignacaoValidation;
-import com.manager.app.joia.Joia;
-import com.manager.app.joia.JoiaService;
 import com.manager.app.consignacao.dto.ClienteResumoDTO;
 import com.manager.app.consignacao.dto.QuantidadePorCategoriaDTO;
 import com.manager.app.preacerto.dto.PreAcertoConsignacaoProdutoRequestDTO;
@@ -51,7 +49,6 @@ public class PreAcertoConsignacaoService {
     private final ConsignacaoRepository consignacaoRepository;
     private final ClienteService clienteService;
     private final ProdutoService produtoService;
-    private final JoiaService joiaService;
     private final ConsignacaoValidation consignacaoValidation;
     private final com.manager.app.configuracao.ConfiguracaoEmpresaProperties configuracaoEmpresa;
     private final UsuarioResumoMapper usuarioResumoMapper;
@@ -207,7 +204,7 @@ public class PreAcertoConsignacaoService {
         }
     }
 
-    private BigDecimal resolverPreco(Consignacao consignacao, Produto produto, ProdutoVariacao produtoVariacao, Joia joia, BigDecimal precoRequest, boolean extra){
+    private BigDecimal resolverPreco(Consignacao consignacao, Produto produto, ProdutoVariacao produtoVariacao, BigDecimal precoRequest, boolean extra){
         if (consignacao != null) {
             for (ConsignacaoProduto item : consignacao.getProdutos()) {
                 if (item.isExtra() != extra) continue;
@@ -216,8 +213,7 @@ public class PreAcertoConsignacaoService {
                 boolean mesmoProduto = produto != null && item.getProduto() != null
                         && item.getProduto().getId().equals(produto.getId())
                         && Objects.equals(variacaoItemId, variacaoNovaId);
-                boolean mesmaJoia = joia != null && item.getJoia() != null && item.getJoia().getId().equals(joia.getId());
-                if (mesmoProduto || mesmaJoia) {
+                if (mesmoProduto) {
                     return item.getPreco();
                 }
             }
@@ -230,25 +226,17 @@ public class PreAcertoConsignacaoService {
     }
 
     private void preencherItem(PreAcertoConsignacaoProduto item, PreAcertoConsignacaoProdutoRequestDTO produtoRequest, Consignacao consignacao, TipoItem tipo){
-        consignacaoValidation.validarItem(tipo, produtoRequest.getProdutoId(), produtoRequest.getJoiaId(), produtoRequest.getProdutoVariacaoId());
+        consignacaoValidation.validarItem(tipo, produtoRequest.getProdutoId(), produtoRequest.getProdutoVariacaoId());
 
-        Produto produto = null;
-        ProdutoVariacao produtoVariacao = null;
-        Joia joia = null;
-
-        if (tipo == TipoItem.JOIA) {
-            joia = joiaService.findByIdAndAtivo(produtoRequest.getJoiaId());
-        } else {
-            produto = produtoService.findByIdAndAtivo(produtoRequest.getProdutoId());
-            produtoVariacao = resolverProdutoVariacao(produtoRequest.getProdutoVariacaoId(), produto.getId());
-        }
+        Produto produto = produtoService.findByIdAndAtivo(produtoRequest.getProdutoId());
+        consignacaoValidation.validarClasse(tipo, produto, "um pré-acerto");
+        ProdutoVariacao produtoVariacao = resolverProdutoVariacao(produtoRequest.getProdutoVariacaoId(), produto.getId());
 
         item.setProduto(produto);
         item.setProdutoVariacao(produtoVariacao);
-        item.setJoia(joia);
         item.setQuantidade(produtoRequest.getQuantidade());
         item.setExtra(produtoRequest.isExtra());
-        item.setPreco(resolverPreco(consignacao, produto, produtoVariacao, joia, produtoRequest.getPreco(), produtoRequest.isExtra()));
+        item.setPreco(resolverPreco(consignacao, produto, produtoVariacao, produtoRequest.getPreco(), produtoRequest.isExtra()));
     }
 
     private Consignacao resolverConsignacao(Long consignacaoId){
@@ -318,8 +306,7 @@ public class PreAcertoConsignacaoService {
                 Long variacaoAtualId = p.getProdutoVariacao() != null ? p.getProdutoVariacao().getId() : null;
                 boolean mesmoProduto = p.getProduto() != null && p.getProduto().getId().equals(item.getProdutoId())
                         && Objects.equals(variacaoAtualId, item.getProdutoVariacaoId());
-                boolean mesmaJoia = p.getJoia() != null && p.getJoia().getId().equals(item.getJoiaId());
-                if (mesmoProduto || mesmaJoia) {
+                if (mesmoProduto) {
                     existente = p;
                     break;
                 }
@@ -337,7 +324,7 @@ public class PreAcertoConsignacaoService {
         for (PreAcertoConsignacaoProduto i : p.getProdutos()) {
             itens.add((i.isExtra() ? "x" : "") + (i.getProduto() != null ? "p" + i.getProduto().getId() : "") + "|"
                     + (i.getProdutoVariacao() != null ? i.getProdutoVariacao().getId() : "") + "|"
-                    + (i.getJoia() != null ? "j" + i.getJoia().getId() : "") + "|" + i.getQuantidade() + "|"
+                    + i.getQuantidade() + "|"
                     + (i.getPreco() == null ? "" : i.getPreco().stripTrailingZeros().toPlainString()));
         }
         java.util.Collections.sort(itens);
@@ -390,8 +377,7 @@ public class PreAcertoConsignacaoService {
                 Long variacaoAtualId = produto.getProdutoVariacao() != null ? produto.getProdutoVariacao().getId() : null;
                 boolean mesmaVariacao = Objects.equals(variacaoAtualId, produtoRequest.getProdutoVariacaoId());
                 boolean mesmoProduto = produto.getProduto() != null && produto.getProduto().getId().equals(produtoRequest.getProdutoId()) && mesmaVariacao;
-                boolean mesmaJoia = produto.getJoia() != null && produto.getJoia().getId().equals(produtoRequest.getJoiaId());
-                if (mesmoProduto || mesmaJoia) {
+                if (mesmoProduto) {
                     produtoExistente = produto;
                     break;
                 }

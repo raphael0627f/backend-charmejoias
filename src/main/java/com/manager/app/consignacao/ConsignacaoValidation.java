@@ -23,27 +23,19 @@ public class ConsignacaoValidation {
         return clienteId == null;
     }
 
-    public void validarItem(TipoItem tipo, UUID produtoId, UUID joiaId, Long produtoVariacaoId){
-        if (tipo == TipoItem.JOIA) {
-            if (joiaId == null) {
-                throw new ItemInvalidoException("Informe a joia para consignações do tipo JOIA.");
-            }
-            if (produtoId != null) {
-                throw new ItemInvalidoException("Não é possível informar produto em uma consignação do tipo JOIA.");
-            }
-            if (produtoVariacaoId != null) {
-                throw new ItemInvalidoException("Não é possível informar variação de produto em uma consignação do tipo JOIA.");
-            }
-        } else {
-            if (produtoId == null) {
-                throw new ItemInvalidoException("Informe o produto para consignações do tipo PRODUTO.");
-            }
-            if (joiaId != null) {
-                throw new ItemInvalidoException("Não é possível informar joia em uma consignação do tipo PRODUTO.");
-            }
+    public void validarItem(TipoItem tipo, UUID produtoId, Long produtoVariacaoId){
+        if (produtoId == null) {
+            throw new ItemInvalidoException("Informe o produto para consignações do tipo " + (tipo == null ? TipoItem.PRODUTO : tipo) + ".");
         }
     }
 
+    public void validarClasse(TipoItem tipo, com.manager.app.produto.Produto produto){
+        validarClasse(tipo, produto, "uma consignação");
+    }
+
+    public void validarClasse(TipoItem tipo, com.manager.app.produto.Produto produto, String documentoComArtigo){
+        com.manager.app.produto.ClasseDoItem.validar(tipo, produto, documentoComArtigo);
+    }
 
     // com a regra desligada (padrão da Charme) a API recusa qualquer item extra
     public static void exigirExtrasHabilitados(com.manager.app.configuracao.ConfiguracaoEmpresaProperties configuracao){

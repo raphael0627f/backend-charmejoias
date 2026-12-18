@@ -15,7 +15,6 @@ public class PreAcertoConsignacaoProdutoRequestDTO {
 
     private UUID produtoId;
     private Long produtoVariacaoId;
-    private UUID joiaId;
     // item extra (só com app.regras.permitir-produtos-extras); false = item normal
     private boolean extra;
 

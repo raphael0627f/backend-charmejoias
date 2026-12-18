@@ -4,13 +4,12 @@ import com.manager.app.acertoconsignacao.dto.AcertoConsignacaoProdutoRequestDTO;
 import com.manager.app.acertoconsignacao.dto.AcertoConsignacaoProdutoResponseDTO;
 import com.manager.app.acertoconsignacao.dto.AcertoConsignacaoRequestDTO;
 import com.manager.app.acertoconsignacao.dto.AcertoConsignacaoResponseDTO;
-import com.manager.app.joia.JoiaMapper;
 import com.manager.app.produto.ProdutoMapper;
 import com.manager.app.usuario.UsuarioResumoMapper;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 
-@Mapper(componentModel = "spring", uses = {UsuarioResumoMapper.class, ProdutoMapper.class, JoiaMapper.class})
+@Mapper(componentModel = "spring", uses = {UsuarioResumoMapper.class, ProdutoMapper.class})
 public interface AcertoConsignacaoMapper {
 
     @Mapping(source = "consignacao.id", target = "consignacaoId")
@@ -19,7 +18,6 @@ public interface AcertoConsignacaoMapper {
 
     @Mapping(target = "produtoId", ignore = true)
     @Mapping(target = "produtoVariacaoId", ignore = true)
-    @Mapping(target = "joiaId", ignore = true)
     AcertoConsignacaoProdutoRequestDTO toDTO(AcertoConsignacaoProduto entity);
 
     @Mapping(target = "produto", qualifiedByName = "produtoToResponseDTO")

@@ -31,7 +31,6 @@ import com.manager.app.mostruario.Mostruario;
 import com.manager.app.mostruario.MostruarioService;
 import com.manager.app.cliente.Cliente;
 import com.manager.app.cliente.ClienteService;
-import com.manager.app.joia.JoiaService;
 import com.manager.app.produto.ProdutoService;
 import com.manager.app.usuario.UsuarioResumoMapper;
 
@@ -49,7 +48,6 @@ public class PedidoService {
     private final ClienteService clienteService;
     private final com.manager.app.montagem.MontagemMostruarioRepository montagemRepository;
     private final ProdutoService produtoService;
-    private final JoiaService joiaService;
     private final GrupoService grupoService;
     private final MostruarioService mostruarioService;
     private final PedidoValidation validation;
@@ -202,26 +200,19 @@ public class PedidoService {
     }
 
     private void preencherItem(PedidoProduto produto, PedidoProdutoRequestDTO produtoRequest, TipoItem tipo){
-        validation.validarItem(tipo, produtoRequest.getProdutoId(), produtoRequest.getJoiaId(), produtoRequest.getProdutoVariacaoId());
+        validation.validarItem(tipo, produtoRequest.getProdutoId(), produtoRequest.getProdutoVariacaoId());
 
-        if (tipo == TipoItem.JOIA){
-            produto.setDescricao(null);
-            produto.setJoia(joiaService.findByIdAndAtivo(produtoRequest.getJoiaId()));
-            produto.setProduto(null);
-            produto.setProdutoVariacao(null);
-            produto.setGrupo(null);
-        } else if (!validation.produtoNovo(produtoRequest.getProdutoId())){
+        if (!validation.produtoNovo(produtoRequest.getProdutoId())){
             produto.setDescricao(null);
             var produtoEncontrado = produtoService.findByIdAndAtivo(produtoRequest.getProdutoId());
+            validation.validarClasse(tipo, produtoEncontrado);
             produto.setProduto(produtoEncontrado);
-            produto.setJoia(null);
             produto.setProdutoVariacao(resolverProdutoVariacao(produtoRequest.getProdutoVariacaoId(), produtoEncontrado.getId()));
             produto.setGrupo(null);
         } else {
             produto.setDescricao(produtoRequest.getDescricao());
             produto.setAceitaTrocaVinculo(true);
             produto.setProduto(null);
-            produto.setJoia(null);
             produto.setProdutoVariacao(null);
             produto.setGrupo(produtoRequest.getGrupoId() != null
                     ? grupoService.findById(produtoRequest.getGrupoId())
@@ -330,15 +321,14 @@ public class PedidoService {
                 Long variacaoAtualId = produto.getProdutoVariacao() != null ? produto.getProdutoVariacao().getId() : null;
                 boolean mesmaVariacao = Objects.equals(variacaoAtualId, produtoRequest.getProdutoVariacaoId());
                 boolean mesmoProduto = produto.getProduto() != null && produto.getProduto().getId().equals(produtoRequest.getProdutoId()) && mesmaVariacao;
-                boolean mesmaJoia = produto.getJoia() != null && produto.getJoia().getId().equals(produtoRequest.getJoiaId());
-                if (mesmoProduto || mesmaJoia) {
+                if (mesmoProduto) {
                     produtoExistente = produto;
                     break;
                 }
             }
 
             if(produtoExistente != null){
-                if (produtoExistente.getProduto() == null && produtoExistente.getJoia() == null) {
+                if (produtoExistente.getProduto() == null) {
                     // item avulso: mantém (e atualiza) descrição e grupo em vez de zerar
                     produtoExistente.setDescricao(produtoRequest.getDescricao());
                     produtoExistente.setGrupo(produtoRequest.getGrupoId() != null
@@ -539,6 +529,7 @@ public class PedidoService {
         validation.validarVinculoProduto(pedido, item);
 
         var produto = produtoService.findByIdAndAtivo(produtoId);
+        validation.validarClasse(pedido.getTipo(), produto);
         ProdutoVariacao variacao = resolverProdutoVariacao(produtoVariacaoId, produto.getId());
         if (variacao != null && !variacao.isAtivo()) {
             throw new ItemInvalidoException("A variação informada está inativa. Id: " + variacao.getId());
