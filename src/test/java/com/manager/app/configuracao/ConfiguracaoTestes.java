@@ -11,7 +11,13 @@ public final class ConfiguracaoTestes {
     }
 
     public static ConfiguracaoEmpresaProperties padrao() {
+        return comPerfil();
+    }
+
+    // com perfis ativos (ex.: "beijo" lê também application-beijo.properties)
+    public static ConfiguracaoEmpresaProperties comPerfil(String... perfis) {
         StandardEnvironment ambiente = new StandardEnvironment();
+        ambiente.setActiveProfiles(perfis);
         ConfigDataEnvironmentPostProcessor.applyTo(ambiente);
         return Binder.get(ambiente).bind("app", ConfiguracaoEmpresaProperties.class).get();
     }
