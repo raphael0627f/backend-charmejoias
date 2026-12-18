@@ -16,6 +16,9 @@
 	<property name="com.jaspersoft.studio.unit.columnSpacing" value="mm"/>
 	<parameter name="cabecalho" class="java.io.InputStream" isForPrompting="false"/>
 	<parameter name="rodape" class="java.io.InputStream" isForPrompting="false"/>
+	<parameter name="MOSTRA_DATA_CRIACAO" class="java.lang.Boolean" isForPrompting="false">
+		<defaultValueExpression><![CDATA[Boolean.FALSE]]></defaultValueExpression>
+	</parameter>
 	<queryString>
 		<![CDATA[SELECT sistemadb.tb_consignacoes.`ID`,
 	sistemadb.tb_consignacoes.`DataConsignacao`,
@@ -57,7 +60,7 @@ ORDER BY sistemadb.tb_consignacoesprodutos.`TipoProduto` DESC]]>
 		<property name="com.jaspersoft.studio.field.label" value="ID"/>
 		<property name="com.jaspersoft.studio.field.tree.path" value="tb_consignacoes"/>
 	</field>
-	<field name="dataCriacao" class="java.sql.Date">
+	<field name="dataCriacao" class="java.lang.String">
 		<property name="com.jaspersoft.studio.field.name" value="DataConsignacao"/>
 		<property name="com.jaspersoft.studio.field.label" value="DataConsignacao"/>
 		<property name="com.jaspersoft.studio.field.tree.path" value="tb_consignacoes"/>
@@ -272,7 +275,7 @@ ORDER BY sistemadb.tb_consignacoesprodutos.`TipoProduto` DESC]]>
 				</textElement>
 				<text><![CDATA[Data do ACERTO / TROCA do KIT:]]></text>
 			</staticText>
-			<textField>
+			<textField isBlankWhenNull="true">
 				<reportElement x="440" y="0" width="129" height="28" uuid="1f2a4883-9664-4a54-864c-2d7a08407aaa"/>
 				<box>
 					<topPen lineWidth="1.0"/>
@@ -285,7 +288,7 @@ ORDER BY sistemadb.tb_consignacoesprodutos.`TipoProduto` DESC]]>
 				</textElement>
 				<textFieldExpression><![CDATA[$F{dataPreAcerto}]]></textFieldExpression>
 			</textField>
-			<textField>
+			<textField isBlankWhenNull="true">
 				<reportElement x="440" y="28" width="129" height="28" uuid="119201fb-a841-4ff9-bc8a-1600f8fa8928"/>
 				<box>
 					<topPen lineWidth="1.0"/>
@@ -305,7 +308,7 @@ ORDER BY sistemadb.tb_consignacoesprodutos.`TipoProduto` DESC]]>
 				<textElement>
 					<font size="8"/>
 				</textElement>
-				<textFieldExpression><![CDATA["Data de Entrega: "+$F{dataEntrega}]]></textFieldExpression>
+				<textFieldExpression><![CDATA[$F{dataEntrega} != null ? "Data de Entrega: "+$F{dataEntrega} : ""]]></textFieldExpression>
 			</textField>
 		</band>
 	</pageHeader>
@@ -383,7 +386,7 @@ ORDER BY sistemadb.tb_consignacoesprodutos.`TipoProduto` DESC]]>
 				<textElement markup="html">
 					<font isBold="false"/>
 				</textElement>
-				<textFieldExpression><![CDATA["<b>Nº: </b>"+$F{id}+"&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;"+"<b>KIT: </b>"+$F{kit}+"&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;"+$F{descricao}]]></textFieldExpression>
+				<textFieldExpression><![CDATA["<b>Nº: </b>"+$F{id}+"&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;"+"<b>KIT: </b>"+$F{kit}+"&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;"+(Boolean.TRUE.equals($P{MOSTRA_DATA_CRIACAO}) && $F{dataCriacao} != null ? $F{dataCriacao}+"&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;" : "")+$F{descricao}]]></textFieldExpression>
 			</textField>
 			<textField>
 				<reportElement x="10" y="0" width="558" height="13" uuid="ca407e6f-7330-4895-97f3-29436f432556">

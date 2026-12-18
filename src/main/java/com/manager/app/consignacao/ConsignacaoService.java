@@ -595,6 +595,7 @@ public class ConsignacaoService {
 
     public List<Map<String, ?>> dataConsignacao(Consignacao consignacao){
         List<Map<String, ?>> linhas = new ArrayList<>();
+        boolean mostraDataCriacao = configuracaoEmpresa.getRegras().isImpressoMostraDataCriacao();
         Cliente cliente = consignacao.getCliente();
         Endereco endereco = cliente != null ? cliente.getEnderecoPrincipal() : null;
 
@@ -610,7 +611,8 @@ public class ConsignacaoService {
             String categoria = produto != null ? (produto.getCategoria() != null ? produto.getCategoria().getNome() : null) : (joia.getCategoria() != null ? joia.getCategoria().getNome() : null);
 
             linha.put("id", consignacao.getId() != null ? consignacao.getId().intValue() : null);
-            linha.put("dataCricacao", consignacao.getCreatedAt() != null ? Date.valueOf(consignacao.getCreatedAt().toLocalDate()) : null);
+            // data de criação (ddMMyy) só quando a regra app.regras.impresso-mostra-data-criacao está ligada; o impresso a exibe somente com o parâmetro MOSTRA_DATA_CRIACAO
+            linha.put("dataCriacao", mostraDataCriacao && consignacao.getCreatedAt() != null ? consignacao.getCreatedAt().format(DateTimeFormatter.ofPattern("ddMMyy")) : null);
             linha.put("dataEntrega", consignacao.getDataEntrega() != null ? consignacao.getDataEntrega().format(formatter) : null);
             linha.put("dataPreAcerto", consignacao.getDataPreAcertoConsignacao()!= null ? consignacao.getDataPreAcertoConsignacao().format(formatter) : null);
             linha.put("dataAcerto", consignacao.getDataAcertoConsignacao()!= null ? consignacao.getDataAcertoConsignacao().format(formatter) : null);
@@ -658,6 +660,7 @@ public class ConsignacaoService {
             JRMapCollectionDataSource dataSource = new JRMapCollectionDataSource(dataConsignacao(consignacao));
             boolean semCliente = consignacao.getCliente() == null;
             Map<String, Object> params = new HashMap<>();
+            params.put("MOSTRA_DATA_CRIACAO", configuracaoEmpresa.getRegras().isImpressoMostraDataCriacao());
 
             // cabeçalho, rodapé e relatório de cada tipo vêm de app.impressos.consignacao[*]
             params.put("cabecalho", Files.newInputStream(Path.of(relatorioPath + "/" + impresso.getCabecalho())));

@@ -83,6 +83,15 @@ public class ConfiguracaoEmpresaProperties {
         private String ncmPadrao;
         private String unidadePadrao;
         private boolean referenciaObrigatoriaEmVariavel;
+        // consignação e acerto: false = data de entrega, de pré-acerto e de acerto da consignação deixam de ser obrigatórias
+        // (o backend sempre as aceitou vazias; quem aplica a obrigatoriedade quando true é o formulário do front)
+        private boolean datasConsignacaoObrigatorias;
+        // false = o campo data de pré-acerto some do formulário da consignação
+        private boolean mostrarDataPreAcertoNaConsignacao;
+        // false = o campo/seleção de pré-acerto some do formulário do acerto
+        private boolean mostrarPreAcertoNoAcerto;
+        // true = o impresso da consignação traz a data de criação (ddMMyy) no rodapé
+        private boolean impressoMostraDataCriacao;
     }
 
     @Getter

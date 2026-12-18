@@ -35,7 +35,8 @@ public class ConfiguracaoEmpresaService {
                 new ConfiguracaoEmpresaDTO.Marca(m.getCorPrimaria(), m.getTituloAba(), m.getDescricao(), CAMINHO_LOGO, CAMINHO_ICONE),
                 new ConfiguracaoEmpresaDTO.Modulos(mo.isPedidos(), mo.isAgenda(), mo.isPlanejadorRota(), mo.isFluxoCaixa(), mo.isFinanceiro(), mo.isInfinitepay(),
                         mo.isNotaFiscal(), mo.isSpc(), mo.isMontagem(), mo.isMostruario(), mo.isIndicadores(), mo.isBackup()),
-                new ConfiguracaoEmpresaDTO.Regras(r.getNcmPadrao(), r.getUnidadePadrao(), r.isReferenciaObrigatoriaEmVariavel()),
+                new ConfiguracaoEmpresaDTO.Regras(r.getNcmPadrao(), r.getUnidadePadrao(), r.isReferenciaObrigatoriaEmVariavel(), r.isDatasConsignacaoObrigatorias(),
+                        r.isMostrarDataPreAcertoNaConsignacao(), r.isMostrarPreAcertoNoAcerto(), r.isImpressoMostraDataCriacao()),
                 propriedades.getImpressos().getConsignacao().stream().map(i -> new ConfiguracaoEmpresaDTO.ImpressoConsignacao(i.getTipo(), i.getRotulo())).toList());
     }
 

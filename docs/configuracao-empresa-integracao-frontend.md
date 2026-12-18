@@ -40,3 +40,19 @@ Módulo desligado (`app.modulos.<chave-em-kebab>=false`, por exemplo `app.modulo
 - Logo dos PDFs de pedido e de montagem (`app.marca.logo-relatorio`).
 - E-mails: cor da marca (`cor-primaria`, `cor-primaria-escura`) e nome da empresa quando não há cadastro de empresa (`app.empresa.nome`).
 - Relatórios da etiqueta de produto: arquivos `.jasper` mapeados em `app.impressos.etiqueta.{tinta,padrao}` (os arquivos mantêm os nomes atuais; renomear fica fora desta etapa).
+
+## Regras de consignação e acerto (Etapa 2A)
+
+Quatro chaves novas em `regras` (padrão = comportamento atual da Charme):
+
+| Chave (JSON) | Propriedade | Padrão | Efeito quando diferente do padrão |
+|---|---|---|---|
+| `datasConsignacaoObrigatorias` | `app.regras.datas-consignacao-obrigatorias` | `true` | `false`: data de entrega, de pré-acerto e de acerto da consignação deixam de ser obrigatórias |
+| `mostrarDataPreAcertoNaConsignacao` | `app.regras.mostrar-data-pre-acerto-na-consignacao` | `true` | `false`: o campo data de pré-acerto some do formulário da consignação |
+| `mostrarPreAcertoNoAcerto` | `app.regras.mostrar-pre-acerto-no-acerto` | `true` | `false`: o campo/seleção de pré-acerto some do formulário do acerto |
+| `impressoMostraDataCriacao` | `app.regras.impresso-mostra-data-criacao` | `false` | `true`: o impresso da consignação traz a data de criação em ddMMyy |
+
+- **O backend continua permissivo nos dois casos** (decisão do Maestro): ele sempre aceitou a consignação sem as três datas (campos opcionais no DTO e colunas nulas desde a V12). Com `datasConsignacaoObrigatorias=true` quem exige as datas é o formulário do front; não há migration nem validação nova na API.
+- O que depende dessas datas já tolera a ausência: listagens e filtros por data (linhas sem data simplesmente não casam), situação financeira do cliente (usa a data de criação quando falta a entrega), títulos a receber (vencimento vem do lançamento, não da consignação), agenda, montagem e planejador (usam datas próprias). Uma consignação sem data de entrega não é encontrada pela busca automática de consignações da montagem por data de entrega.
+- Impresso: sem data, os campos "Data de Entrega", pré-acerto e acerto saem em branco (antes saía o texto "null"). A data de criação (ddMMyy) aparece no rodapé, entre o KIT e a descrição, só com a regra ligada e nos impressos do tipo `PADRAO`; os relatórios da Charme tolerando a ausência do parâmetro `MOSTRA_DATA_CRIACAO`.
+- Perfil de exemplo `application-beijo.properties` (cor `#ff0a5e`, nome "Beijo", `ncm-padrao=00000000`, `unidade-padrao=UN`, `referencia-obrigatoria-em-variavel=true` e as quatro regras acima trocadas): `-Dspring-boot.run.profiles=dev,beijo`. Nunca ativar na produção da Charme.

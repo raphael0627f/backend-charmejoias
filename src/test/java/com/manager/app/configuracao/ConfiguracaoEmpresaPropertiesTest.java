@@ -35,6 +35,33 @@ class ConfiguracaoEmpresaPropertiesTest {
     }
 
     @Test
+    void regrasDeConsignacaoEAcertoPadraoDaCharme() {
+        var r = config.getRegras();
+        assertThat(r.isDatasConsignacaoObrigatorias()).isTrue();
+        assertThat(r.isMostrarDataPreAcertoNaConsignacao()).isTrue();
+        assertThat(r.isMostrarPreAcertoNoAcerto()).isTrue();
+        assertThat(r.isImpressoMostraDataCriacao()).isFalse();
+    }
+
+    @Test
+    void perfilBeijoTrocaSomenteAsRegrasEAMarca() {
+        var beijo = ConfiguracaoTestes.comPerfil("beijo");
+        assertThat(beijo.getEmpresa().getNome()).isEqualTo("Beijo");
+        assertThat(beijo.getMarca().getCorPrimaria()).isEqualTo("#ff0a5e");
+        var r = beijo.getRegras();
+        assertThat(r.getNcmPadrao()).isEqualTo("00000000");
+        assertThat(r.getUnidadePadrao()).isEqualTo("UN");
+        assertThat(r.isReferenciaObrigatoriaEmVariavel()).isTrue();
+        assertThat(r.isDatasConsignacaoObrigatorias()).isFalse();
+        assertThat(r.isMostrarDataPreAcertoNaConsignacao()).isFalse();
+        assertThat(r.isMostrarPreAcertoNoAcerto()).isFalse();
+        assertThat(r.isImpressoMostraDataCriacao()).isTrue();
+        // o que o perfil não menciona continua o padrão
+        assertThat(beijo.getImpressos().getConsignacao()).hasSize(2);
+        assertThat(beijo.getLinks()).hasSize(8);
+    }
+
+    @Test
     void impressosDaConsignacaoNaMesmaOrdemEComOsMesmosArquivosDeHoje() {
         var impressos = config.getImpressos().getConsignacao();
         assertThat(impressos).extracting(ConfiguracaoEmpresaProperties.ImpressoConsignacao::getTipo).containsExactly("PADRAO", "JOIAS");

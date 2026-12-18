@@ -72,6 +72,69 @@ class ImpressosConsignacaoTest {
         }
     }
 
+    // textos impressos pelo relatório da Charme (sem passar pelo PDF)
+    private String textos(ConsignacaoService servico, Consignacao consignacao, String jasper, Boolean mostraParametro) throws Exception {
+        byte[] imagem = getClass().getResourceAsStream("/images/logo_charme.png").readAllBytes();
+        java.util.Map<String, Object> params = new java.util.HashMap<>();
+        params.put("cabecalho", new java.io.ByteArrayInputStream(imagem));
+        params.put("rodape", new java.io.ByteArrayInputStream(imagem));
+        if (mostraParametro != null) params.put("MOSTRA_DATA_CRIACAO", mostraParametro);
+        var print = net.sf.jasperreports.engine.JasperFillManager.fillReport(getClass().getResourceAsStream("/reports/consignacao/" + jasper), params,
+                new net.sf.jasperreports.engine.data.JRMapCollectionDataSource(servico.dataConsignacao(consignacao)));
+        StringBuilder sb = new StringBuilder();
+        for (var pagina : print.getPages()) {
+            for (var elemento : pagina.getElements()) {
+                if (elemento instanceof net.sf.jasperreports.engine.JRPrintText t && t.getFullText() != null) sb.append(t.getFullText()).append('\n');
+            }
+        }
+        return sb.toString();
+    }
+
+    private static Consignacao consignacaoCriadaEm() {
+        Consignacao c = consignacao();
+        c.setCreatedAt(java.time.LocalDateTime.of(2026, 12, 17, 10, 30));
+        return c;
+    }
+
+    @Test
+    void dataDeCriacaoSaiEmDdMMyyNoImpressoSomenteComARegraLigada() throws Exception {
+        ConfiguracaoEmpresaProperties ligada = ConfiguracaoTestes.padrao();
+        ligada.getRegras().setImpressoMostraDataCriacao(true);
+        ConsignacaoService comRegra = servico(ligada, consignacaoCriadaEm());
+        ConsignacaoService semRegra = servico(ConfiguracaoTestes.padrao(), consignacaoCriadaEm());
+        for (String jasper : List.of("relConsigJoiasCharme.jasper", "relConsigJoiasNovoCharme.jasper")) {
+            assertThat(textos(comRegra, consignacaoCriadaEm(), jasper, true)).as(jasper + " ligada").contains("171226");
+            assertThat(textos(semRegra, consignacaoCriadaEm(), jasper, false)).as(jasper + " desligada").doesNotContain("171226");
+            // sem o parâmetro no relatório (versão anterior do chamador) o impresso da Charme segue sem a data
+            assertThat(textos(comRegra, consignacaoCriadaEm(), jasper, null)).as(jasper + " sem parâmetro").doesNotContain("171226");
+        }
+    }
+
+    @Test
+    void impressoSemDatasNaoImprimeNullEGeraPdfComARegraLigadaOuDesligada() throws Exception {
+        for (boolean regra : new boolean[]{false, true}) {
+            ConfiguracaoEmpresaProperties config = ConfiguracaoTestes.padrao();
+            config.getRegras().setImpressoMostraDataCriacao(regra);
+            ConsignacaoService servico = servico(config, consignacao());
+            for (String jasper : List.of("relConsigJoiasCharme.jasper", "relConsigJoiasNovoCharme.jasper")) {
+                // sem as datas, nenhum texto de data sai como "null" (os campos do cliente não fazem parte desta regra)
+                assertThat(textos(servico, consignacao(), jasper, regra)).as(jasper).doesNotContain("Data de Entrega").doesNotContain("Entrega: null");
+                assertThat(java.util.Arrays.asList(textos(servico, consignacao(), jasper, regra).split("\n"))).as(jasper).doesNotContain("null");
+            }
+            for (TipoRelatorioConsignacao tipo : TipoRelatorioConsignacao.values()) {
+                assertThat(new String(servico.gerarRelatorio(1L, tipo), 0, 5)).isEqualTo("%PDF-");
+            }
+        }
+    }
+
+    @Test
+    void dataDeEntregaPreenchidaContinuaImpressaComoAntes() throws Exception {
+        Consignacao c = consignacao();
+        c.setDataEntrega(java.time.LocalDate.of(2026, 5, 4));
+        ConsignacaoService servico = servico(ConfiguracaoTestes.padrao(), c);
+        assertThat(textos(servico, c, "relConsigJoiasCharme.jasper", false)).contains("Data de Entrega: 04/05/2026");
+    }
+
     @Test
     void relatoriosDeEtiquetaConfiguradosExistemNoProjeto() {
         var etiqueta = ConfiguracaoTestes.padrao().getImpressos().getEtiqueta();

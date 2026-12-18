@@ -15,7 +15,8 @@ public record ConfiguracaoEmpresaDTO(Empresa empresa, Marca marca, Modulos modul
                           boolean notaFiscal, boolean spc, boolean montagem, boolean mostruario, boolean indicadores, boolean backup) {
     }
 
-    public record Regras(String ncmPadrao, String unidadePadrao, boolean referenciaObrigatoriaEmVariavel) {
+    public record Regras(String ncmPadrao, String unidadePadrao, boolean referenciaObrigatoriaEmVariavel, boolean datasConsignacaoObrigatorias,
+                         boolean mostrarDataPreAcertoNaConsignacao, boolean mostrarPreAcertoNoAcerto, boolean impressoMostraDataCriacao) {
     }
 
     public record ImpressoConsignacao(String tipo, String rotulo) {
