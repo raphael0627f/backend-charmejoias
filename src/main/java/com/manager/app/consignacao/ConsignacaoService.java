@@ -225,6 +225,7 @@ public class ConsignacaoService {
         ConsignacaoResumoDTO dto = new ConsignacaoResumoDTO();
         dto.setId(consignacao.getId());
         dto.setDescricao(consignacao.getDescricao());
+        dto.setTipo(consignacao.getTipo());
         dto.setCliente(consignacao.getCliente() != null
                 ? new ClienteResumoDTO(consignacao.getCliente().getCodigo(), consignacao.getCliente().getNome())
                 : null);

@@ -30,7 +30,12 @@ Se um cliente antigo ainda enviar `joiaId`, o campo é ignorado e o item chega s
 `GET /produtos/busca-exata?termo=&classe=` e `POST /produtos/resolver-codigos` (campo `classe`) e `GET /produtos?classe=`: o front envia a classe conforme o `tipo` do documento (JOIA -> `JOIA`). Com o módulo `joias` desligado, `classe=JOIA` responde 400 (fatia B).
 
 ## 5. Etiquetas
-`EtiquetaRequestDTO.tipo` fica opcional e **ignorado**: joia usa o fluxo de produto (`produtoId` e, se houver, `produtoVariacaoId`; a etiqueta mostra nome, SKU e preço do produto). Etiqueta de joia migrada sai com o SKU (antigo `codigo`).
+`EtiquetaRequestDTO.tipo` fica opcional e **ignorado**: joia usa o fluxo de produto (`produtoId` e, se houver, `produtoVariacaoId`; a etiqueta mostra nome, SKU e preço do produto). Etiqueta de joia migrada sai com o SKU (antigo `codigo`); na Beijo, por regra da empresa (`etiqueta-imprime-referencia`), a etiqueta imprime a **referência** no lugar do SKU, o que é o esperado.
+
+## 5.1. Campo `tipo` nas listagens (correção da QA)
+`GET /consignacoes` (`ConsignacaoResumoDTO`) agora devolve `tipo` (`PRODUTO|JOIA`), logo após `descricao`; a tela Novo acerto joia pode filtrar `tipo === 'JOIA'`. Pelo mesmo motivo, `GET /pre-acertos-consignacao` e `GET /acertos-consignacao` (resumos) passam a devolver `tipo`, o da consignação de origem. `GET /consignacoes` não tem filtro `tipo` no servidor: o filtro é feito no front sobre o campo devolvido (a lista é paginada, então percorra as páginas ou use `busca`/`clienteId`).
+
+**Módulo `joias` desligado:** a API ainda aceita documento (pedido/consignação) de tipo JOIA com produto de classe JOIA, para não quebrar consignação JOIA legada; o módulo só controla o cadastro de produto de classe JOIA e o Acerto Joias.
 
 ## 6. Sem mudança de contrato
 Indicadores de consignação (o tipo do item passa a vir da classe do produto, mesmos campos), impressos (consignação, pedido, acerto joia: mesmo layout; ordenação e dados por produto/SKU), extras (2D), montagem, `/acertos-joia`.

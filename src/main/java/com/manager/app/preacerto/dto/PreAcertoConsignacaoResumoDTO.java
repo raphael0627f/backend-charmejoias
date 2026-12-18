@@ -21,6 +21,7 @@ import java.util.List;
 @JsonPropertyOrder({
         "id",
         "consignacaoId",
+        "tipo",
         "cliente",
         "observacoes",
         "itensCount",
@@ -38,6 +39,7 @@ public class PreAcertoConsignacaoResumoDTO {
 
     private Long id;
     private Long consignacaoId;
+    private com.manager.app.shared.TipoItem tipo;
     private ClienteResumoDTO cliente;
     private String observacoes;
     private Integer itensCount;

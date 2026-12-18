@@ -71,4 +71,11 @@ class ItensPorProdutoClasseTest {
             assertThat(sql.toLowerCase()).doesNotContain("joia").doesNotContain("dj.");
         }
     }
+
+    @Test
+    void resumosDeListagemExpoemOTipoDaConsignacao() throws Exception {
+        assertThat(com.manager.app.consignacao.dto.ConsignacaoResumoDTO.class.getDeclaredField("tipo").getType()).isEqualTo(TipoItem.class);
+        assertThat(com.manager.app.acertoconsignacao.dto.AcertoConsignacaoResumoDTO.class.getDeclaredField("tipo").getType()).isEqualTo(TipoItem.class);
+        assertThat(com.manager.app.preacerto.dto.PreAcertoConsignacaoResumoDTO.class.getDeclaredField("tipo").getType()).isEqualTo(TipoItem.class);
+    }
 }

@@ -120,6 +120,7 @@ public class AcertoConsignacaoService {
         dto.setId(acerto.getId());
         dto.setConsignacaoId(consignacao != null ? consignacao.getId() : null);
         dto.setPreAcertoId(acerto.getPreAcerto() != null ? acerto.getPreAcerto().getId() : null);
+        dto.setTipo(consignacao != null ? consignacao.getTipo() : null);
         dto.setCliente(consignacao != null ? ClienteResumoDTO.de(consignacao.getCliente()) : null);
         dto.setDesconto(acerto.getDesconto());
         dto.setObservacoes(acerto.getObservacoes());
