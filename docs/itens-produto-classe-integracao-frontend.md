@@ -9,6 +9,7 @@ A classe do produto precisa casar com o `tipo` do documento (`TipoItem`):
 - tipo `PRODUTO` exige produto de classe `PRODUTO`.
 Pré-acerto e acerto usam o `tipo` da consignação de origem. Quando não casar, a resposta é **400** com a `menssage`:
 `O produto {sku} é da classe {classe} e não pode ser usado em {um pedido|uma consignação|um pré-acerto|um acerto} do tipo {tipo}.`
+Exemplo literal: `O produto 0001J é da classe JOIA e não pode ser usado em uma consignação do tipo PRODUTO.` (HTTP **400 Bad Request**, corpo `RestErrorMenssage`: `{"menssage": "...", "status": "400 BAD_REQUEST", "path": ..., "timestamp": ...}`; `{classe}` e `{tipo}` saem como `PRODUTO` ou `JOIA`).
 
 ## 2. Requests (campo `joiaId` REMOVIDO)
 Se um cliente antigo ainda enviar `joiaId`, o campo é ignorado e o item chega sem produto (400 "Informe o produto ...").
@@ -36,3 +37,9 @@ Indicadores de consignação (o tipo do item passa a vir da classe do produto, m
 
 ## 7. Banco (V97 e V98, idempotentes)
 V97: cada joia vira produto de classe JOIA com o **mesmo id** (`codigo`->`sku`, tipo SIMPLES, estoque 0), `joias_grupos`->`produtos_grupos`; trava se alguma joia ficar sem produto. V98: nos itens, `produto_id = joia_id`, removem-se os checks, as FKs e a coluna `joia_id`; `consignacoes_produtos.produto_id` passa a NOT NULL; trava se algum item de joia ficar sem produto. **Backup do banco antes do deploy é obrigatório** (DROP COLUMN irreversível). A tabela `joias` NÃO é removida.
+
+## 8. Respostas às perguntas do Vitral
+- **(a) Itens antigos de joia**: depois do V97/V98 voltam com `produto.id` = id da antiga joia, `produto.classe = "JOIA"` e `produtoVariacao = null` (`produtoVariacaoId` nulo; as joias migradas são produtos SIMPLES, sem variação). `produto.sku` = antigo código da joia; `produto.codigoBarras` fica nulo até a joia ser editada (a etiqueta usa o SKU). Preço, quantidade e `extra` do item não mudam.
+- **(b) Mensagem e status**: ver a seção 1 (400, texto literal, formato `menssage`).
+- **Pedido tipo JOIA**: a tela fica para a fatia D, mas o backend já aceita pedido tipo JOIA com itens de produto de classe JOIA e valida a classe (mesma regra e mesma mensagem). Pedido tipo JOIA continua sem item avulso.
+- **(c) Dados sintéticos de teste** (mantidos na instância `dev,beijo`, porta 8081): ver a seção 9, preenchida quando o backend estiver no ar.
