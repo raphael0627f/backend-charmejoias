@@ -13,13 +13,13 @@ public class ProdutoValidation {
     private final ProdutoRepository repository;
     private final ProdutoVariacaoRepository produtoVariacaoRepository;
 
-    public void skuExistenteCreate(String sku){
-        if(repository.existsBySku(sku) || produtoVariacaoRepository.existsBySku(sku)){
+    public void skuExistenteCreate(String sku, ClasseProduto classe){
+        if(repository.existsBySkuAndClasse(sku, classe) || produtoVariacaoRepository.existsBySkuAndClasse(sku, classe)){
             throw new ObjetoExistenteException("Já existe um produto cadastrado com este SKU: " + sku);
         }
     }
-    public void skuExistenteUpdate(String sku, UUID id){
-        if(repository.existsBySkuAndIdNot(sku, id) || produtoVariacaoRepository.existsBySku(sku)){
+    public void skuExistenteUpdate(String sku, UUID id, ClasseProduto classe){
+        if(repository.existsBySkuAndClasseAndIdNot(sku, classe, id) || produtoVariacaoRepository.existsBySkuAndClasseAndProdutoIdNot(sku, classe, id)){
             throw new ObjetoExistenteException("Já existe um produto cadastrado com este SKU: " + sku);
         }
     }

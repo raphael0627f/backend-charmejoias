@@ -26,6 +26,7 @@ import java.util.UUID;
         "referencia",
         "nome",
         "tipo",
+        "classe",
         "imagemUrl",
         "precoCusto",
         "precoVenda",
@@ -55,6 +56,7 @@ public class ProdutoResponseDTO {
     private String referencia;
     private String nome;
     private TipoProduto tipo;
+    private com.manager.app.produto.ClasseProduto classe;
     private String imagemUrl;
     private BigDecimal precoCusto;
     private BigDecimal precoVenda;

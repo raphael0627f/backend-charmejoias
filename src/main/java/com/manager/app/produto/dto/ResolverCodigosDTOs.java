@@ -9,7 +9,7 @@ public final class ResolverCodigosDTOs {
 
     private ResolverCodigosDTOs() {}
 
-    public record Request(@NotEmpty(message = "Informe ao menos um código.") List<String> codigos) {
+    public record Request(@NotEmpty(message = "Informe ao menos um código.") List<String> codigos, com.manager.app.produto.ClasseProduto classe) {
     }
 
     // produto = o primeiro que bateu; produtos = todos (código ambíguo); produtoVariacaoId = variação cujo SKU/código de barras bateu (quando for o caso)

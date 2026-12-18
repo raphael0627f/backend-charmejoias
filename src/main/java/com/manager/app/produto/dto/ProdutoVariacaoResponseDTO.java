@@ -18,6 +18,7 @@ import java.util.List;
 public class ProdutoVariacaoResponseDTO {
     private Long id;
     private String sku;
+    private com.manager.app.produto.ClasseProduto classe;
     private BigDecimal precoCusto;
     private BigDecimal precoVenda;
     private Integer quantidadeEstoque;
