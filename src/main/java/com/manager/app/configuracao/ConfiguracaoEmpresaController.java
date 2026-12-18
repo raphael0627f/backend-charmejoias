@@ -41,6 +41,11 @@ public class ConfiguracaoEmpresaController {
         return imagem(service.icone());
     }
 
+    @GetMapping("/favicon")
+    public ResponseEntity<byte[]> favicon() {
+        return imagem(service.favicon());
+    }
+
     private static ResponseEntity<byte[]> imagem(Optional<ConfiguracaoEmpresaService.Imagem> imagem) {
         return imagem.map(i -> ResponseEntity.ok().contentType(MediaType.parseMediaType(i.tipo()))
                         .cacheControl(CacheControl.maxAge(Duration.ofMinutes(10)).cachePublic()).body(i.conteudo()))
