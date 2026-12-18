@@ -39,135 +39,135 @@ FROM sistemadb.tb_clientes
 	 sistemadb.tb_consignacoesprodutos.`IDConsignacao` = sistemadb.tb_consignacoes.`ID` 
 ORDER BY sistemadb.tb_consignacoesprodutos.`TipoProduto` DESC]]>
 	</queryString>
-	<field name="ID" class="java.lang.Integer">
+	<field name="id" class="java.lang.Integer">
 		<property name="com.jaspersoft.studio.field.name" value="ID"/>
 		<property name="com.jaspersoft.studio.field.label" value="ID"/>
 		<property name="com.jaspersoft.studio.field.tree.path" value="tb_consignacoes"/>
 	</field>
-	<field name="DataConsignacao" class="java.sql.Date">
+	<field name="dataEntrega" class="java.lang.String">
 		<property name="com.jaspersoft.studio.field.name" value="DataConsignacao"/>
 		<property name="com.jaspersoft.studio.field.label" value="DataConsignacao"/>
 		<property name="com.jaspersoft.studio.field.tree.path" value="tb_consignacoes"/>
 	</field>
-	<field name="ValorTotal" class="java.lang.Double">
+	<field name="valorTotal" class="java.lang.Double">
 		<property name="com.jaspersoft.studio.field.name" value="ValorTotal"/>
 		<property name="com.jaspersoft.studio.field.label" value="ValorTotal"/>
 		<property name="com.jaspersoft.studio.field.tree.path" value="tb_consignacoes"/>
 	</field>
-	<field name="QTDEPecas" class="java.lang.Integer">
+	<field name="qtdProdutos" class="java.lang.Integer">
 		<property name="com.jaspersoft.studio.field.name" value="QTDEPecas"/>
 		<property name="com.jaspersoft.studio.field.label" value="QTDEPecas"/>
 		<property name="com.jaspersoft.studio.field.tree.path" value="tb_consignacoes"/>
 	</field>
-	<field name="CodProduto" class="java.lang.String">
+	<field name="codProduto" class="java.lang.String">
 		<property name="com.jaspersoft.studio.field.name" value="CodProduto"/>
 		<property name="com.jaspersoft.studio.field.label" value="CodProduto"/>
 		<property name="com.jaspersoft.studio.field.tree.path" value="tb_consignacoesprodutos"/>
 	</field>
-	<field name="NomeProduto" class="java.lang.String">
+	<field name="nomeProduto" class="java.lang.String">
 		<property name="com.jaspersoft.studio.field.name" value="NomeProduto"/>
 		<property name="com.jaspersoft.studio.field.label" value="NomeProduto"/>
 		<property name="com.jaspersoft.studio.field.tree.path" value="tb_consignacoesprodutos"/>
 	</field>
-	<field name="ValorProdutoU" class="java.lang.Double">
+	<field name="valorProduto" class="java.lang.Double">
 		<property name="com.jaspersoft.studio.field.name" value="ValorProdutoU"/>
 		<property name="com.jaspersoft.studio.field.label" value="ValorProdutoU"/>
 		<property name="com.jaspersoft.studio.field.tree.path" value="tb_consignacoesprodutos"/>
 	</field>
-	<field name="QtdeProduto" class="java.lang.Integer">
+	<field name="qtdProduto" class="java.lang.Integer">
 		<property name="com.jaspersoft.studio.field.name" value="QtdeProduto"/>
 		<property name="com.jaspersoft.studio.field.label" value="QtdeProduto"/>
 		<property name="com.jaspersoft.studio.field.tree.path" value="tb_consignacoesprodutos"/>
 	</field>
-	<field name="TipoProduto" class="java.lang.String">
+	<field name="tipoProduto" class="java.lang.String">
 		<property name="com.jaspersoft.studio.field.name" value="TipoProduto"/>
 		<property name="com.jaspersoft.studio.field.label" value="TipoProduto"/>
 		<property name="com.jaspersoft.studio.field.tree.path" value="tb_consignacoesprodutos"/>
 	</field>
-	<field name="NuConsig" class="java.lang.String">
+	<field name="kit" class="java.lang.String">
 		<property name="com.jaspersoft.studio.field.name" value="NuConsig"/>
 		<property name="com.jaspersoft.studio.field.label" value="NuConsig"/>
 		<property name="com.jaspersoft.studio.field.tree.path" value="tb_consignacoes"/>
 	</field>
-	<field name="Nome" class="java.lang.String">
+	<field name="nomeCliente" class="java.lang.String">
 		<property name="com.jaspersoft.studio.field.name" value="Nome"/>
 		<property name="com.jaspersoft.studio.field.label" value="Nome"/>
 		<property name="com.jaspersoft.studio.field.tree.path" value="tb_clientes"/>
 	</field>
-	<field name="CodCliente" class="java.lang.String">
+	<field name="codCliente" class="java.lang.String">
 		<property name="com.jaspersoft.studio.field.name" value="CodCliente"/>
 		<property name="com.jaspersoft.studio.field.label" value="CodCliente"/>
 		<property name="com.jaspersoft.studio.field.tree.path" value="tb_clientes"/>
 	</field>
-	<field name="CPF_CNPJ" class="java.lang.String">
+	<field name="cpf_cnpj" class="java.lang.String">
 		<property name="com.jaspersoft.studio.field.name" value="CPF_CNPJ"/>
 		<property name="com.jaspersoft.studio.field.label" value="CPF_CNPJ"/>
 		<property name="com.jaspersoft.studio.field.tree.path" value="tb_clientes"/>
 	</field>
-	<field name="Identidade" class="java.lang.String">
+	<field name="documento" class="java.lang.String">
 		<property name="com.jaspersoft.studio.field.name" value="Identidade"/>
 		<property name="com.jaspersoft.studio.field.label" value="Identidade"/>
 		<property name="com.jaspersoft.studio.field.tree.path" value="tb_clientes"/>
 	</field>
-	<field name="Endereco" class="java.lang.String">
+	<field name="logradouro" class="java.lang.String">
 		<property name="com.jaspersoft.studio.field.name" value="Endereco"/>
 		<property name="com.jaspersoft.studio.field.label" value="Endereco"/>
 		<property name="com.jaspersoft.studio.field.tree.path" value="tb_clientes"/>
 	</field>
-	<field name="NuCasa" class="java.lang.String">
+	<field name="nuCasa" class="java.lang.String">
 		<property name="com.jaspersoft.studio.field.name" value="NuCasa"/>
 		<property name="com.jaspersoft.studio.field.label" value="NuCasa"/>
 		<property name="com.jaspersoft.studio.field.tree.path" value="tb_clientes"/>
 	</field>
-	<field name="Bairro" class="java.lang.String">
+	<field name="bairro" class="java.lang.String">
 		<property name="com.jaspersoft.studio.field.name" value="Bairro"/>
 		<property name="com.jaspersoft.studio.field.label" value="Bairro"/>
 		<property name="com.jaspersoft.studio.field.tree.path" value="tb_clientes"/>
 	</field>
-	<field name="Cidade" class="java.lang.String">
+	<field name="municipio" class="java.lang.String">
 		<property name="com.jaspersoft.studio.field.name" value="Cidade"/>
 		<property name="com.jaspersoft.studio.field.label" value="Cidade"/>
 		<property name="com.jaspersoft.studio.field.tree.path" value="tb_clientes"/>
 	</field>
-	<field name="UF" class="java.lang.String">
+	<field name="uf" class="java.lang.String">
 		<property name="com.jaspersoft.studio.field.name" value="UF"/>
 		<property name="com.jaspersoft.studio.field.label" value="UF"/>
 		<property name="com.jaspersoft.studio.field.tree.path" value="tb_clientes"/>
 	</field>
-	<field name="CEP" class="java.lang.String">
+	<field name="cep" class="java.lang.String">
 		<property name="com.jaspersoft.studio.field.name" value="CEP"/>
 		<property name="com.jaspersoft.studio.field.label" value="CEP"/>
 		<property name="com.jaspersoft.studio.field.tree.path" value="tb_clientes"/>
 	</field>
-	<field name="Celular1" class="java.lang.String">
+	<field name="celular" class="java.lang.String">
 		<property name="com.jaspersoft.studio.field.name" value="Celular1"/>
 		<property name="com.jaspersoft.studio.field.label" value="Celular1"/>
 		<property name="com.jaspersoft.studio.field.tree.path" value="tb_clientes"/>
 	</field>
-	<field name="Celular2" class="java.lang.String">
+	<field name="telefone" class="java.lang.String">
 		<property name="com.jaspersoft.studio.field.name" value="Celular2"/>
 		<property name="com.jaspersoft.studio.field.label" value="Celular2"/>
 		<property name="com.jaspersoft.studio.field.tree.path" value="tb_clientes"/>
 	</field>
-	<field name="Complemento" class="java.lang.String">
+	<field name="complemento" class="java.lang.String">
 		<property name="com.jaspersoft.studio.field.name" value="Complemento"/>
 		<property name="com.jaspersoft.studio.field.label" value="Complemento"/>
 		<property name="com.jaspersoft.studio.field.tree.path" value="tb_clientes"/>
 	</field>
 	<variable name="QtdeProduto1" class="java.lang.Integer" resetType="Group" resetGroup="TipoProduto" calculation="DistinctCount">
-		<variableExpression><![CDATA[$F{QtdeProduto}]]></variableExpression>
+		<variableExpression><![CDATA[$F{qtdProduto}]]></variableExpression>
 	</variable>
 	<variable name="QtdeProduto2" class="java.lang.Integer" resetType="Group" resetGroup="TipoProduto" calculation="Sum">
-		<variableExpression><![CDATA[$F{QtdeProduto}]]></variableExpression>
+		<variableExpression><![CDATA[$F{qtdProduto}]]></variableExpression>
 	</variable>
 	<variable name="QtdeProduto3" class="java.lang.Integer" resetType="Page" calculation="Sum">
-		<variableExpression><![CDATA[$F{QtdeProduto}]]></variableExpression>
+		<variableExpression><![CDATA[$F{qtdProduto}]]></variableExpression>
 	</variable>
 	<variable name="ValorTotal1" class="java.lang.Double" resetType="Page" calculation="Sum">
-		<variableExpression><![CDATA[$F{ValorTotal}]]></variableExpression>
+		<variableExpression><![CDATA[$F{valorTotal}]]></variableExpression>
 	</variable>
 	<group name="TipoProduto">
-		<groupExpression><![CDATA[$F{TipoProduto}]]></groupExpression>
+		<groupExpression><![CDATA[$F{tipoProduto}]]></groupExpression>
 		<groupHeader>
 			<band height="12">
 				<property name="com.jaspersoft.studio.unit.height" value="px"/>
@@ -183,7 +183,7 @@ ORDER BY sistemadb.tb_consignacoesprodutos.`TipoProduto` DESC]]>
 					<textElement textAlignment="Center" verticalAlignment="Middle">
 						<font size="8" isBold="true"/>
 					</textElement>
-					<textFieldExpression><![CDATA[$F{TipoProduto}]]></textFieldExpression>
+					<textFieldExpression><![CDATA[com.manager.app.shared.RelatorioTexto.vazio($F{tipoProduto})]]></textFieldExpression>
 				</textField>
 			</band>
 		</groupHeader>
@@ -228,7 +228,7 @@ ORDER BY sistemadb.tb_consignacoesprodutos.`TipoProduto` DESC]]>
 				<reportElement x="62" y="80" width="506" height="15" uuid="e5965d64-78e8-474a-ba42-49683afe375f">
 					<property name="com.jaspersoft.studio.unit.height" value="px"/>
 				</reportElement>
-				<textFieldExpression><![CDATA[$F{Nome}+"   Cód.: "+$F{CodCliente}]]></textFieldExpression>
+				<textFieldExpression><![CDATA[com.manager.app.shared.RelatorioTexto.juntar("   Cód.: ", $F{nomeCliente}, $F{codCliente})]]></textFieldExpression>
 			</textField>
 			<staticText>
 				<reportElement x="0" y="80" width="62" height="15" uuid="cb55c0ea-9d41-44d8-868d-ced0498166bc">
@@ -249,7 +249,7 @@ ORDER BY sistemadb.tb_consignacoesprodutos.`TipoProduto` DESC]]>
 					<property name="com.jaspersoft.studio.unit.height" value="px"/>
 					<property name="com.jaspersoft.studio.unit.width" value="px"/>
 				</reportElement>
-				<textFieldExpression><![CDATA[$F{CPF_CNPJ}]]></textFieldExpression>
+				<textFieldExpression><![CDATA[com.manager.app.shared.RelatorioTexto.vazio($F{cpf_cnpj})]]></textFieldExpression>
 			</textField>
 			<staticText>
 				<reportElement x="162" y="95" width="55" height="15" uuid="999a5ce0-910b-4c57-99ff-d005207772b9">
@@ -263,7 +263,7 @@ ORDER BY sistemadb.tb_consignacoesprodutos.`TipoProduto` DESC]]>
 					<property name="com.jaspersoft.studio.unit.height" value="px"/>
 					<property name="com.jaspersoft.studio.unit.width" value="px"/>
 				</reportElement>
-				<textFieldExpression><![CDATA[$F{Identidade}]]></textFieldExpression>
+				<textFieldExpression><![CDATA[com.manager.app.shared.RelatorioTexto.vazio($F{documento})]]></textFieldExpression>
 			</textField>
 			<staticText>
 				<reportElement x="0" y="110" width="62" height="15" uuid="26324e2d-5755-472f-882c-108beef7245b">
@@ -286,13 +286,13 @@ ORDER BY sistemadb.tb_consignacoesprodutos.`TipoProduto` DESC]]>
 				<textElement>
 					<font size="9"/>
 				</textElement>
-				<textFieldExpression><![CDATA[$F{Endereco}+" - "+$F{NuCasa}+" - "+$F{Bairro}+" - "+$F{Cidade}+" - "+$F{UF}+" - "+$F{CEP}]]></textFieldExpression>
+				<textFieldExpression><![CDATA[com.manager.app.shared.RelatorioTexto.juntar(" - ", $F{logradouro}, $F{nuCasa}, $F{bairro}, $F{municipio}, $F{uf}, $F{cep})]]></textFieldExpression>
 			</textField>
 			<textField>
 				<reportElement x="62" y="125" width="507" height="15" uuid="d67b007e-bac9-426d-baa8-f62ca6f18844">
 					<property name="com.jaspersoft.studio.unit.height" value="px"/>
 				</reportElement>
-				<textFieldExpression><![CDATA[$F{Celular1}+" / "+$F{Celular2}+"  "+$F{Complemento}]]></textFieldExpression>
+				<textFieldExpression><![CDATA[com.manager.app.shared.RelatorioTexto.juntar("  ", com.manager.app.shared.RelatorioTexto.juntar(" / ", $F{celular}, $F{telefone}), $F{complemento})]]></textFieldExpression>
 			</textField>
 		</band>
 	</pageHeader>
@@ -387,7 +387,7 @@ ORDER BY sistemadb.tb_consignacoesprodutos.`TipoProduto` DESC]]>
 				<textElement textAlignment="Center" verticalAlignment="Middle">
 					<font size="9"/>
 				</textElement>
-				<textFieldExpression><![CDATA[$F{QtdeProduto}]]></textFieldExpression>
+				<textFieldExpression><![CDATA[$F{qtdProduto}]]></textFieldExpression>
 			</textField>
 			<textField>
 				<reportElement mode="Transparent" x="73" y="0" width="40" height="12" uuid="84116410-7a0e-4b05-a11d-647fe4e65ca2">
@@ -402,7 +402,7 @@ ORDER BY sistemadb.tb_consignacoesprodutos.`TipoProduto` DESC]]>
 				<textElement textAlignment="Center" verticalAlignment="Middle">
 					<font size="9"/>
 				</textElement>
-				<textFieldExpression><![CDATA[new BigDecimal($F{ValorProdutoU}).setScale(2, BigDecimal.ROUND_HALF_EVEN).toString().replace(".",",")]]></textFieldExpression>
+				<textFieldExpression><![CDATA[new BigDecimal($F{valorProduto}).setScale(2, BigDecimal.ROUND_HALF_EVEN).toString().replace(".",",")]]></textFieldExpression>
 			</textField>
 			<textField>
 				<reportElement mode="Transparent" x="0" y="0" width="50" height="12" uuid="dde1c9fe-14ae-4db4-8f79-015c503384c0">
@@ -417,7 +417,7 @@ ORDER BY sistemadb.tb_consignacoesprodutos.`TipoProduto` DESC]]>
 				<textElement verticalAlignment="Middle">
 					<font size="9"/>
 				</textElement>
-				<textFieldExpression><![CDATA["    "+$F{CodProduto}]]></textFieldExpression>
+				<textFieldExpression><![CDATA["    "+com.manager.app.shared.RelatorioTexto.vazio($F{codProduto})]]></textFieldExpression>
 			</textField>
 		</band>
 	</detail>
@@ -431,14 +431,14 @@ ORDER BY sistemadb.tb_consignacoesprodutos.`TipoProduto` DESC]]>
 				<textElement>
 					<font isBold="true"/>
 				</textElement>
-				<textFieldExpression><![CDATA["Nº: "+$F{ID}+"           "+$F{DataConsignacao}.toString().substring(8,10)+$F{DataConsignacao}.toString().substring(5,7)+$F{DataConsignacao}.toString().substring(2,4)+ "          KIT: "+$F{NuConsig}+"             "+"Total Peças: "+$F{QTDEPecas}]]></textFieldExpression>
+				<textFieldExpression><![CDATA["Nº: "+com.manager.app.shared.RelatorioTexto.vazio($F{id})+"           "+com.manager.app.shared.RelatorioTexto.vazio($F{dataEntrega})+"          KIT: "+com.manager.app.shared.RelatorioTexto.vazio($F{kit})+"             "+"Total Peças: "+com.manager.app.shared.RelatorioTexto.vazio($F{qtdProdutos})]]></textFieldExpression>
 			</textField>
 			<textField>
 				<reportElement x="386" y="0" width="178" height="18" uuid="85de1d22-5025-4109-856e-48a4591ed7de"/>
 				<textElement textAlignment="Right">
 					<font isBold="true"/>
 				</textElement>
-				<textFieldExpression><![CDATA["Valor Total: R$ "+new BigDecimal($F{ValorTotal}).setScale(2, BigDecimal.ROUND_HALF_EVEN).toString().replace(".",",")]]></textFieldExpression>
+				<textFieldExpression><![CDATA["Valor Total: R$ "+new BigDecimal($F{valorTotal}).setScale(2, BigDecimal.ROUND_HALF_EVEN).toString().replace(".",",")]]></textFieldExpression>
 			</textField>
 		</band>
 	</pageFooter>

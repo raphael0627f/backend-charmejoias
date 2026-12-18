@@ -59,6 +59,8 @@ public class ConfiguracaoEmpresaProperties {
         private boolean mostruario = true;
         private boolean indicadores = true;
         private boolean backup = true;
+        // Acerto Joias: desligado por padrão, ligado por configuração
+        private boolean joias = false;
 
         public boolean ativo(Modulo modulo) {
             return switch (modulo) {
@@ -74,6 +76,7 @@ public class ConfiguracaoEmpresaProperties {
                 case MOSTRUARIO -> mostruario;
                 case INDICADORES -> indicadores;
                 case BACKUP -> backup;
+                case JOIAS -> joias;
             };
         }
     }

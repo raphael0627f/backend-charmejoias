@@ -94,6 +94,7 @@ class ConfiguracaoEmpresaEndpointTest {
                 .andExpect(jsonPath("$.modulos.fluxoCaixa").value(true))
                 .andExpect(jsonPath("$.modulos.notaFiscal").value(true))
                 .andExpect(jsonPath("$.modulos.backup").value(true))
+                .andExpect(jsonPath("$.modulos.joias").value(false))
                 .andExpect(jsonPath("$.regras.ncmPadrao").value("71171900"))
                 .andExpect(jsonPath("$.regras.unidadePadrao").value(""))
                 .andExpect(jsonPath("$.regras.referenciaObrigatoriaEmVariavel").value(true))

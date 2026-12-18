@@ -139,3 +139,11 @@ Cliente sem CPF ou sem identidade: o impresso padrão (Sex Shop) deixa o campo e
 ### Banco
 
 Migration `V94` (idempotente, `ADD COLUMN IF NOT EXISTS extra BOOLEAN NOT NULL DEFAULT FALSE`) em `consignacoes_produtos`, `pre_acertos_consignacao_produtos` e `acertos_consignacao_produtos`. Linhas existentes ficam `extra = false`.
+
+
+## Etapa 2E, Fatia A: módulo Acerto Joias
+
+- Novo módulo `modulos.joias` em `GET /configuracao-empresa` (propriedade `app.modulos.joias`, variável `APP_MODULOS_JOIAS`). Padrão `false`; ligado no perfil `beijo`.
+- Com o módulo desligado, todos os endpoints `/acertos-joia/**` respondem `404` genérico ("Recurso não encontrado."), como os demais módulos. O menu e as rotas do front devem ficar ocultos nesse caso (e exigir a permissão `ACERTO_JOIA_GERENCIAR`).
+- A listagem e o detalhe do Acerto Joias já devolvem `createdBy`, `updatedBy`, `createdAt` e `updatedAt` (sem mudança de contrato).
+- Impresso do Acerto Joias (`GET /acertos-joia/{id}/relatorio` e `/relatorio-final`): a página de cada consignação agora imprime os dados reais (cliente, endereço, produtos, quantidades e valores); antes os campos tinham nomes do sistema legado e saíam vazios. Campos ausentes do cliente saem em branco, nunca "null". Sem mudança de contrato (só o PDF).
