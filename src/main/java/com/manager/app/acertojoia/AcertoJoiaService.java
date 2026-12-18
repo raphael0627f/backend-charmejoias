@@ -70,6 +70,7 @@ public class AcertoJoiaService {
 
     @Transactional
     public AcertoJoia create(AcertoJoiaRequestDTO request){
+        validation.exigirSemRepeticao(request.getConsignacoesIds(), request.getMaletasIds(), request.getAcessoriosIds());
         AcertoJoia acertoJoia = new AcertoJoia();
 
         acertoJoia.setValorConsignacoes(request.getValorConsignacoes());
@@ -150,6 +151,7 @@ public class AcertoJoiaService {
     @Transactional
     public AcertoJoia update(AcertoJoiaRequestDTO request){
         AcertoJoia acertoUpdate = this.findById(request.getId());
+        validation.exigirSemRepeticao(request.getConsignacoesIds(), request.getMaletasIds(), request.getAcessoriosIds());
 
         acertoUpdate.setValorConsignacoes(request.getValorConsignacoes());
         acertoUpdate.setValorMaleta(request.getValorMaleta());

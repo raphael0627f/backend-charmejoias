@@ -19,3 +19,8 @@ O backend já aceita pedido `tipo = JOIA` (fatia C). Pedido JOIA não tem item a
 
 ## 4. Acerto Joia: consignação já usada em outro acerto (400)
 `POST /acertos-joia` e `PUT /acertos-joia` (consignações, maletas e acessórios) recusam com **400** a consignação que já está incluída em outro acerto de joia: `A consignação {id} já está incluída no acerto de joia {idDoAcerto}.` Na edição o próprio acerto é ignorado e as consignações que já faziam parte dele continuam valendo (acertos antigos com consignação repetida seguem editáveis); só as que entram na edição são conferidas. A tela deve oferecer apenas consignações livres (e as do próprio acerto, na edição).
+
+Também responde **400** quando a mesma consignação aparece mais de uma vez na própria requisição (por exemplo em kits e em maletas): `A consignação {id} foi informada mais de uma vez no acerto de joia.` Vale na criação e na edição; um acerto antigo que já tenha repetição no banco continua editável desde que a requisição não repita.
+
+## 5. Módulo `joias` desligado e pedido tipo JOIA
+Decisão mantida: com o módulo desligado a API ainda aceita pedido/consignação de tipo JOIA com produto de classe JOIA (pode haver legado); o módulo só controla o cadastro de produto de classe JOIA, o Acerto Joias e a nota fiscal com joias.

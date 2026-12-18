@@ -61,4 +61,14 @@ class AcertoJoiaConsignacaoUnicaTest {
                 .hasMessage("A consignação 9325 já está incluída no acerto de joia 7.");
         Mockito.verify(repository, Mockito.never()).save(any());
     }
+
+    @Test
+    void mesmaConsignacaoNaMesmaRequisicaoEhRecusada() {
+        assertThatThrownBy(() -> validation.exigirSemRepeticao(List.of(9343L), List.of(9343L), List.of()))
+                .isInstanceOf(ItemInvalidoException.class)
+                .hasMessage("A consignação 9343 foi informada mais de uma vez no acerto de joia.");
+        assertThatThrownBy(() -> validation.exigirSemRepeticao(List.of(1L, 1L), List.of(), List.of()))
+                .isInstanceOf(ItemInvalidoException.class);
+        assertThatCode(() -> validation.exigirSemRepeticao(List.of(1L), List.of(2L), List.of(3L))).doesNotThrowAnyException();
+    }
 }
