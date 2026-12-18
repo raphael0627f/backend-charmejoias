@@ -132,6 +132,10 @@ Qualquer requisição com `produtosExtras` não vazio (consignação) ou com ite
 
 Na consignação os extras saem **ao final** do impresso, num grupo próprio "Extras" e com a marca "(Extra)" depois do nome. Vale para todos os modelos (Sex Shop, Semi Joias, Charme); sem extras o impresso é idêntico ao de antes.
 
+Exceção conhecida: o impresso JOIAS (Semi Joias) mostra apenas o SKU do produto e não tem coluna de nome, então ali o extra aparece só pelo grupo "Extras" (sem a marca "(Extra)"). Isso é intencional.
+
+Cliente sem CPF ou sem identidade: o impresso padrão (Sex Shop) deixa o campo em branco em vez de imprimir "null"; preenchidos, os textos são idênticos aos de antes.
+
 ### Banco
 
 Migration `V94` (idempotente, `ADD COLUMN IF NOT EXISTS extra BOOLEAN NOT NULL DEFAULT FALSE`) em `consignacoes_produtos`, `pre_acertos_consignacao_produtos` e `acertos_consignacao_produtos`. Linhas existentes ficam `extra = false`.
