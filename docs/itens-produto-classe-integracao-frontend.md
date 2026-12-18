@@ -1,0 +1,38 @@
+# Itens de documento por produto (joia vira produto de classe JOIA) - contrato para o frontend
+
+Etapa 2E, fatia C. **Contrato com mudança incompatível**: backend e frontend devem ser publicados juntos (o `joia_id` deixa de existir no banco). A tabela `joias` e as rotas `/joias` continuam existindo nesta fatia (não são usadas pelos documentos); a remoção fica para a fatia D.
+
+## 1. Regra geral
+Todo item de pedido (exceto item avulso), consignação, pré-acerto e acerto é um **produto** (`produtoId`, mais `produtoVariacaoId` quando houver). Não existe mais `joiaId`.
+A classe do produto precisa casar com o `tipo` do documento (`TipoItem`):
+- tipo `JOIA` exige produto de classe `JOIA`;
+- tipo `PRODUTO` exige produto de classe `PRODUTO`.
+Pré-acerto e acerto usam o `tipo` da consignação de origem. Quando não casar, a resposta é **400** com a `menssage`:
+`O produto {sku} é da classe {classe} e não pode ser usado em {um pedido|uma consignação|um pré-acerto|um acerto} do tipo {tipo}.`
+
+## 2. Requests (campo `joiaId` REMOVIDO)
+Se um cliente antigo ainda enviar `joiaId`, o campo é ignorado e o item chega sem produto (400 "Informe o produto ...").
+- `PedidoProdutoRequestDTO`: `id?, descricao?, variacao?, quantidade, preco, produtoId?, produtoVariacaoId?, grupoId?` (sem `joiaId`). Item avulso = sem `produtoId` (somente tipo PRODUTO; pedido do tipo JOIA continua sem item avulso).
+- `ConsignacaoProdutoRequestDTO`: `produtoId, produtoVariacaoId?, quantidade, preco`.
+- `PreAcertoConsignacaoProdutoRequestDTO`: `produtoId, produtoVariacaoId?, extra, quantidade, preco?`.
+- `AcertoConsignacaoProdutoRequestDTO`: `produtoId, produtoVariacaoId?, extra, quantidade`.
+- Produto de classe JOIA pode ter variações (como qualquer produto); a regra antiga "joia não aceita variação" deixa de existir. Se o produto é variável, `produtoVariacaoId` é obrigatório (regra de produto, igual para as duas classes).
+- Mensagens de item: "Informe o produto para ... do tipo JOIA/PRODUTO." (substitui "Informe a joia ...").
+
+## 3. Responses (REMOVIDOS: `joiaId`, `joiaCodigo`, `joiaNome`, objeto `joia`)
+- Pedido (`PedidoProdutoResponseDTO`): sem `joiaId/joiaCodigo/joiaNome`; para item de joia `produtoId/produtoCodigo/produtoNome/referencia/categoriaNome/grupoNome/codigoBarras` vêm do produto.
+- Consignação, pré-acerto, acerto (`...ProdutoResponseDTO`): sem o objeto `joia`; o item de joia traz `produto` (com `classe`) e `produtoVariacao`.
+- `ProdutoVendidoDTO` (acerto): sem `joia`; `produto` (com `classe`), `produtoVariacao`, `quantidade`, `preco`, `valorTotal`, `extra`.
+- `produto.classe` (`PRODUTO|JOIA`) já existe desde a fatia B e é devolvido em todo produto embutido.
+
+## 4. Busca/seleção de item
+`GET /produtos/busca-exata?termo=&classe=` e `POST /produtos/resolver-codigos` (campo `classe`) e `GET /produtos?classe=`: o front envia a classe conforme o `tipo` do documento (JOIA -> `JOIA`). Com o módulo `joias` desligado, `classe=JOIA` responde 400 (fatia B).
+
+## 5. Etiquetas
+`EtiquetaRequestDTO.tipo` fica opcional e **ignorado**: joia usa o fluxo de produto (`produtoId` e, se houver, `produtoVariacaoId`; a etiqueta mostra nome, SKU e preço do produto). Etiqueta de joia migrada sai com o SKU (antigo `codigo`).
+
+## 6. Sem mudança de contrato
+Indicadores de consignação (o tipo do item passa a vir da classe do produto, mesmos campos), impressos (consignação, pedido, acerto joia: mesmo layout; ordenação e dados por produto/SKU), extras (2D), montagem, `/acertos-joia`.
+
+## 7. Banco (V97 e V98, idempotentes)
+V97: cada joia vira produto de classe JOIA com o **mesmo id** (`codigo`->`sku`, tipo SIMPLES, estoque 0), `joias_grupos`->`produtos_grupos`; trava se alguma joia ficar sem produto. V98: nos itens, `produto_id = joia_id`, removem-se os checks, as FKs e a coluna `joia_id`; `consignacoes_produtos.produto_id` passa a NOT NULL; trava se algum item de joia ficar sem produto. **Backup do banco antes do deploy é obrigatório** (DROP COLUMN irreversível). A tabela `joias` NÃO é removida.
