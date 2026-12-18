@@ -306,7 +306,7 @@
 				<textElement textAlignment="Left" verticalAlignment="Middle">
 					<font size="8" isBold="false"/>
 				</textElement>
-				<textFieldExpression><![CDATA[" "+$F{nomeCliente}]]></textFieldExpression>
+				<textFieldExpression><![CDATA[" "+com.manager.app.shared.RelatorioTexto.vazio($F{nomeCliente})]]></textFieldExpression>
 			</textField>
 			<textField>
 				<reportElement x="283" y="0" width="100" height="15" uuid="f2913b6f-2b18-4eae-8b6a-4b6346d3c56a">
@@ -322,7 +322,7 @@
 				<textElement textAlignment="Left" verticalAlignment="Middle">
 					<font size="6" isBold="false"/>
 				</textElement>
-				<textFieldExpression><![CDATA[" "+$F{municipioCliente}]]></textFieldExpression>
+				<textFieldExpression><![CDATA[" "+com.manager.app.shared.RelatorioTexto.vazio($F{municipioCliente})]]></textFieldExpression>
 			</textField>
 			<textField>
 				<reportElement x="383" y="0" width="55" height="15" uuid="a88110e6-88ca-49ad-8d30-58330aa7fe37">

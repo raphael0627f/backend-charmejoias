@@ -190,7 +190,7 @@ ORDER BY sistemadb.tb_consignacoesprodutos.`TipoProduto` DESC]]>
 					<textElement textAlignment="Center" verticalAlignment="Middle">
 						<font size="8" isBold="true"/>
 					</textElement>
-					<textFieldExpression><![CDATA[$F{tipoProduto} + " - " + $V{QtdeProduto2}]]></textFieldExpression>
+					<textFieldExpression><![CDATA[com.manager.app.shared.RelatorioTexto.juntar(" - ", $F{tipoProduto}, $V{QtdeProduto2})]]></textFieldExpression>
 				</textField>
 			</band>
 		</groupHeader>

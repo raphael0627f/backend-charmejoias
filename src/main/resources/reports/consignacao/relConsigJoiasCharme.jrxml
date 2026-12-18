@@ -193,7 +193,7 @@ ORDER BY sistemadb.tb_consignacoesprodutos.`TipoProduto` DESC]]>
 					<textElement textAlignment="Center" verticalAlignment="Middle">
 						<font size="8" isBold="true"/>
 					</textElement>
-					<textFieldExpression><![CDATA[$F{tipoProduto} + " - " + $V{QtdeProduto2}]]></textFieldExpression>
+					<textFieldExpression><![CDATA[com.manager.app.shared.RelatorioTexto.juntar(" - ", $F{tipoProduto}, $V{QtdeProduto2})]]></textFieldExpression>
 				</textField>
 			</band>
 		</groupHeader>
@@ -213,7 +213,7 @@ ORDER BY sistemadb.tb_consignacoesprodutos.`TipoProduto` DESC]]>
 					<property name="com.jaspersoft.studio.unit.height" value="px"/>
 				</reportElement>
 				<textElement verticalAlignment="Middle"/>
-				<textFieldExpression><![CDATA[$F{nomeCliente}+"   Cód.: "+$F{codCliente}]]></textFieldExpression>
+				<textFieldExpression><![CDATA[com.manager.app.shared.RelatorioTexto.juntar("   Cód.: ", $F{nomeCliente}, $F{codCliente})]]></textFieldExpression>
 			</textField>
 			<staticText>
 				<reportElement x="0" y="69" width="62" height="15" uuid="2db4a317-f74f-4fbf-bcf4-086c6fe05c3a">
@@ -243,14 +243,14 @@ ORDER BY sistemadb.tb_consignacoesprodutos.`TipoProduto` DESC]]>
 				<textElement verticalAlignment="Middle">
 					<font size="9"/>
 				</textElement>
-				<textFieldExpression><![CDATA[$F{logradouro}+" - "+$F{nuCasa}+" - "+$F{bairro}+" - "+$F{municipio}+" - "+$F{uf}+" - "+$F{cep}]]></textFieldExpression>
+				<textFieldExpression><![CDATA[com.manager.app.shared.RelatorioTexto.juntar(" - ", $F{logradouro}, $F{nuCasa}, $F{bairro}, $F{municipio}, $F{uf}, $F{cep})]]></textFieldExpression>
 			</textField>
 			<textField>
 				<reportElement x="62" y="99" width="507" height="15" uuid="20dc8c5b-6178-4462-affb-655f666d633e">
 					<property name="com.jaspersoft.studio.unit.height" value="px"/>
 				</reportElement>
 				<textElement verticalAlignment="Middle"/>
-				<textFieldExpression><![CDATA[$F{celular}+" / "+$F{telefone}+"  "+$F{complemento}]]></textFieldExpression>
+				<textFieldExpression><![CDATA[com.manager.app.shared.RelatorioTexto.juntar("  ", com.manager.app.shared.RelatorioTexto.juntar(" / ", $F{celular}, $F{telefone}), $F{complemento})]]></textFieldExpression>
 			</textField>
 			<line>
 				<reportElement x="0" y="114" width="569" height="1" uuid="a519e7e2-e8be-4fc6-bf5b-430cc2cc811e"/>
