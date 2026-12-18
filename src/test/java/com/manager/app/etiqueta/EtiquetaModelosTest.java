@@ -100,8 +100,32 @@ class EtiquetaModelosTest {
         }
     }
 
+    // a fonte é proprietária e não está no repositório: usa a pasta indicada em FONTES_TESTE ou, no Windows, copia comic*.ttf de C:\Windows\Fonts
+    private static Path pastaDeFontes() throws Exception {
+        String indicada = System.getenv("FONTES_TESTE");
+        if (indicada != null && !indicada.isBlank()) return Path.of(indicada);
+        Path origem = Path.of("C:/Windows/Fonts");
+        String[][] nomes = {{"comic.ttf", "ComicSansMS.ttf"}, {"comicbd.ttf", "ComicSansMS-Bold.ttf"}, {"comici.ttf", "ComicSansMS-Italic.ttf"}, {"comicz.ttf", "ComicSansMS-BoldItalic.ttf"}};
+        Path destino = Files.createTempDirectory("fontes-teste");
+        for (String[] n : nomes) {
+            if (!Files.isRegularFile(origem.resolve(n[0]))) return null;
+            Files.copy(origem.resolve(n[0]), destino.resolve(n[1]));
+        }
+        return destino;
+    }
+
+    @Test
+    void registrarFontesSemPastaOuComPastaVaziaNaoQuebra() throws Exception {
+        assertThat(FontesRelatorio.registrar(Path.of("pasta-que-nao-existe-xyz"))).isFalse();
+        assertThat(FontesRelatorio.registrar(Files.createTempDirectory("vazia"))).isFalse();
+        new FontesRelatorio("pasta-que-nao-existe-xyz").iniciar();
+    }
+
     @Test
     void lingerieDaBeijoUsaTamanhoFonteLogoRodapeEInstagram() throws Exception {
+        Path fontes = pastaDeFontes();
+        org.junit.jupiter.api.Assumptions.assumeTrue(fontes != null, "Comic Sans indisponível neste ambiente");
+        assertThat(FontesRelatorio.registrar(fontes)).isTrue();
         EtiquetaService s = servico(ConfiguracaoTestes.comPerfil("beijo"));
         byte[] pdf = s.gerarRelatorio(requisicao("ROUPA1", null, "gg"));
         assertThat(ehPdf(pdf)).isTrue();
