@@ -93,6 +93,8 @@ public class ConfiguracaoEmpresaProperties {
         private boolean mostrarPreAcertoNoAcerto;
         // true = o impresso da consignação traz a data de criação (ddMMyy) no rodapé
         private boolean impressoMostraDataCriacao;
+        // true = a etiqueta de produto (sem variação) imprime a referência do produto no lugar do SKU
+        private boolean etiquetaImprimeReferencia;
     }
 
     @Getter

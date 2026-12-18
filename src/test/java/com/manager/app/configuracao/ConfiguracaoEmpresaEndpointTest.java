@@ -98,6 +98,7 @@ class ConfiguracaoEmpresaEndpointTest {
                 .andExpect(jsonPath("$.regras.unidadePadrao").value(""))
                 .andExpect(jsonPath("$.regras.referenciaObrigatoriaEmVariavel").value(true))
                 .andExpect(jsonPath("$.regras.datasConsignacaoObrigatorias").value(true))
+                .andExpect(jsonPath("$.regras.etiquetaImprimeReferencia").value(false))
                 .andExpect(jsonPath("$.etiquetas.modeloPadrao").value("ANEL"))
                 .andExpect(jsonPath("$.etiquetas.modelos.length()").value(2))
                 .andExpect(jsonPath("$.etiquetas.modelos[0].id").value("BRINCO"))

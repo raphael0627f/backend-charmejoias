@@ -41,6 +41,7 @@ class ConfiguracaoEmpresaPropertiesTest {
         assertThat(r.isMostrarDataPreAcertoNaConsignacao()).isTrue();
         assertThat(r.isMostrarPreAcertoNoAcerto()).isTrue();
         assertThat(r.isImpressoMostraDataCriacao()).isFalse();
+        assertThat(r.isEtiquetaImprimeReferencia()).isFalse();
     }
 
     @Test
@@ -56,6 +57,7 @@ class ConfiguracaoEmpresaPropertiesTest {
         assertThat(r.isMostrarDataPreAcertoNaConsignacao()).isTrue();
         assertThat(r.isMostrarPreAcertoNoAcerto()).isTrue();
         assertThat(r.isImpressoMostraDataCriacao()).isTrue();
+        assertThat(r.isEtiquetaImprimeReferencia()).isTrue();
         // o que o perfil não menciona continua o padrão
         assertThat(beijo.getImpressos().getConsignacao()).hasSize(2);
         assertThat(beijo.getLinks()).hasSize(8);
@@ -77,6 +79,13 @@ class ConfiguracaoEmpresaPropertiesTest {
         assertThat(e.getModeloPadrao()).isEqualTo("COSMETICO1");
         assertThat(e.getModelos()).extracting(ConfiguracaoEmpresaProperties.ModeloEtiqueta::getId)
                 .containsExactly("ANEL", "BRINCO", "ROUPA1", "PIMACO", "COSMETICO1", "COSMETICO2");
+        var lingerie = e.getModelos().get(2);
+        assertThat(lingerie.getRelatorio()).isEqualTo("relEtiquetaProdutoRoupa1Beijo.jasper");
+        assertThat(lingerie.isUsaTamanho()).isTrue();
+        assertThat(lingerie.getLogo()).isEqualTo("logo_etiqueta.png");
+        assertThat(lingerie.getRodape()).isEqualTo("rodape_etiqueta.png");
+        assertThat(lingerie.getInstagram()).isEqualTo("instagram_etiqueta.png");
+        assertThat(e.getModelos()).filteredOn(m -> !m.getId().equals("ROUPA1")).allSatisfy(m -> assertThat(m.isUsaTamanho()).isFalse());
     }
 
     @Test

@@ -71,7 +71,7 @@ Quatro chaves novas em `regras` (padrão = comportamento atual da Charme):
 }
 ```
 
-(valores acima = Charme; o nome do relatório e as imagens ficam só no backend). Perfil `beijo`: seis modelos (`ANEL`, `BRINCO`, `ROUPA1` Lingerie 35x60, `PIMACO`, `COSMETICO1` Geral, `COSMETICO2` Geral 2), padrão `COSMETICO1`.
+(valores acima = Charme; o nome do relatório e as imagens ficam só no backend). Perfil `beijo`: seis modelos (`ANEL`, `BRINCO`, `ROUPA1` Lingerie 35x60 (com tamanho), `PIMACO`, `COSMETICO1` Geral, `COSMETICO2` Geral 2), padrão `COSMETICO1`.
 
 `POST /etiquetas/produtos` (corpo `EtiquetaRequestDTO`):
 
@@ -86,6 +86,7 @@ Erro: `modelo` desconhecido responde 400 com `menssage` = "Modelo de etiqueta n�
 Propriedades (`app.etiquetas.*`): `modelo-padrao`, `modelo-legado-tinta`, `modelo-legado-padrao` e `modelos[n].{id,rotulo,relatorio,usa-tamanho,logo,rodape,instagram}`; `relatorio` é um `.jasper` em `/reports/etiqueta/`; `logo`, `rodape` e `instagram` são nomes de imagem em `/images/` enviados como parâmetros LOGO, RODAPE e INSTAGRAM (em branco = não enviado; a Charme não envia nenhum, como antes).
 
 Observações:
-- Fonte Comic Sans MS (pasta `fonts/`, `fonts.xml`, `jasperreports_extension.properties`): registrada só como família extra; os relatórios da Charme usam SansSerif e não mudam. Comic Sans MS é fonte proprietária da Microsoft: exige decisão de licenciamento antes de distribuir o sistema a terceiros (alternativa livre: Comic Neue).
-- Já no projeto, fora do perfil beijo (ativar só por propriedade, exemplo comentado em `application-beijo.properties`): `relEtiquetaProdutoRoupa1Beijo.jasper` (com tamanho, Comic Sans, logo, rodapé e Instagram). O modelo "Roupa 50x70" da Beijo aponta para um relatório que nunca existiu no repositório deles e NÃO foi trazido.
-- Pendência de negócio (não alterada): a Beijo imprime a referência no lugar do SKU e o nome da variação em vez do valor; aqui permanece o comportamento atual (SKU).
+- Fonte Comic Sans MS (pasta `fonts/`, `fonts.xml`, `jasperreports_extension.properties`): registrada só como família extra; os relatórios da Charme usam SansSerif e não mudam. A fonte e o relatório `Roupa1Beijo` são só da Beijo e não devem ir para outras empresas. Comic Sans MS é fonte proprietária da Microsoft: exige decisão de licenciamento antes de distribuir o sistema a terceiros (alternativa livre: Comic Neue).
+- O Lingerie da Beijo usa `relEtiquetaProdutoRoupa1Beijo.jasper` (`usaTamanho=true`, Comic Sans, logo, rodapé e Instagram); `RelEtiquetaTermica35x60` segue no projeto sem uso no perfil. O modelo "Roupa 50x70" da Beijo aponta para um relatório que nunca existiu no repositório deles e NÃO foi trazido.
+- Nova regra em `regras`: `etiquetaImprimeReferencia` (`app.regras.etiqueta-imprime-referencia`, padrão `false`): `true` imprime a referência do produto (sem variação) no lugar do SKU no texto da etiqueta; o código de barras continua sendo o SKU. Ligada no perfil beijo. O front não precisa agir (a troca acontece no PDF).
+- Pendência de negócio: o rótulo do item no formulário de etiquetas usa `valor` da variação na Charme e `nome` na Beijo; é só texto do front (o PDF não imprime nome de variação).

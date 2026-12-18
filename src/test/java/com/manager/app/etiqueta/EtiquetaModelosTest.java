@@ -101,24 +101,24 @@ class EtiquetaModelosTest {
     }
 
     @Test
-    void modeloComTamanhoDaBeijoUsaFonteLogoRodapeEInstagram() throws Exception {
-        ConfiguracaoEmpresaProperties config = ConfiguracaoTestes.comPerfil("beijo");
-        var extra = new ConfiguracaoEmpresaProperties.ModeloEtiqueta();
-        extra.setId("ROUPA3");
-        extra.setRotulo("Roupa com tamanho");
-        extra.setRelatorio("relEtiquetaProdutoRoupa1Beijo.jasper");
-        extra.setUsaTamanho(true);
-        extra.setLogo("logo_etiqueta.png");
-        extra.setRodape("rodape_etiqueta.png");
-        extra.setInstagram("instagram_etiqueta.png");
-        config.getEtiquetas().getModelos().add(extra);
-        EtiquetaService s = servico(config);
-        byte[] pdf = s.gerarRelatorio(requisicao("ROUPA3", null, "gg"));
+    void lingerieDaBeijoUsaTamanhoFonteLogoRodapeEInstagram() throws Exception {
+        EtiquetaService s = servico(ConfiguracaoTestes.comPerfil("beijo"));
+        byte[] pdf = s.gerarRelatorio(requisicao("ROUPA1", null, "gg"));
         assertThat(ehPdf(pdf)).isTrue();
         assertThat(new String(pdf, java.nio.charset.StandardCharsets.ISO_8859_1)).contains("ComicSans");
-        // comparação para o usuário escolher o Lingerie 35x60: mesmos dados, tamanho M, os dois relatórios
-        amostra("beijo-lingerie-comparacao", "A-Termica35x60-atual-da-Beijo-tamanho-M", "", s.gerarRelatorio(requisicao("ROUPA1", null, "m")));
-        amostra("beijo-lingerie-comparacao", "B-Roupa1Beijo-com-tamanho-fonte-logo-rodape-instagram-tamanho-M", "", s.gerarRelatorio(requisicao("ROUPA3", null, "m")));
+        amostra("beijo", "ROUPA1-lingerie-tamanho-GG", "", pdf);
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void etiquetaImprimeSkuPorPadraoEReferenciaQuandoARegraEstaLigada() {
+        List<EtiquetaDTO> charme = (List<EtiquetaDTO>) ReflectionTestUtils.invokeMethod(servico(ConfiguracaoTestes.padrao()), "dataEtiqueta", requisicao("ANEL", null, null), false);
+        assertThat(charme).extracting(EtiquetaDTO::getSku).containsOnly("SKU-001");
+        assertThat(charme).extracting(EtiquetaDTO::getCodigoBarras).containsOnly("SKU-001");
+        List<EtiquetaDTO> beijo = (List<EtiquetaDTO>) ReflectionTestUtils.invokeMethod(servico(ConfiguracaoTestes.comPerfil("beijo")), "dataEtiqueta", requisicao("ANEL", null, null), false);
+        assertThat(beijo).extracting(EtiquetaDTO::getSku).containsOnly("REF-001");
+        // o código de barras continua sendo o SKU (a regra só troca o texto impresso)
+        assertThat(beijo).extracting(EtiquetaDTO::getCodigoBarras).containsOnly("SKU-001");
     }
 
     @Test

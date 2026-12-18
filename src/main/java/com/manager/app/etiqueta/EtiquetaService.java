@@ -64,7 +64,7 @@ public class EtiquetaService {
                 etiqueta.setDescricao(produto.getNome());
                 etiqueta.setCodigoBarras(produto.getSku());
                 etiqueta.setPrecoVenda(produto.getPrecoVenda());
-                etiqueta.setSku(produto.getSku());
+                etiqueta.setSku(configuracaoEmpresa.getRegras().isEtiquetaImprimeReferencia() ? produto.getReferencia() : produto.getSku());
             }
 
             if (usaTamanho && produtoEtiqueta.getTamanho() != null && !produtoEtiqueta.getTamanho().isBlank()) {
