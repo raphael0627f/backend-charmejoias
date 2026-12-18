@@ -13,7 +13,8 @@ public enum Modulo {
     MONTAGEM("montagem"),
     MOSTRUARIO("mostruario"),
     INDICADORES("indicadores"),
-    BACKUP("backup");
+    BACKUP("backup"),
+    JOIAS("joias");
 
     private final String chave;
 

@@ -13,7 +13,7 @@ public record ConfiguracaoEmpresaDTO(Empresa empresa, Marca marca, Modulos modul
     }
 
     public record Modulos(boolean pedidos, boolean agenda, boolean planejadorRota, boolean fluxoCaixa, boolean financeiro, boolean infinitepay,
-                          boolean notaFiscal, boolean spc, boolean montagem, boolean mostruario, boolean indicadores, boolean backup) {
+                          boolean notaFiscal, boolean spc, boolean montagem, boolean mostruario, boolean indicadores, boolean backup, boolean joias) {
     }
 
     public record Etiquetas(String modeloPadrao, List<ModeloEtiqueta> modelos) {

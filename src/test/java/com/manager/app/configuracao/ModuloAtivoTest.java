@@ -73,11 +73,35 @@ class ModuloAtivoTest {
     void cadaModuloTemChaveEPropriedadePropria() {
         ConfiguracaoEmpresaProperties config = ConfiguracaoTestes.padrao();
         for (Modulo modulo : Modulo.values()) {
-            assertThat(config.getModulos().ativo(modulo)).isTrue();
+            assertThat(config.getModulos().ativo(modulo)).as(modulo.name()).isEqualTo(modulo != Modulo.JOIAS);
         }
+        assertThat(Modulo.JOIAS.chave()).isEqualTo("joias");
         config.getModulos().setPlanejadorRota(false);
         assertThat(config.getModulos().ativo(Modulo.PLANEJADOR_ROTA)).isFalse();
         assertThat(config.getModulos().ativo(Modulo.FLUXO_CAIXA)).isTrue();
         assertThat(Modulo.PLANEJADOR_ROTA.chave()).isEqualTo("planejadorRota");
+    }
+
+    // Acerto Joias: módulo desligado por padrão (404 genérico) e ligado por configuração (perfil beijo)
+    @Test
+    void acertoJoiaFicaOcultoComOModuloJoiasDesligadoEResponde200QuandoLigado() throws Exception {
+        var service = org.mockito.Mockito.mock(com.manager.app.acertojoia.AcertoJoiaService.class);
+        org.mockito.Mockito.when(service.gerarRelatorio(1L)).thenReturn(new byte[]{1});
+        var mapper = org.mockito.Mockito.mock(com.manager.app.acertojoia.AcertoJoiaMapper.class);
+        var controller = new com.manager.app.acertojoia.AcertoJoiaController(service, mapper);
+
+        ConfiguracaoEmpresaProperties desligado = ConfiguracaoTestes.padrao();
+        assertThat(desligado.getModulos().ativo(Modulo.JOIAS)).isFalse();
+        for (String rota : new String[]{"/acertos-joia", "/acertos-joia/1", "/acertos-joia/1/relatorio", "/acertos-joia/1/relatorio-final"}) {
+            MockMvcBuilders.standaloneSetup(controller).setControllerAdvice(new RestExceptionHandler())
+                    .addInterceptors(new ModuloAtivoInterceptor(desligado)).build()
+                    .perform(get(rota)).andExpect(status().isNotFound());
+        }
+
+        ConfiguracaoEmpresaProperties ligado = ConfiguracaoTestes.comPerfil("beijo");
+        assertThat(ligado.getModulos().ativo(Modulo.JOIAS)).isTrue();
+        MockMvcBuilders.standaloneSetup(controller).setCustomArgumentResolvers(new org.springframework.data.web.PageableHandlerMethodArgumentResolver()).setControllerAdvice(new RestExceptionHandler())
+                .addInterceptors(new ModuloAtivoInterceptor(ligado)).build()
+                .perform(get("/acertos-joia/1/relatorio")).andExpect(status().isOk());
     }
 }

@@ -23,8 +23,10 @@ class ConfiguracaoEmpresaPropertiesTest {
     @Test
     void todosOsModulosLigadosPorPadrao() {
         for (Modulo modulo : Modulo.values()) {
-            assertThat(config.getModulos().ativo(modulo)).as(modulo.name()).isTrue();
+            // todos ligados, exceto o Acerto Joias (desligado por padrão; ligado no perfil beijo)
+            assertThat(config.getModulos().ativo(modulo)).as(modulo.name()).isEqualTo(modulo != Modulo.JOIAS);
         }
+        assertThat(ConfiguracaoTestes.comPerfil("beijo").getModulos().ativo(Modulo.JOIAS)).isTrue();
     }
 
     @Test

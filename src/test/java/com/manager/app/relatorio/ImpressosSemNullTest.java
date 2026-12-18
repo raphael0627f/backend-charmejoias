@@ -154,4 +154,20 @@ class ImpressosSemNullTest {
         assertThat(RelatorioTexto.vazio(null)).isEmpty();
         assertThat(RelatorioTexto.vazio(7)).isEqualTo("7");
     }
+
+    // Acerto Joias: a página de cada consignação lê as chaves do ConsignacaoService (antes os campos tinham nomes do sistema legado e saíam vazios/"null")
+    @Test
+    void paginaDeConsignacaoDoAcertoJoiaUsaOsDadosEnaoImprimeNull() throws Exception {
+        String r = "acertojoia/relAcerto";
+        List<String> t = textos(r);
+        assertThat(t).contains("VnomeCliente   Cód.: VcodCliente", "RUA TESTE - VnuCasa - BAIRRO TESTE - CIDADE TESTE - Vuf - 20000000",
+                "21999990000 / 2133334444  Vcomplemento", "Vcpf_cnpj", "Vdocumento");
+        assertThat(t).anyMatch(x -> x.contains("Total Peças: 3") && x.contains("04/05/2026") && x.contains("KIT: Vkit"));
+        semNull(t, r);
+        List<String> sem = textos(r, "telefone", "complemento", "bairro", "nuCasa", "codCliente", "cpf_cnpj", "documento", "kit", "dataEntrega", "tipoProduto");
+        semNull(sem, r);
+        assertThat(sem).contains("VnomeCliente", "21999990000");
+        amostra("acerto-joia-pagina-consignacao-completa", r);
+        amostra("acerto-joia-pagina-consignacao-campos-ausentes", r, "telefone", "complemento", "bairro", "nuCasa", "codCliente", "cpf_cnpj", "documento", "kit", "dataEntrega", "tipoProduto");
+    }
 }
