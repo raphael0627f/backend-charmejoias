@@ -11,7 +11,7 @@
 - Não há mudança no fluxo de emissão (`/emitir`); o contrato só valida a classe ao gravar o rascunho.
 
 ## 2. Rota `/joias` removida
-`/joias` (GET/POST/PUT/DELETE e demais subrotas) **não existe mais** no backend (módulo `joia` removido). Joia é cadastrada e consultada como produto de classe JOIA (`/produtos`, contrato da fatia B). As tabelas `joias` e `joias_grupos` continuam no banco (sem uso pelo código); a remoção fica para uma versão posterior.
+`/joias` (GET/POST/PUT/DELETE e demais subrotas) **não existe mais** no backend (módulo `joia` removido). Joia é cadastrada e consultada como produto de classe JOIA (`/produtos`, contrato da fatia B). As tabelas `joias` e `joias_grupos` são removidas do banco pela migration V99 (etapa 2G; idempotente, aborta se houver joia não migrada pela V97).
 `DELETE /grupos/{id}` e a troca de tipo do grupo passam a considerar só clientes e produtos (`produtos_grupos`).
 
 ## 3. Pedido tipo JOIA (sem mudança de contrato)

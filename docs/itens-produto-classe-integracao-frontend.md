@@ -1,6 +1,6 @@
 # Itens de documento por produto (joia vira produto de classe JOIA) - contrato para o frontend
 
-Etapa 2E, fatia C. **Contrato com mudança incompatível**: backend e frontend devem ser publicados juntos (o `joia_id` deixa de existir no banco). A tabela `joias` e as rotas `/joias` continuam existindo nesta fatia (não são usadas pelos documentos); a remoção fica para a fatia D.
+Etapa 2E, fatia C. **Contrato com mudança incompatível**: backend e frontend devem ser publicados juntos (o `joia_id` deixa de existir no banco). A tabela `joias` e as rotas `/joias` continuam existindo nesta fatia (não são usadas pelos documentos); a rota saiu na fatia D e as tabelas na V99 (etapa 2G).
 
 ## 1. Regra geral
 Todo item de pedido (exceto item avulso), consignação, pré-acerto e acerto é um **produto** (`produtoId`, mais `produtoVariacaoId` quando houver). Não existe mais `joiaId`.
@@ -41,7 +41,7 @@ Se um cliente antigo ainda enviar `joiaId`, o campo é ignorado e o item chega s
 Indicadores de consignação (o tipo do item passa a vir da classe do produto, mesmos campos), impressos (consignação, pedido, acerto joia: mesmo layout; ordenação e dados por produto/SKU), extras (2D), montagem, `/acertos-joia`.
 
 ## 7. Banco (V97 e V98, idempotentes)
-V97: cada joia vira produto de classe JOIA com o **mesmo id** (`codigo`->`sku`, tipo SIMPLES, estoque 0), `joias_grupos`->`produtos_grupos`; trava se alguma joia ficar sem produto. V98: nos itens, `produto_id = joia_id`, removem-se os checks, as FKs e a coluna `joia_id`; `consignacoes_produtos.produto_id` passa a NOT NULL; trava se algum item de joia ficar sem produto. **Backup do banco antes do deploy é obrigatório** (DROP COLUMN irreversível). A tabela `joias` NÃO é removida.
+V97: cada joia vira produto de classe JOIA com o **mesmo id** (`codigo`->`sku`, tipo SIMPLES, estoque 0), `joias_grupos`->`produtos_grupos`; trava se alguma joia ficar sem produto. V98: nos itens, `produto_id = joia_id`, removem-se os checks, as FKs e a coluna `joia_id`; `consignacoes_produtos.produto_id` passa a NOT NULL; trava se algum item de joia ficar sem produto. **Backup do banco antes do deploy é obrigatório** (DROP COLUMN irreversível). As tabelas `joias` e `joias_grupos` são removidas depois, pela V99 (etapa 2G), que aborta se existir joia sem produto de mesmo id.
 
 ## 8. Respostas às perguntas do Vitral
 - **(a) Itens antigos de joia**: depois do V97/V98 voltam com `produto.id` = id da antiga joia, `produto.classe = "JOIA"` e `produtoVariacao = null` (`produtoVariacaoId` nulo; as joias migradas são produtos SIMPLES, sem variação). `produto.sku` = antigo código da joia; `produto.codigoBarras` fica nulo até a joia ser editada (a etiqueta usa o SKU). Preço, quantidade e `extra` do item não mudam.
