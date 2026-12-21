@@ -17,7 +17,7 @@ Catálogo: `ANEL`, `BRINCO`, `ROUPA1` (usa tamanho; logo, rodapé e instagram), 
 | DELETE | `/etiquetas` | - | volta ao arquivo; mesma resposta |
 | PUT | `/etiquetas/{id}/imagens/{parametro}` | multipart, campo `arquivo` (`parametro` = `logo`, `rodape` ou `instagram`, só os que o modelo aceita) | mesma resposta do GET |
 | DELETE | `/etiquetas/{id}/imagens/{parametro}` | - | volta ao arquivo do projeto |
-| GET | `/etiquetas/{id}/imagens/{parametro}/conteudo` | - | bytes da imagem em vigor |
+| GET | `/etiquetas/{id}/imagens/{parametro}/conteudo` | - | bytes da imagem em vigor (ver "Miniaturas"; com `ETag`) |
 | GET | `/etiquetas/{id}/previa` | - | **PDF** com dados fictícios (`application/pdf`, `inline`); vale para qualquer modelo do catálogo, inclusive inativo (ver antes de ativar) |
 
 Erros `400` (`menssage`): `Informe os modelos de etiqueta.` · `Modelo de etiqueta inexistente: X.` · `O modelo X foi informado mais de uma vez.` · `Deixe ao menos um modelo de etiqueta ativo.` · `O modelo padrão precisa estar ativo.` · `O modelo X é usado pelas requisições antigas de etiqueta e precisa ficar ativo.` (os modelos dos campos legados `BRINCO` e `ANEL` não podem ser desativados) · `Informe o rótulo.`/`O rótulo deve ter no máximo 80 caracteres.` · imagem inexistente para ativar. `404`: id ou parâmetro fora do catálogo.
@@ -30,10 +30,19 @@ Tipos: `PADRAO` e `JOIAS`. Cada um escolhe rótulo, layout (com cliente / sem cl
 | PUT | `/impressos` | `{ "impressos": [ { "tipo", "ativo"?, "rotulo", "relatorio", "relatorioSemCliente"? } ... ] }` (ordem da lista = ordem; sem `relatorioSemCliente` repete o `relatorio`) | mesma resposta do GET |
 | DELETE | `/impressos` | - | volta ao arquivo |
 | PUT/DELETE | `/impressos/{tipo}/imagens/{cabecalho\|rodape}` | multipart `arquivo` / - | mesma resposta do GET |
+| GET | `/impressos/{tipo}/imagens/{cabecalho\|rodape}/conteudo` | - | **bytes da imagem em vigor** (miniatura): a enviada pela tela (banco) ou, sem ela, o arquivo da pasta de relatórios do servidor; `404` se não houver em nenhum dos dois |
 | GET | `/impressos/{tipo}/previa?semCliente=false` | opcional `relatorio=` e `relatorioSemCliente=` para ver um layout do catálogo **antes de salvar** | **PDF** com dados fictícios |
 
 Erros `400`: `Informe os impressos.` · `Tipo de impresso inexistente: X.` · `O impresso X foi informado mais de uma vez.` · `Layout de impresso inexistente neste sistema.` · `Deixe ao menos um impresso ativo.` · `Envie o cabeçalho|rodapé do impresso X antes de ativá-lo.` (só ativa com cabeçalho e rodapé enviados pela tela ou existentes na pasta de relatórios do servidor) · rótulo (obrigatório, até 80). `404`: tipo ou parte fora do catálogo.
 A impressão real (`gerarRelatorio` da consignação) continua igual; sem cabeçalho/rodapé em lugar nenhum segue a mensagem `Imagem do impresso não encontrada na pasta de relatórios do servidor: ...` (400).
+
+## Miniaturas (conteúdo das imagens)
+URLs (relativas à API, todas `GET`, exigem login e `CONFIGURACAO_EMPRESA_GERENCIAR`):
+- `/configuracao-empresa/admin/impressos/{tipo}/imagens/{cabecalho|rodape}/conteudo`
+- `/configuracao-empresa/admin/etiquetas/{id}/imagens/{logo|rodape|instagram}/conteudo`
+
+Resposta `200`: corpo = bytes da imagem, `Content-Type` real (`image/png` ou `image/jpeg`), `ETag` (assinatura do conteúdo, entre aspas) e `Cache-Control: no-cache, private` (o navegador guarda mas revalida; com `If-None-Match` volta `304` sem corpo). Prioridade: imagem enviada pela tela (banco) > arquivo do projeto/pasta de relatórios. `404` quando não há imagem em nenhum lugar, ou tipo/parte/parâmetro fora do catálogo; `401` sem login; `403` sem permissão.
+**Como buscar no front:** como a rota exige o token, uma tag `<img src>` direta não envia o `Authorization`. Use `fetch(url, { headers: { Authorization: 'Bearer ' + token } })`, converta com `response.blob()` e use `URL.createObjectURL(blob)` no `src` (liberando com `URL.revokeObjectURL` ao trocar). Depois de enviar/restaurar uma imagem, busque de novo (o `ETag` muda). O campo `imagens[].origem` (`BANCO`/`ARQUIVO`/`NENHUMA`) indica se vale a pena buscar: `NENHUMA` = 404.
 
 ## Prévia
 Sempre dados fictícios ("Produto de exemplo", "Cliente de Exemplo", documentos zerados): nenhum dado real do banco. Use `fetch` com o token e abra o blob em uma aba/iframe (a rota exige login).

@@ -56,8 +56,22 @@ public class ConfiguracaoModelosAdminController {
 
     @GetMapping("/etiquetas/{id}/imagens/{parametro}/conteudo")
     public ResponseEntity<byte[]> conteudoImagemEtiqueta(@PathVariable String id, @PathVariable String parametro) {
-        return service.conteudoImagemEtiqueta(id, parametro)
-                .map(i -> ResponseEntity.ok().contentType(MediaType.parseMediaType(i.tipo())).cacheControl(CacheControl.noCache()).body(i.conteudo()))
+        return imagem(service.conteudoImagemEtiqueta(id, parametro));
+    }
+
+    // imagem em vigor do cabeçalho/rodapé do impresso (banco > arquivo da pasta de relatórios); 404 quando não há em lugar nenhum
+    @GetMapping("/impressos/{tipo}/imagens/{parte}/conteudo")
+    public ResponseEntity<byte[]> conteudoImagemImpresso(@PathVariable String tipo, @PathVariable String parte) {
+        return imagem(service.conteudoImagemImpresso(tipo, parte));
+    }
+
+    // Content-Type real, ETag (assinatura do conteúdo; 304 com If-None-Match) e cache só do navegador do usuário, sempre revalidando
+    private static ResponseEntity<byte[]> imagem(java.util.Optional<ConfiguracaoEmpresaService.Imagem> imagem) {
+        return imagem.map(i -> {
+                    var resposta = ResponseEntity.ok().contentType(MediaType.parseMediaType(i.tipo())).cacheControl(CacheControl.noCache().cachePrivate());
+                    if (i.etag() != null) resposta.eTag("\"" + i.etag() + "\"");
+                    return resposta.body(i.conteudo());
+                })
                 .orElseGet(() -> ResponseEntity.notFound().build());
     }
 

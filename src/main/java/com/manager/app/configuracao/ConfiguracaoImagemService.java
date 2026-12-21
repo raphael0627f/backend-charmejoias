@@ -120,7 +120,7 @@ public class ConfiguracaoImagemService {
         return d.isEmpty() ? null : d.get(0);
     }
 
-    static String sha256(byte[] b) {
+    public static String sha256(byte[] b) {
         try {
             return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(b));
         } catch (java.security.NoSuchAlgorithmException e) {

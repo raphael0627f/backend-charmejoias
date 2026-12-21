@@ -366,12 +366,31 @@ public class ConfiguracaoModelosAdminService {
         var c = catalogoEtiqueta(id);
         exigirParametro(c, parametro);
         var banco = imagens.doBancoPorChave(chaveImagemEtiqueta(c.id(), parametro));
-        if (banco.isPresent()) return banco.map(b -> new ConfiguracaoEmpresaService.Imagem(b.conteudo(), b.tipo()));
+        if (banco.isPresent()) return banco.map(b -> new ConfiguracaoEmpresaService.Imagem(b.conteudo(), b.tipo(), b.etag()));
         var efetivo = resolver.getEtiquetas().getModelos().stream().filter(m -> m.getId().equalsIgnoreCase(c.id())).findFirst().orElse(null);
         String arquivo = efetivo != null ? arquivoDe(efetivo, parametro) : c.padrao(parametro);
         if (arquivo == null || arquivo.isBlank()) return Optional.empty();
         try (var in = getClass().getResourceAsStream("/images/" + arquivo)) {
-            return in == null ? Optional.empty() : Optional.of(new ConfiguracaoEmpresaService.Imagem(in.readAllBytes(), ConfiguracaoEmpresaService.tipoDe(arquivo)));
+            if (in == null) return Optional.empty();
+            byte[] bytes = in.readAllBytes();
+            return Optional.of(new ConfiguracaoEmpresaService.Imagem(bytes, ConfiguracaoEmpresaService.tipoDe(arquivo), ConfiguracaoImagemService.sha256(bytes)));
+        } catch (java.io.IOException e) {
+            return Optional.empty();
+        }
+    }
+
+    /** Imagem em vigor do cabeçalho/rodapé do impresso: banco > arquivo da pasta de relatórios do servidor (sem imagem em nenhum: vazio). */
+    public Optional<ConfiguracaoEmpresaService.Imagem> conteudoImagemImpresso(String tipo, String parte) {
+        String t = tipoValido(tipo);
+        if (!ModelosCatalogo.imagemImpressoValida(parte)) throw new ObjetoNaoEncontradoException("Imagem não encontrada.");
+        var banco = imagens.doBancoPorChave(chaveImagemImpresso(t, parte));
+        if (banco.isPresent()) return banco.map(b -> new ConfiguracaoEmpresaService.Imagem(b.conteudo(), b.tipo(), b.etag()));
+        var doArquivo = resolver.impressosDoArquivo().getConsignacao().stream().filter(i -> t.equalsIgnoreCase(i.getTipo())).findFirst().orElse(null);
+        String nome = doArquivo == null ? null : "cabecalho".equals(parte) ? doArquivo.getCabecalho() : doArquivo.getRodape();
+        if (!arquivoExiste(nome)) return Optional.empty();
+        try {
+            byte[] bytes = Files.readAllBytes(Path.of(relatorioPath, nome));
+            return Optional.of(new ConfiguracaoEmpresaService.Imagem(bytes, ConfiguracaoEmpresaService.tipoDe(nome), ConfiguracaoImagemService.sha256(bytes)));
         } catch (java.io.IOException e) {
             return Optional.empty();
         }
