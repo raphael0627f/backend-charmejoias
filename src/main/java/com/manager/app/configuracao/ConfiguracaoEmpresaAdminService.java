@@ -254,8 +254,11 @@ public class ConfiguracaoEmpresaAdminService {
                 if (chaveFiltro == null || chaveFiltro.isBlank() || i.chave().equals(chaveFiltro.trim())) permitidas.add(i.chave());
             }
         }
+        if (permissoes.contains(Permissao.LINKS_GERENCIAR.name()) && (chaveFiltro == null || chaveFiltro.isBlank() || ConfiguracaoLinkService.CHAVE_HISTORICO.equals(chaveFiltro.trim()))) {
+            permitidas.add(ConfiguracaoLinkService.CHAVE_HISTORICO);
+        }
         if (permitidas.isEmpty()) {
-            if (chaveFiltro != null && !chaveFiltro.isBlank() && porChave(chaveFiltro.trim()).isEmpty() && ImagemMarca.porChave(chaveFiltro.trim()).isEmpty()) {
+            if (chaveFiltro != null && !chaveFiltro.isBlank() && porChave(chaveFiltro.trim()).isEmpty() && ImagemMarca.porChave(chaveFiltro.trim()).isEmpty() && !ConfiguracaoLinkService.CHAVE_HISTORICO.equals(chaveFiltro.trim())) {
                 throw new ObjetoNaoEncontradoException("Configuração não encontrada.");
             }
             return new PageImpl<>(List.of(), pageable, 0);
@@ -283,8 +286,8 @@ public class ConfiguracaoEmpresaAdminService {
             // o super admin nunca aparece para quem não é do sistema; autor removido também fica neutro
             boolean oculto = autor == null || (PERFIL_SUPER_ADMIN.equals(perfil) && !leitorDoSistema);
             var imagem = ImagemMarca.porChave(rs.getString("chave"));
-            return new Historico(rs.getLong("id"), rs.getString("chave"), chave != null ? chave.rotulo() : imagem.map(ImagemMarca::rotulo).orElse(rs.getString("chave")),
-                    chave != null ? chave.grupo().name() : imagem.isPresent() ? "MARCA" : null, rs.getString("acao"), rs.getString("valor_anterior"), rs.getString("valor_novo"),
+            return new Historico(rs.getLong("id"), rs.getString("chave"), chave != null ? chave.rotulo() : imagem.map(ImagemMarca::rotulo).orElse("links".equals(rs.getString("chave")) ? "Links úteis" : rs.getString("chave")),
+                    chave != null ? chave.grupo().name() : imagem.isPresent() ? "MARCA" : "links".equals(rs.getString("chave")) ? "LINKS" : null, rs.getString("acao"), rs.getString("valor_anterior"), rs.getString("valor_novo"),
                     rs.getTimestamp("alterado_em").toLocalDateTime(), oculto ? NOME_NEUTRO : autor);
         }, args.toArray());
         return new PageImpl<>(linhas, pageable, total == null ? 0 : total);

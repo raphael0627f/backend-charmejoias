@@ -51,11 +51,6 @@ public class ConfiguracaoEmpresaService {
                         propriedades.getEtiquetas().getModelos().stream().map(x -> new ConfiguracaoEmpresaDTO.ModeloEtiqueta(x.getId(), x.getRotulo(), x.isUsaTamanho())).toList()));
     }
 
-    // links úteis da página /links: URLs internas, por isso só para usuário autenticado
-    public List<ConfiguracaoEmpresaDTO.Link> links() {
-        return propriedades.getLinks().stream().map(l -> new ConfiguracaoEmpresaDTO.Link(l.getRotulo(), l.getUrl())).toList();
-    }
-
     public record Imagem(byte[] conteudo, String tipo, String etag) {
         public Imagem(byte[] conteudo, String tipo) {
             this(conteudo, tipo, null);

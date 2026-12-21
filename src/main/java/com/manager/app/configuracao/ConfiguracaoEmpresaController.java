@@ -19,16 +19,18 @@ import java.util.Optional;
 public class ConfiguracaoEmpresaController {
 
     private final ConfiguracaoEmpresaService service;
+    private final ConfiguracaoLinkService linkService;
 
     @GetMapping
     public ResponseEntity<ConfiguracaoEmpresaDTO> obter() {
         return ResponseEntity.ok(service.obter());
     }
 
-    // exige login (não consta da lista pública da SecurityConfig): qualquer usuário autenticado, como a página /links
+    // exige login e LINKS_VISUALIZAR (ou LINKS_GERENCIAR); lê dos links cadastrados pela tela (semente: app.links)
     @GetMapping("/links")
+    @org.springframework.security.access.prepost.PreAuthorize("hasAnyAuthority('LINKS_VISUALIZAR','LINKS_GERENCIAR')")
     public ResponseEntity<List<ConfiguracaoEmpresaDTO.Link>> links() {
-        return ResponseEntity.ok(service.links());
+        return ResponseEntity.ok(linkService.visiveis());
     }
 
     @GetMapping("/logo")
