@@ -163,6 +163,6 @@ public class ConfiguracaoEmpresaProperties {
     }
 
     public ImpressoConsignacao impressoConsignacao(String tipo) {
-        return impressos.getConsignacao().stream().filter(i -> i.getTipo() != null && i.getTipo().equalsIgnoreCase(tipo)).findFirst().orElse(null);
+        return getImpressos().getConsignacao().stream().filter(i -> i.getTipo() != null && i.getTipo().equalsIgnoreCase(tipo)).findFirst().orElse(null);
     }
 }

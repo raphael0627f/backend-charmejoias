@@ -30,7 +30,7 @@ public class ConfiguracaoImagemService {
     private record Entrada(Optional<Imagem> imagem, long carregadoEm) {
     }
 
-    private final Map<ImagemMarca, Entrada> cache = new ConcurrentHashMap<>();
+    private final Map<String, Entrada> cache = new ConcurrentHashMap<>();
 
     /** conteúdo servido; o etag muda sempre que a imagem muda. */
     public record Imagem(byte[] conteudo, String tipo, String etag, int largura, int altura, int tamanho, LocalDateTime atualizadoEm, String atualizadoPor) {
@@ -38,7 +38,12 @@ public class ConfiguracaoImagemService {
 
     /** imagem do banco, se houver (cache curto, invalidado ao trocar). */
     public Optional<Imagem> doBanco(ImagemMarca imagem) {
-        Entrada e = cache.get(imagem);
+        return doBancoPorChave(imagem.chave());
+    }
+
+    /** imagem do banco por chave completa (também as de etiquetas e impressos). */
+    public Optional<Imagem> doBancoPorChave(String chave) {
+        Entrada e = cache.get(chave);
         if (e != null && System.currentTimeMillis() - e.carregadoEm() < TTL_MS) return e.imagem();
         List<Imagem> linhas = jdbc.query("""
                 SELECT i.conteudo, i.tipo_mime, i.sha256, i.largura, i.altura, i.tamanho, i.atualizado_em,
@@ -49,9 +54,9 @@ public class ConfiguracaoImagemService {
                  WHERE i.chave = ?
                 """, (rs, n) -> new Imagem(rs.getBytes("conteudo"), rs.getString("tipo_mime"), rs.getString("sha256"), rs.getInt("largura"),
                 rs.getInt("altura"), rs.getInt("tamanho"), rs.getTimestamp("atualizado_em").toLocalDateTime(),
-                autorVisivel(rs.getString("autor"), rs.getString("perfil"))), imagem.chave());
+                autorVisivel(rs.getString("autor"), rs.getString("perfil"))), chave);
         Optional<Imagem> resultado = linhas.stream().findFirst();
-        cache.put(imagem, new Entrada(resultado, System.currentTimeMillis()));
+        cache.put(chave, new Entrada(resultado, System.currentTimeMillis()));
         return resultado;
     }
 
@@ -62,13 +67,23 @@ public class ConfiguracaoImagemService {
 
     @Transactional
     public Imagem salvar(ImagemMarca imagem, byte[] conteudo, String login) {
-        ImagemValidador.Resultado r = ImagemValidador.validar(imagem, conteudo);
+        return salvarPorChave(imagem.chave(), imagem.grande(), conteudo, login);
+    }
+
+    @Transactional
+    public void restaurar(ImagemMarca imagem, String login) {
+        restaurarPorChave(imagem.chave(), login);
+    }
+
+    @Transactional
+    public Imagem salvarPorChave(String chave, boolean grande, byte[] conteudo, String login) {
+        ImagemValidador.Resultado r = ImagemValidador.validar(grande, conteudo);
         UUID usuarioId = usuarioRepository.findByUsuario(login).map(u -> u.getId()).orElse(null);
         String sha = sha256(conteudo);
-        String anterior = descricaoAtual(imagem);
+        String anterior = descricaoAtual(chave);
         String novo = r.tipoMime() + ", " + conteudo.length + " bytes, " + r.largura() + "x" + r.altura() + ", sha256 " + sha.substring(0, 12);
         if (anterior != null && anterior.equals(novo)) {
-            return doBanco(imagem).orElseThrow();
+            return doBancoPorChave(chave).orElseThrow();
         }
         jdbc.update("""
                 INSERT INTO configuracao_imagem (chave, conteudo, tipo_mime, tamanho, sha256, largura, altura, atualizado_em, atualizado_por_id)
@@ -76,32 +91,32 @@ public class ConfiguracaoImagemService {
                 ON CONFLICT (chave) DO UPDATE SET conteudo = EXCLUDED.conteudo, tipo_mime = EXCLUDED.tipo_mime, tamanho = EXCLUDED.tamanho,
                     sha256 = EXCLUDED.sha256, largura = EXCLUDED.largura, altura = EXCLUDED.altura, atualizado_em = now(),
                     atualizado_por_id = EXCLUDED.atualizado_por_id
-                """, imagem.chave(), conteudo, r.tipoMime(), conteudo.length, sha, r.largura(), r.altura(), usuarioId);
+                """, chave, conteudo, r.tipoMime(), conteudo.length, sha, r.largura(), r.altura(), usuarioId);
         jdbc.update("""
                 INSERT INTO configuracao_empresa_auditoria (chave, acao, valor_anterior, valor_novo, alterado_por_id)
                 VALUES (?, 'ALTERADO', ?, ?, ?)
-                """, imagem.chave(), anterior, novo, usuarioId);
-        cache.remove(imagem);
-        return doBanco(imagem).orElseThrow();
+                """, chave, anterior, novo, usuarioId);
+        cache.remove(chave);
+        return doBancoPorChave(chave).orElseThrow();
     }
 
     @Transactional
-    public void restaurar(ImagemMarca imagem, String login) {
+    public void restaurarPorChave(String chave, String login) {
         UUID usuarioId = usuarioRepository.findByUsuario(login).map(u -> u.getId()).orElse(null);
-        String anterior = descricaoAtual(imagem);
-        if (jdbc.update("DELETE FROM configuracao_imagem WHERE chave = ?", imagem.chave()) > 0) {
+        String anterior = descricaoAtual(chave);
+        if (jdbc.update("DELETE FROM configuracao_imagem WHERE chave = ?", chave) > 0) {
             jdbc.update("""
                     INSERT INTO configuracao_empresa_auditoria (chave, acao, valor_anterior, valor_novo, alterado_por_id)
                     VALUES (?, 'RESTAURADO', ?, NULL, ?)
-                    """, imagem.chave(), anterior, usuarioId);
+                    """, chave, anterior, usuarioId);
         }
-        cache.remove(imagem);
+        cache.remove(chave);
     }
 
-    private String descricaoAtual(ImagemMarca imagem) {
+    private String descricaoAtual(String chave) {
         List<String> d = jdbc.query("SELECT tipo_mime, tamanho, largura, altura, sha256 FROM configuracao_imagem WHERE chave = ?",
                 (rs, n) -> rs.getString(1) + ", " + rs.getInt(2) + " bytes, " + rs.getInt(3) + "x" + rs.getInt(4) + ", sha256 " + rs.getString(5).substring(0, 12),
-                imagem.chave());
+                chave);
         return d.isEmpty() ? null : d.get(0);
     }
 

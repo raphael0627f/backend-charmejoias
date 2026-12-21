@@ -33,7 +33,11 @@ final class ImagemValidador {
     }
 
     static Resultado validar(ImagemMarca imagem, byte[] b) {
-        boolean logo = imagem.grande();
+        return validar(imagem.grande(), b);
+    }
+
+    // grande = logos, cabeçalhos e rodapés (2 MB, 4000 px, só PNG/JPEG); pequeno = ícone e favicon (512 KB, 1024 px, aceita ICO)
+    static Resultado validar(boolean logo, byte[] b) {
         int maxBytes = logo ? MAX_LOGO_BYTES : MAX_ICONE_BYTES;
         if (b == null || b.length == 0) throw new ItemInvalidoException("O arquivo enviado está vazio.");
         if (b.length > maxBytes) {

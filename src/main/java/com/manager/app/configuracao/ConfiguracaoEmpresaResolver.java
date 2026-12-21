@@ -37,7 +37,8 @@ public class ConfiguracaoEmpresaResolver extends ConfiguracaoEmpresaProperties i
     }
 
     // noBanco = chaves cujo valor em vigor vem de configuracao_empresa (as demais valem o arquivo)
-    private record Snapshot(Copia copia, long carregadoEm, long validadeNanos, java.util.Set<String> noBanco) {
+    private record Snapshot(Copia copia, long carregadoEm, long validadeNanos, java.util.Set<String> noBanco,
+                            Etiquetas etiquetas, Impressos impressos, boolean etiquetasNoBanco, boolean impressosNoBanco) {
     }
 
     private final JdbcTemplate jdbc;
@@ -80,6 +81,33 @@ public class ConfiguracaoEmpresaResolver extends ConfiguracaoEmpresaProperties i
     @Override
     public Regras getRegras() {
         return pronto ? atual().regras : super.getRegras();
+    }
+
+    // etiquetas e impressos: tabelas vazias = o objeto do arquivo (o mesmo de sempre); com linhas, a tabela manda
+    @Override
+    public Etiquetas getEtiquetas() {
+        return pronto ? snap().etiquetas() : super.getEtiquetas();
+    }
+
+    @Override
+    public Impressos getImpressos() {
+        return pronto ? snap().impressos() : super.getImpressos();
+    }
+
+    public Etiquetas etiquetasDoArquivo() {
+        return super.getEtiquetas();
+    }
+
+    public Impressos impressosDoArquivo() {
+        return super.getImpressos();
+    }
+
+    public boolean etiquetasVemDoBanco() {
+        return snap().etiquetasNoBanco();
+    }
+
+    public boolean impressosVemDoBanco() {
+        return snap().impressosNoBanco();
     }
 
     /** Descarta o snapshot: a próxima leitura recarrega do banco (chamado depois de gravar). */
@@ -133,7 +161,7 @@ public class ConfiguracaoEmpresaResolver extends ConfiguracaoEmpresaProperties i
 
     private Snapshot carregar() {
         Copia copia = copiaDoArquivo();
-        if (jdbc == null) return new Snapshot(copia, System.nanoTime(), Long.MAX_VALUE, java.util.Set.of());
+        if (jdbc == null) return new Snapshot(copia, System.nanoTime(), Long.MAX_VALUE, java.util.Set.of(), super.getEtiquetas(), super.getImpressos(), false, false);
         try {
             Map<String, String> linhas = new LinkedHashMap<>();
             jdbc.query("SELECT chave, valor FROM configuracao_empresa", rs -> {
@@ -147,11 +175,29 @@ public class ConfiguracaoEmpresaResolver extends ConfiguracaoEmpresaProperties i
                 }
                 else log.warn("Configuração da empresa ignorada: valor inválido para a chave {}.", chave);
             }, () -> log.warn("Configuração da empresa ignorada: chave desconhecida {}.", chave)));
-            return new Snapshot(copia, System.nanoTime(), TTL_NANOS, noBanco);
+            Etiquetas etiquetas = super.getEtiquetas();
+            Impressos impressos = super.getImpressos();
+            boolean etiquetasNoBanco = false;
+            boolean impressosNoBanco = false;
+            try {
+                var modelos = ModelosEfetivos.etiquetas(jdbc, super.getEtiquetas());
+                if (modelos != null) {
+                    etiquetas = modelos;
+                    etiquetasNoBanco = true;
+                }
+                var imp = ModelosEfetivos.impressos(jdbc, super.getImpressos());
+                if (imp != null) {
+                    impressos = imp;
+                    impressosNoBanco = true;
+                }
+            } catch (RuntimeException e) {
+                log.warn("Modelos de etiqueta e impressos do banco ignorados ({}); vale o arquivo.", e.getClass().getSimpleName());
+            }
+            return new Snapshot(copia, System.nanoTime(), TTL_NANOS, noBanco, etiquetas, impressos, etiquetasNoBanco, impressosNoBanco);
         } catch (RuntimeException e) {
             // tabela ainda inexistente (migration em andamento) ou banco indisponível: vale o arquivo e tenta de novo em instantes
             log.warn("Não foi possível ler a configuração da empresa no banco ({}); vale a do arquivo.", e.getClass().getSimpleName());
-            return new Snapshot(copiaDoArquivo(), System.nanoTime(), TTL_FALHA_NANOS, java.util.Set.of());
+            return new Snapshot(copiaDoArquivo(), System.nanoTime(), TTL_FALHA_NANOS, java.util.Set.of(), super.getEtiquetas(), super.getImpressos(), false, false);
         }
     }
 }

@@ -254,6 +254,22 @@ public class ConfiguracaoEmpresaAdminService {
                 if (chaveFiltro == null || chaveFiltro.isBlank() || i.chave().equals(chaveFiltro.trim())) permitidas.add(i.chave());
             }
         }
+        // etiquetas, impressos e as imagens deles: mesma permissão da marca
+        String extraCount = "";
+        String extraSelect = "";
+        if (permissoes.contains(Permissao.CONFIGURACAO_EMPRESA_GERENCIAR.name())) {
+            boolean semFiltro = chaveFiltro == null || chaveFiltro.isBlank();
+            String f = semFiltro ? "" : chaveFiltro.trim();
+            for (String k : new String[]{ConfiguracaoModelosAdminService.CHAVE_ETIQUETAS, ConfiguracaoModelosAdminService.CHAVE_IMPRESSOS}) {
+                if (semFiltro || k.equals(f)) permitidas.add(k);
+            }
+            if (semFiltro) {
+                extraCount = " OR chave LIKE 'imagens.etiqueta.%' OR chave LIKE 'imagens.impresso.%'";
+                extraSelect = " OR a.chave LIKE 'imagens.etiqueta.%' OR a.chave LIKE 'imagens.impresso.%'";
+            } else if (f.startsWith("imagens.etiqueta.") || f.startsWith("imagens.impresso.")) {
+                permitidas.add(f);
+            }
+        }
         if (permissoes.contains(Permissao.LINKS_GERENCIAR.name()) && (chaveFiltro == null || chaveFiltro.isBlank() || ConfiguracaoLinkService.CHAVE_HISTORICO.equals(chaveFiltro.trim()))) {
             permitidas.add(ConfiguracaoLinkService.CHAVE_HISTORICO);
         }
@@ -265,7 +281,7 @@ public class ConfiguracaoEmpresaAdminService {
         }
         boolean leitorDoSistema = permissoes.contains(Permissao.CONFIGURACAO_SISTEMA_GERENCIAR.name());
         String marcas = String.join(",", java.util.Collections.nCopies(permitidas.size(), "?"));
-        Long total = jdbc.queryForObject("SELECT count(*) FROM configuracao_empresa_auditoria WHERE chave IN (" + marcas + ")", Long.class, permitidas.toArray());
+        Long total = jdbc.queryForObject("SELECT count(*) FROM configuracao_empresa_auditoria WHERE chave IN (" + marcas + ")" + extraCount, Long.class, permitidas.toArray());
         List<Object> args = new ArrayList<>(permitidas);
         args.add(pageable.getPageSize());
         args.add(pageable.getOffset());
@@ -276,7 +292,8 @@ public class ConfiguracaoEmpresaAdminService {
                   LEFT JOIN usuarios u ON u.id = a.alterado_por_id
                   LEFT JOIN perfis p ON p.id = u.perfil_id
                  WHERE a.chave IN (""" + marcas + """
-                )
+                )""" + extraSelect + """
+
                  ORDER BY a.alterado_em DESC, a.id DESC
                  LIMIT ? OFFSET ?
                 """, (rs, i) -> {
@@ -286,10 +303,20 @@ public class ConfiguracaoEmpresaAdminService {
             // o super admin nunca aparece para quem não é do sistema; autor removido também fica neutro
             boolean oculto = autor == null || (PERFIL_SUPER_ADMIN.equals(perfil) && !leitorDoSistema);
             var imagem = ImagemMarca.porChave(rs.getString("chave"));
-            return new Historico(rs.getLong("id"), rs.getString("chave"), chave != null ? chave.rotulo() : imagem.map(ImagemMarca::rotulo).orElse("links".equals(rs.getString("chave")) ? "Links úteis" : rs.getString("chave")),
-                    chave != null ? chave.grupo().name() : imagem.isPresent() ? "MARCA" : "links".equals(rs.getString("chave")) ? "LINKS" : null, rs.getString("acao"), rs.getString("valor_anterior"), rs.getString("valor_novo"),
+            return new Historico(rs.getLong("id"), rs.getString("chave"), chave != null ? chave.rotulo() : imagem.map(ImagemMarca::rotulo).orElse(rotuloOutro(rs.getString("chave"))),
+                    chave != null ? chave.grupo().name() : imagem.isPresent() ? "MARCA" : "links".equals(rs.getString("chave")) ? "LINKS" : rotuloOutro(rs.getString("chave")).equals(rs.getString("chave")) ? null : "MARCA", rs.getString("acao"), rs.getString("valor_anterior"), rs.getString("valor_novo"),
                     rs.getTimestamp("alterado_em").toLocalDateTime(), oculto ? NOME_NEUTRO : autor);
         }, args.toArray());
         return new PageImpl<>(linhas, pageable, total == null ? 0 : total);
+    }
+
+    // rótulos do histórico para chaves que não são do catálogo de valores
+    private static String rotuloOutro(String chave) {
+        if ("links".equals(chave)) return "Links úteis";
+        if ("etiquetas".equals(chave)) return "Modelos de etiqueta";
+        if ("impressos".equals(chave)) return "Impressos da consignação";
+        if (chave.startsWith("imagens.etiqueta.")) return "Imagem de etiqueta (" + chave.substring("imagens.etiqueta.".length()) + ")";
+        if (chave.startsWith("imagens.impresso.")) return "Imagem de impresso (" + chave.substring("imagens.impresso.".length()) + ")";
+        return chave;
     }
 }
