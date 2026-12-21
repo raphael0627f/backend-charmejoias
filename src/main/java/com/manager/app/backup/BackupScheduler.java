@@ -9,13 +9,15 @@ import org.springframework.stereotype.Component;
 @Slf4j
 @Component
 @RequiredArgsConstructor
-@org.springframework.boot.autoconfigure.condition.ConditionalOnProperty(name = "app.modulos.backup", havingValue = "true", matchIfMissing = true)
 public class BackupScheduler {
 
     private final BackupService service;
+    private final com.manager.app.configuracao.ConfiguracaoEmpresaProperties configuracao;
 
     @Scheduled(cron = "${backup.cron:0 0 12 * * *}", zone = "${backup.zone:America/Sao_Paulo}")
     public void backupDiario(){
+        // módulo ligado/desligado por tela: a checagem é feita a cada execução (o bean existe sempre)
+        if (!configuracao.getModulos().isBackup()) return;
         try {
             service.executar(BackupService.ORIGEM_AUTOMATICO);
         } catch (RuntimeException e) {

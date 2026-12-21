@@ -12,7 +12,6 @@ import java.util.Set;
 @Component
 @RequiredArgsConstructor
 @Slf4j
-@org.springframework.boot.autoconfigure.condition.ConditionalOnProperty(name = "app.modulos.nota-fiscal", havingValue = "true", matchIfMissing = true)
 public class NotaFiscalStatusScheduler {
 
     private static final List<StatusNotaFiscal> STATUS_PENDENTES = List.of(
@@ -22,11 +21,14 @@ public class NotaFiscalStatusScheduler {
 
     private final NotaFiscalRepository repository;
     private final NotaFiscalService service;
+    private final com.manager.app.configuracao.ConfiguracaoEmpresaProperties configuracao;
 
     // o servidor roda localmente, sem IP público - a Contora não consegue chamar nosso webhook,
     // então essa consulta periódica é o mecanismo principal de atualização de status
     @Scheduled(fixedDelayString = "${nfe.status-polling.fixed-delay:30000}")
     public void consultarNotasPendentes(){
+        // módulo ligado/desligado por tela: a checagem é feita a cada execução (o bean existe sempre)
+        if (!configuracao.getModulos().isNotaFiscal()) return;
         Set<Long> jaConsultadas = new HashSet<>();
 
         for (NotaFiscal notaFiscal : repository.findAllByStatusIn(STATUS_PENDENTES)) {
