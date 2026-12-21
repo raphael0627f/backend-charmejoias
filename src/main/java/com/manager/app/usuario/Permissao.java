@@ -59,5 +59,9 @@ public enum Permissao {
     INDICADOR_CONSIGNACAO_VISUALIZAR,
     // financeiro 6.11: baixa com desconto total (valor total zero, fora do caixa); concedidas só ao perfil ADMIN na V91
     CONTA_RECEBER_DESCONTO_TOTAL,
-    CONTA_PAGAR_DESCONTO_TOTAL
+    CONTA_PAGAR_DESCONTO_TOTAL,
+    // configuração da empresa por tela (etapa 2H): marca, textos e cores (perfil ADMIN; depois imagens, rótulos, etiquetas e impressos)
+    CONFIGURACAO_EMPRESA_GERENCIAR,
+    // configuração do sistema por tela (etapa 2H): módulos e regras; não é concedida a nenhum perfil comum (será do SUPER_ADMIN)
+    CONFIGURACAO_SISTEMA_GERENCIAR
 }

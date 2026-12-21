@@ -36,7 +36,8 @@ public class ConfiguracaoEmpresaResolver extends ConfiguracaoEmpresaProperties i
         }
     }
 
-    private record Snapshot(Copia copia, long carregadoEm, long validadeNanos) {
+    // noBanco = chaves cujo valor em vigor vem de configuracao_empresa (as demais valem o arquivo)
+    private record Snapshot(Copia copia, long carregadoEm, long validadeNanos, java.util.Set<String> noBanco) {
     }
 
     private final JdbcTemplate jdbc;
@@ -91,12 +92,21 @@ public class ConfiguracaoEmpresaResolver extends ConfiguracaoEmpresaProperties i
         return chave.ler(atual());
     }
 
+    /** true quando o valor em vigor da chave foi gravado no banco (e não vem do arquivo). */
+    public boolean valorVemDoBanco(ChaveConfiguracao chave) {
+        return snap().noBanco().contains(chave.chave());
+    }
+
     /** Valor que a chave teria sem nenhuma linha no banco (o do arquivo). */
     public String valorDoArquivo(ChaveConfiguracao chave) {
         return chave.ler(copiaDoArquivo());
     }
 
     private Copia atual() {
+        return snap().copia();
+    }
+
+    private Snapshot snap() {
         Snapshot s = snapshot;
         long agora = System.nanoTime();
         if (s == null || agora - s.carregadoEm() > s.validadeNanos()) {
@@ -108,7 +118,7 @@ public class ConfiguracaoEmpresaResolver extends ConfiguracaoEmpresaProperties i
                 }
             }
         }
-        return s.copia();
+        return s;
     }
 
     private Copia copiaDoArquivo() {
@@ -123,21 +133,25 @@ public class ConfiguracaoEmpresaResolver extends ConfiguracaoEmpresaProperties i
 
     private Snapshot carregar() {
         Copia copia = copiaDoArquivo();
-        if (jdbc == null) return new Snapshot(copia, System.nanoTime(), Long.MAX_VALUE);
+        if (jdbc == null) return new Snapshot(copia, System.nanoTime(), Long.MAX_VALUE, java.util.Set.of());
         try {
             Map<String, String> linhas = new LinkedHashMap<>();
             jdbc.query("SELECT chave, valor FROM configuracao_empresa", rs -> {
                 linhas.put(rs.getString("chave"), rs.getString("valor"));
             });
+            java.util.Set<String> noBanco = new java.util.HashSet<>();
             linhas.forEach((chave, valor) -> ChaveConfiguracao.porChave(chave).ifPresentOrElse(c -> {
-                if (c.valido(valor)) c.aplicar(copia, valor);
+                if (c.valido(valor)) {
+                    c.aplicar(copia, valor);
+                    noBanco.add(chave);
+                }
                 else log.warn("Configuração da empresa ignorada: valor inválido para a chave {}.", chave);
             }, () -> log.warn("Configuração da empresa ignorada: chave desconhecida {}.", chave)));
-            return new Snapshot(copia, System.nanoTime(), TTL_NANOS);
+            return new Snapshot(copia, System.nanoTime(), TTL_NANOS, noBanco);
         } catch (RuntimeException e) {
             // tabela ainda inexistente (migration em andamento) ou banco indisponível: vale o arquivo e tenta de novo em instantes
             log.warn("Não foi possível ler a configuração da empresa no banco ({}); vale a do arquivo.", e.getClass().getSimpleName());
-            return new Snapshot(copiaDoArquivo(), System.nanoTime(), TTL_FALHA_NANOS);
+            return new Snapshot(copiaDoArquivo(), System.nanoTime(), TTL_FALHA_NANOS, java.util.Set.of());
         }
     }
 }

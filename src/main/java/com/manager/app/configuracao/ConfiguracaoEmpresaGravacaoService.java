@@ -27,7 +27,7 @@ public class ConfiguracaoEmpresaGravacaoService {
             ChaveConfiguracao chave = entrada.getKey();
             String valor = entrada.getValue() == null ? null : entrada.getValue().trim();
             if (!chave.valido(valor)) {
-                throw new ItemInvalidoException("O valor informado para \"" + chave.rotulo() + "\" não é válido.");
+                throw new ItemInvalidoException(chave.mensagemInvalido());
             }
             String anterior = resolver.valorEfetivo(chave);
             if (valor.equals(anterior)) continue;

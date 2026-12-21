@@ -127,6 +127,23 @@ public enum ChaveConfiguracao {
         };
     }
 
+    // mensagem formal para valor fora do formato
+    public String mensagemInvalido() {
+        return switch (tipo) {
+            case BOOLEAN -> "O valor de \"" + rotulo + "\" deve ser verdadeiro ou falso.";
+            case COR -> "A cor informada para \"" + rotulo + "\" deve estar no formato #rrggbb.";
+            case TEXTO -> this == REGRA_NCM_PADRAO ? "O NCM padrão deve ter exatamente 8 dígitos."
+                    : this == REGRA_UNIDADE_PADRAO ? "A unidade padrão deve ter de 1 a 6 letras."
+                    : "O valor de \"" + rotulo + "\" deve ser informado e respeitar o tamanho máximo permitido.";
+        };
+    }
+
+    // permissão exigida para alterar a chave: módulos e regras = sistema; marca e empresa = configuração da empresa
+    public com.manager.app.usuario.Permissao permissaoExigida() {
+        return grupo == Grupo.MARCA ? com.manager.app.usuario.Permissao.CONFIGURACAO_EMPRESA_GERENCIAR
+                : com.manager.app.usuario.Permissao.CONFIGURACAO_SISTEMA_GERENCIAR;
+    }
+
     void aplicar(ConfiguracaoEmpresaResolver.Copia copia, String valor) {
         aplicador.accept(copia, valor);
     }
