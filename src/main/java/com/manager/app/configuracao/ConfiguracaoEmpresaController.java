@@ -47,8 +47,13 @@ public class ConfiguracaoEmpresaController {
     }
 
     private static ResponseEntity<byte[]> imagem(Optional<ConfiguracaoEmpresaService.Imagem> imagem) {
-        return imagem.map(i -> ResponseEntity.ok().contentType(MediaType.parseMediaType(i.tipo()))
-                        .cacheControl(CacheControl.maxAge(Duration.ofMinutes(10)).cachePublic()).body(i.conteudo()))
+        return imagem.map(i -> {
+                    var resposta = ResponseEntity.ok().contentType(MediaType.parseMediaType(i.tipo()))
+                            .cacheControl(CacheControl.maxAge(Duration.ofMinutes(10)).cachePublic());
+                    // imagem do banco: ETag da assinatura do conteúdo (muda ao trocar); 304 quando o navegador já tem a atual
+                    if (i.etag() != null) resposta.eTag("\"" + i.etag() + "\"");
+                    return resposta.body(i.conteudo());
+                })
                 .orElseGet(() -> ResponseEntity.notFound().build());
     }
 }

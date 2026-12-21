@@ -248,8 +248,14 @@ public class ConfiguracaoEmpresaAdminService {
         for (ChaveConfiguracao c : values()) {
             if (pode(permissoes, c) && (chaveFiltro == null || chaveFiltro.isBlank() || c.chave().equals(chaveFiltro.trim()))) permitidas.add(c.chave());
         }
+        // imagens da marca: mesma permissão da marca (configuração da empresa)
+        if (permissoes.contains(Permissao.CONFIGURACAO_EMPRESA_GERENCIAR.name())) {
+            for (ImagemMarca i : ImagemMarca.values()) {
+                if (chaveFiltro == null || chaveFiltro.isBlank() || i.chave().equals(chaveFiltro.trim())) permitidas.add(i.chave());
+            }
+        }
         if (permitidas.isEmpty()) {
-            if (chaveFiltro != null && !chaveFiltro.isBlank() && porChave(chaveFiltro.trim()).isEmpty()) {
+            if (chaveFiltro != null && !chaveFiltro.isBlank() && porChave(chaveFiltro.trim()).isEmpty() && ImagemMarca.porChave(chaveFiltro.trim()).isEmpty()) {
                 throw new ObjetoNaoEncontradoException("Configuração não encontrada.");
             }
             return new PageImpl<>(List.of(), pageable, 0);
@@ -276,8 +282,9 @@ public class ConfiguracaoEmpresaAdminService {
             String autor = rs.getString("autor");
             // o super admin nunca aparece para quem não é do sistema; autor removido também fica neutro
             boolean oculto = autor == null || (PERFIL_SUPER_ADMIN.equals(perfil) && !leitorDoSistema);
-            return new Historico(rs.getLong("id"), rs.getString("chave"), chave == null ? rs.getString("chave") : chave.rotulo(),
-                    chave == null ? null : chave.grupo().name(), rs.getString("acao"), rs.getString("valor_anterior"), rs.getString("valor_novo"),
+            var imagem = ImagemMarca.porChave(rs.getString("chave"));
+            return new Historico(rs.getLong("id"), rs.getString("chave"), chave != null ? chave.rotulo() : imagem.map(ImagemMarca::rotulo).orElse(rs.getString("chave")),
+                    chave != null ? chave.grupo().name() : imagem.isPresent() ? "MARCA" : null, rs.getString("acao"), rs.getString("valor_anterior"), rs.getString("valor_novo"),
                     rs.getTimestamp("alterado_em").toLocalDateTime(), oculto ? NOME_NEUTRO : autor);
         }, args.toArray());
         return new PageImpl<>(linhas, pageable, total == null ? 0 : total);
