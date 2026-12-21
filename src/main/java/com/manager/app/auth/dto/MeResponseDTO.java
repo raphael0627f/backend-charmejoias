@@ -16,4 +16,8 @@ public class MeResponseDTO {
     private String nome;
     private String perfil;
     private List<String> permissoes;
+    // true = a senha é provisória: o front deve abrir apenas a tela de troca de senha
+    private boolean trocarSenha;
+    // true = conta de super administrador: o front abre só o painel de configuração do sistema
+    private boolean superAdmin;
 }

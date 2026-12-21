@@ -11,4 +11,7 @@ public interface UsuarioRepository extends JpaRepository<Usuario, UUID>, JpaSpec
     boolean existsByUsuario(String usuario);
     boolean existsByUsuarioAndIdNot(String usuario, UUID id);
     boolean existsByPerfil(Perfil perfil);
+    boolean existsByPerfilNome(String nome);
+    // outros super administradores ativos (proteção do último)
+    long countByPerfilNomeAndAtivoTrueAndIdNot(String nome, UUID id);
 }

@@ -29,6 +29,13 @@ public class UsuarioService {
     public Page<Usuario> findAll(String busca, ModoBusca modoBusca, Boolean ativo, Pageable pageable){
         Specification<Usuario> spec = comBusca(busca, modoBusca);
 
+        // o super administrador não existe para os demais usuários
+        if (!SuperAdmin.chamadorEhSuperAdmin()) {
+            Specification<Usuario> semSuper = (root, query, cb) -> cb.or(cb.isNull(root.get("perfil")),
+                    cb.notEqual(root.get("perfil").get("nome"), SuperAdmin.PERFIL));
+            spec = SpecificationUtils.and(spec, semSuper);
+        }
+
         if (ativo != null) {
             Specification<Usuario> ativoSpec = (root, query, cb) -> cb.equal(root.get("ativo"), ativo);
             spec = SpecificationUtils.and(spec, ativoSpec);
@@ -48,13 +55,23 @@ public class UsuarioService {
     }
 
     public Usuario findById(UUID id){
-        return repository.findById(id).orElseThrow(() -> new ObjetoNaoEncontradoException("Usuário não encontrado. Id: " + id));
+        Usuario usuario = repository.findById(id).orElseThrow(() -> new ObjetoNaoEncontradoException("Usuário não encontrado. Id: " + id));
+        // super administrador: inexistente (404) para quem não é super administrador
+        if (SuperAdmin.ehSuperAdmin(usuario) && !SuperAdmin.chamadorEhSuperAdmin()) {
+            throw new ObjetoNaoEncontradoException("Usuário não encontrado. Id: " + id);
+        }
+        return usuario;
     }
 
     private Perfil resolverPerfil(Long perfilId){
         if (perfilId == null) return null;
-        return perfilRepository.findById(perfilId)
+        Perfil perfil = perfilRepository.findById(perfilId)
                 .orElseThrow(() -> new ObjetoNaoEncontradoException("Perfil não encontrado. Id: " + perfilId));
+        // o perfil do super administrador não pode ser atribuído por quem não é super administrador (e tampouco pela API de usuários)
+        if (SuperAdmin.ehSuperAdmin(perfil)) {
+            throw new ObjetoNaoEncontradoException("Perfil não encontrado. Id: " + perfilId);
+        }
+        return perfil;
     }
 
     @Transactional
@@ -79,6 +96,7 @@ public class UsuarioService {
     public Usuario update(Usuario usuario, String senha, Long perfilId){
         validation.usuarioExistenteUpdate(usuario.getUsuario(), usuario.getId());
         Usuario usuarioUpdate = this.findById(usuario.getId());
+        exigirOutroSuperAdminAtivoSeNecessario(usuarioUpdate, usuario.isAtivo(), perfilId);
 
         usuarioUpdate.setUsuario(usuario.getUsuario());
         usuarioUpdate.setPrimeiroNome(usuario.getPrimeiroNome());
@@ -130,6 +148,16 @@ public class UsuarioService {
         }
     }
 
+    // o último super administrador ativo não pode ser inativado nem trocar de perfil
+    private void exigirOutroSuperAdminAtivoSeNecessario(Usuario alvo, boolean ficaAtivo, Long novoPerfilId) {
+        if (!SuperAdmin.ehSuperAdmin(alvo) || !alvo.isAtivo()) return;
+        boolean continuaSuper = novoPerfilId != null && novoPerfilId.equals(alvo.getPerfil().getId());
+        if (ficaAtivo && continuaSuper) return;
+        if (repository.countByPerfilNomeAndAtivoTrueAndIdNot(SuperAdmin.PERFIL, alvo.getId()) == 0) {
+            throw new ItemInvalidoException("Não é possível inativar nem alterar o perfil do último super administrador.");
+        }
+    }
+
     @Transactional
     public Usuario activate(UUID id){
         Usuario usuario = this.findById(id);
@@ -140,6 +168,7 @@ public class UsuarioService {
     @Transactional
     public void deactivate(UUID id){
         Usuario usuario = this.findById(id);
+        exigirOutroSuperAdminAtivoSeNecessario(usuario, false, null);
         usuario.setAtivo(false);
     }
 }
