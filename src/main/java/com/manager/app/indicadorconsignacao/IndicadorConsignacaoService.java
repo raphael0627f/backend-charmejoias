@@ -65,7 +65,7 @@ public class IndicadorConsignacaoService {
         var vendas = repository.vendas(f);
         var prazo = repository.prazo(f);
         var giro = repository.giro(f);
-        return new IndicadorDTOs.Resumo(new IndicadorDTOs.Periodo(f.inicio(), f.fim()), IndicadorCalculo.vendas(vendas.acertos(), vendas.clientes(), vendas.vendido(), vendas.comissao()),
+        return new IndicadorDTOs.Resumo(new IndicadorDTOs.Periodo(f.inicio(), f.fim()), IndicadorCalculo.vendas(vendas.acertos(), vendas.clientes(), vendas.vendido(), vendas.comissao(), vendas.pago()),
                 IndicadorCalculo.prazo(prazo.pagos(), prazo.somaDias(), prazo.pagosComAtraso(), prazo.somaDiasAtraso(), prazo.pagosNoPrazo()),
                 IndicadorCalculo.giro(giro.acertos(), giro.vendido(), giro.devolvido(), giro.qtdVendida(), giro.qtdDevolvida()));
     }
@@ -80,7 +80,7 @@ public class IndicadorConsignacaoService {
         List<IndicadorDTOs.ConsignacaoAcertada> itens = repository.consignacoes(f, tamanho, (long) pagina * tamanho).stream()
                 .map(l -> new IndicadorDTOs.ConsignacaoAcertada(l.consignacaoId(), l.acertoId(), l.dataAcerto(), l.clienteId(), l.clienteCodigo(), l.clienteNome(),
                         l.vendido().setScale(2, java.math.RoundingMode.HALF_UP), l.comissao().setScale(2, java.math.RoundingMode.HALF_UP),
-                        l.vendido().subtract(l.comissao()).setScale(2, java.math.RoundingMode.HALF_UP)))
+                        l.recebido().setScale(2, java.math.RoundingMode.HALF_UP)))
                 .toList();
         return new IndicadorDTOs.Consignacoes(itens, pagina, tamanho, total, (int) ((total + tamanho - 1) / tamanho));
     }
@@ -109,16 +109,19 @@ public class IndicadorConsignacaoService {
         Map<UUID, IndicadorConsignacaoRepository.ClienteCadastro> cadastro = new HashMap<>();
         repository.cadastros(porCliente.keySet().stream().filter(java.util.Objects::nonNull).toList()).forEach(c -> cadastro.put(c.id(), c));
 
-        // quitados = acertos pagos do mesmo filtro (mesma regra de Dados gerais), pelo valor vendido BRUTO; são disjuntos dos inadimplentes
-        BigDecimal pago = repository.vendas(f).vendido().setScale(2, java.math.RoundingMode.HALF_UP);
-        Map<UUID, BigDecimal> pagoPorCliente = new HashMap<>();
-        repository.vendasPorCliente(f).forEach(v -> pagoPorCliente.put(v.clienteId(), v.vendido()));
+        // quitados = acertos pagos do mesmo filtro (mesma regra de Dados gerais), disjuntos dos inadimplentes; "pago" = o que foi realmente recebido deles
+        var quitados = repository.vendas(f);
+        BigDecimal pago = quitados.pago().setScale(2, java.math.RoundingMode.HALF_UP);
+        Map<UUID, IndicadorConsignacaoRepository.ClienteVendas> quitadosPorCliente = new HashMap<>();
+        repository.vendasPorCliente(f).forEach(v -> quitadosPorCliente.put(v.clienteId(), v));
 
         List<IndicadorDTOs.ClienteInadimplente> clientes = new ArrayList<>();
         BigDecimal vendidoInadimplente = ZERO, aberto = ZERO;
         for (var e : porCliente.entrySet()) {
             BigDecimal v = ZERO, s = ZERO;
-            BigDecimal p = pagoPorCliente.getOrDefault(e.getKey(), ZERO).setScale(2, java.math.RoundingMode.HALF_UP);
+            var q = quitadosPorCliente.get(e.getKey());
+            BigDecimal p = q == null ? ZERO : q.pago().setScale(2, java.math.RoundingMode.HALF_UP);
+            BigDecimal vendidoDoCliente = q == null ? ZERO : q.vendido();
             long n = 0, atraso = 0;
             for (AcertoVencido a : e.getValue()) {
                 v = v.add(a.vendido);
@@ -128,15 +131,15 @@ public class IndicadorConsignacaoService {
             }
             var c = cadastro.get(e.getKey());
             clientes.add(new IndicadorDTOs.ClienteInadimplente(e.getKey(), c == null ? null : c.codigo(), c == null ? "" : c.nome(), n, v.setScale(2), p.setScale(2), s.setScale(2),
-                    IndicadorCalculo.percentual(v, v.add(p)), atraso));
+                    IndicadorCalculo.inadimplenciaPercentual(p, vendidoDoCliente.add(v)), atraso));
             vendidoInadimplente = vendidoInadimplente.add(v);
             aberto = aberto.add(s);
         }
         clientes.sort(Comparator.comparing(IndicadorDTOs.ClienteInadimplente::valorEmAberto).reversed().thenComparing(c -> c.clienteNome().toLowerCase(Locale.ROOT)));
         var faixas = IndicadorCalculo.inadimplencia(valorPorFaixa, quantidadePorFaixa);
-        BigDecimal vendido = pago.add(vendidoInadimplente).setScale(2, java.math.RoundingMode.HALF_UP);
+        BigDecimal vendido = quitados.vendido().add(vendidoInadimplente).setScale(2, java.math.RoundingMode.HALF_UP);
         return new IndicadorDTOs.InadimplenciaPeriodo(new IndicadorDTOs.Periodo(f.inicio(), f.fim()), vendido.setScale(2), pago.setScale(2), aberto.setScale(2),
-                IndicadorCalculo.percentual(vendidoInadimplente, vendido), faixas.quantidadeTitulos(), faixas.faixas(), clientes,
+                IndicadorCalculo.inadimplenciaPercentual(pago, vendido), faixas.quantidadeTitulos(), faixas.faixas(), clientes,
                 new IndicadorDTOs.SemAcerto(semAcerto.titulos(), semAcerto.valor().setScale(2)), IndicadorDTOs.Base.acertos(acertos.size()));
     }
 

@@ -10,6 +10,11 @@ Base: `/indicadores-consignacao`. Permissão: `INDICADOR_CONSIGNACAO_VISUALIZAR`
 
 A data de referência do período é a data do acerto da consignação (na falta dela, a criação do acerto).
 
+## Valor pago (real)
+
+Vale para `resumo.vendas.valorPagoMedioPorAcerto` e `valorPagoMedioPorCliente`, `valorPago` da tabela de consignações e `valorPago` da inadimplência (total e clientes).
+É a soma dos recebimentos não estornados (inclusive por crédito do cliente) dos títulos não cancelados do acerto ou do pré-acerto, com juros, multa e desconto, **sem** o excedente (que vira crédito ou devolução) e sem a taxa paga pelo cliente no link. Vendido e comissão não mudam; `valorPago` deixou de ser vendido − comissão, então `vendido − comissão ≠ valorPago` é esperado.
+
 ## GET /consignacoes (tabela de "Dados gerais")
 
 Parâmetros extras: `pagina` (padrão 0), `tamanho` (padrão 20, de 1 a 100). Ordem: data do acerto decrescente. `totalElementos` é igual a `resumo.vendas.base.acertos`.
@@ -22,7 +27,7 @@ Parâmetros extras: `pagina` (padrão 0), `tamanho` (padrão 20, de 1 a 100). Or
 }
 ```
 
-`consignacaoId` é o código da consignação. Aqui `valorPago` = vendido − comissão (não é o dinheiro recebido). Erros 400: "A página informada é inválida.", "O limite deve estar entre 1 e 100."
+`consignacaoId` é o código da consignação. `valorPago` = valor pago real (abaixo). Erros 400: "A página informada é inválida.", "O limite deve estar entre 1 e 100."
 
 ## GET /inadimplencia
 
@@ -31,11 +36,11 @@ Filtro pela data do acerto. **Quitado** = acerto pago (mesma regra de Dados gera
 | Campo | Definição |
 |---|---|
 | `valorVendidoComInadimplencia` | vendido dos quitados + vendido dos inadimplentes |
-| `valorPago` | vendido **bruto** dos quitados (sem descontar a comissão) |
-| `indicePercentual` | (1 − valorPago ÷ valorVendidoComInadimplencia) × 100, 1 casa; `null` sem valor vendido (mostrar "—") |
+| `valorPago` | valor pago real dos quitados |
+| `indicePercentual` | (1 − valorPago ÷ valorVendidoComInadimplencia) × 100, 1 casa; `null` sem valor vendido (mostrar "—"); nunca negativo. A comissão entra na diferença, por definição |
 | `valorEmAberto` | saldo vencido (valor − recebido); **não** é a diferença entre os dois valores acima |
 | `faixas` | 1-30, 31-60, >60 dias, só dos títulos acima (soma = `valorEmAberto`) |
-| `clientes` | só clientes com acerto inadimplente, por `valorEmAberto` decrescente. Na linha: `valorVendido` = vendido dos acertos **inadimplentes** do cliente; `valorPago` = vendido bruto dos acertos **quitados** do cliente no período; `indicePercentual` = valorVendido ÷ (valorVendido + valorPago). Rótulos sugeridos: "Vendido inadimplente" e "Vendido quitado" |
+| `clientes` | só clientes com acerto inadimplente, por `valorEmAberto` decrescente. Na linha: `valorVendido` = vendido dos acertos **inadimplentes** do cliente; `valorPago` = valor pago real dos acertos **quitados** do cliente no período; `indicePercentual` = (1 − valorPago ÷ (vendido inadimplente + vendido quitado do cliente)) × 100, portanto não é calculável só com as colunas da linha. Rótulos sugeridos: "Vendido inadimplente" e "Valor pago" |
 | `titulosSemAcerto` | dívida vencida de consignações ainda sem acerto confirmado (só pré-acerto), período pela data do pré-acerto. **Não entra** nos demais números; mostrar como aviso quando houver |
 
 ```json

@@ -27,7 +27,7 @@ public class IndicadorConsignacaoRepository {
     public record Filtro(LocalDate inicio, LocalDate fim, LocalDate hoje, UUID clienteId, List<String> ibges) {
     }
 
-    public record VendasLinha(long acertos, long clientes, BigDecimal vendido, BigDecimal comissao) {
+    public record VendasLinha(long acertos, long clientes, BigDecimal vendido, BigDecimal comissao, BigDecimal pago) {
     }
 
     public record GiroLinha(long acertos, BigDecimal vendido, BigDecimal devolvido, long qtdVendida, long qtdDevolvida) {
@@ -36,7 +36,7 @@ public class IndicadorConsignacaoRepository {
     public record PrazoLinha(long pagos, long somaDias, long pagosComAtraso, long somaDiasAtraso, long pagosNoPrazo) {
     }
 
-    public record ClienteVendas(UUID clienteId, long acertos, BigDecimal vendido) {
+    public record ClienteVendas(UUID clienteId, long acertos, BigDecimal vendido, BigDecimal pago) {
     }
 
     public record ClienteInad(UUID clienteId, long titulos, BigDecimal valor) {
@@ -73,7 +73,7 @@ public class IndicadorConsignacaoRepository {
     }
 
     public record ConsignacaoLinha(long consignacaoId, long acertoId, LocalDate dataAcerto, UUID clienteId, String clienteCodigo, String clienteNome, BigDecimal vendido,
-                                   BigDecimal comissao) {
+                                   BigDecimal comissao, BigDecimal recebido) {
     }
 
     // ---------- fragmentos ----------
@@ -109,16 +109,24 @@ public class IndicadorConsignacaoRepository {
     private static final String ACERTO_PAGO = "((EXISTS (" + TITULOS_DO_ACERTO + "<> 'CANCELADO') OR EXISTS (" + TITULOS_DO_PRE_ACERTO + "<> 'CANCELADO')) "
             + "AND NOT EXISTS (" + TITULOS_DO_ACERTO + "NOT IN ('CANCELADO', 'RECEBIDO')) AND NOT EXISTS (" + TITULOS_DO_PRE_ACERTO + "NOT IN ('CANCELADO', 'RECEBIDO')))";
 
+    // o que o cliente realmente pagou, por consignação: recebimentos não estornados (inclusive por crédito) dos títulos não cancelados do acerto ou do pré-acerto.
+    // valor_total já traz juros, multa, desconto e o excedente; o excedente (vira crédito ou devolução) sai. A taxa do cliente (valor_taxa_cliente) não está em valor_total.
+    // UNION sem ALL: título ligado ao acerto e ao pré-acerto é somado uma vez.
+    private static final String RECEBIDO = "LEFT JOIN (SELECT tit.consignacao_id, SUM(r.valor_total - COALESCE(r.valor_excedente, 0)) AS recebido FROM ("
+            + "SELECT ax.consignacao_id, t.id FROM conta_receber t JOIN acertos_consignacao ax ON ax.id = t.acerto_id WHERE t.situacao <> 'CANCELADO' "
+            + "UNION SELECT px.consignacao_id, t.id FROM conta_receber t JOIN pre_acertos_consignacao px ON px.id = t.pre_acerto_id WHERE t.situacao <> 'CANCELADO') tit "
+            + "JOIN conta_receber_recebimento r ON r.conta_receber_id = tit.id AND r.estornada = false GROUP BY tit.consignacao_id) rc ON rc.consignacao_id = a.consignacao_id";
+
     // acertos confirmados do período com valores calculados; "pago" = acerto que conta nas médias de Dados gerais
     static String cteAcertos(Filtro f, MapSqlParameterSource p) {
         p.addValue("ini", f.inicio()).addValue("fim", f.fim());
         StringBuilder sql = new StringBuilder("WITH ac AS (SELECT a.id AS acerto_id, a.consignacao_id AS consignacao_id, c.cliente_id AS cliente_id, " + DATA_ACERTO + " AS data_acerto, COALESCE(a.desconto, 0) AS comissao, "
                 + "COALESCE(SUM(cp.preco * (cp.quantidade - COALESCE(dp.qtd, 0))), 0) AS vendido, COALESCE(SUM(cp.preco * COALESCE(dp.qtd, 0)), 0) AS devolvido, "
-                + "COALESCE(SUM(cp.quantidade - COALESCE(dp.qtd, 0)), 0) AS qtd_vendida, COALESCE(SUM(COALESCE(dp.qtd, 0)), 0) AS qtd_devolvida, " + ACERTO_PAGO + " AS pago "
-                + "FROM acertos_consignacao a JOIN consignacoes c ON c.id = a.consignacao_id JOIN consignacoes_produtos cp ON cp.consignacao_id = c.id " + DEVOLVIDO
+                + "COALESCE(SUM(cp.quantidade - COALESCE(dp.qtd, 0)), 0) AS qtd_vendida, COALESCE(SUM(COALESCE(dp.qtd, 0)), 0) AS qtd_devolvida, " + ACERTO_PAGO + " AS pago, COALESCE(rc.recebido, 0) AS recebido "
+                + "FROM acertos_consignacao a JOIN consignacoes c ON c.id = a.consignacao_id JOIN consignacoes_produtos cp ON cp.consignacao_id = c.id " + DEVOLVIDO + " " + RECEBIDO
                 + " WHERE a.confirmado = true AND c.cancelada = false AND " + DATA_ACERTO + " BETWEEN :ini AND :fim");
         filtroCliente("c.cliente_id", f, sql, p);
-        sql.append(" GROUP BY a.id, a.consignacao_id, c.cliente_id, c.data_acerto_consignacao, a.created_at, a.desconto)");
+        sql.append(" GROUP BY a.id, a.consignacao_id, c.cliente_id, c.data_acerto_consignacao, a.created_at, a.desconto, rc.recebido)");
         return sql.toString();
     }
 
@@ -143,8 +151,8 @@ public class IndicadorConsignacaoRepository {
 
     public VendasLinha vendas(Filtro f) {
         MapSqlParameterSource p = new MapSqlParameterSource();
-        String sql = cteAcertos(f, p) + " SELECT COUNT(*) AS n, COUNT(DISTINCT cliente_id) AS clientes, COALESCE(SUM(vendido), 0) AS vendido, COALESCE(SUM(comissao), 0) AS comissao FROM ac WHERE pago";
-        return jdbc.queryForObject(sql, p, (rs, n) -> new VendasLinha(rs.getLong("n"), rs.getLong("clientes"), rs.getBigDecimal("vendido"), rs.getBigDecimal("comissao")));
+        String sql = cteAcertos(f, p) + " SELECT COUNT(*) AS n, COUNT(DISTINCT cliente_id) AS clientes, COALESCE(SUM(vendido), 0) AS vendido, COALESCE(SUM(comissao), 0) AS comissao, COALESCE(SUM(recebido), 0) AS recebido FROM ac WHERE pago";
+        return jdbc.queryForObject(sql, p, (rs, n) -> new VendasLinha(rs.getLong("n"), rs.getLong("clientes"), rs.getBigDecimal("vendido"), rs.getBigDecimal("comissao"), rs.getBigDecimal("recebido")));
     }
 
     public GiroLinha giro(Filtro f) {
@@ -156,8 +164,8 @@ public class IndicadorConsignacaoRepository {
 
     public List<ClienteVendas> vendasPorCliente(Filtro f) {
         MapSqlParameterSource p = new MapSqlParameterSource();
-        return lista(cteAcertos(f, p) + " SELECT cliente_id, COUNT(*) AS n, COALESCE(SUM(vendido), 0) AS vendido FROM ac WHERE pago AND cliente_id IS NOT NULL GROUP BY cliente_id", p,
-                (rs, n) -> new ClienteVendas(rs.getObject("cliente_id", UUID.class), rs.getLong("n"), rs.getBigDecimal("vendido")));
+        return lista(cteAcertos(f, p) + " SELECT cliente_id, COUNT(*) AS n, COALESCE(SUM(vendido), 0) AS vendido, COALESCE(SUM(recebido), 0) AS recebido FROM ac WHERE pago AND cliente_id IS NOT NULL GROUP BY cliente_id", p,
+                (rs, n) -> new ClienteVendas(rs.getObject("cliente_id", UUID.class), rs.getLong("n"), rs.getBigDecimal("vendido"), rs.getBigDecimal("recebido")));
     }
 
     public List<MesVendas> vendasPorMes(Filtro f) {
@@ -190,10 +198,10 @@ public class IndicadorConsignacaoRepository {
     // acertos que entram nas médias de Dados gerais, do mais recente para o mais antigo
     public List<ConsignacaoLinha> consignacoes(Filtro f, int limite, long deslocamento) {
         MapSqlParameterSource p = new MapSqlParameterSource("limite", limite).addValue("desloc", deslocamento);
-        String sql = cteAcertos(f, p) + " SELECT ac.consignacao_id, ac.acerto_id, ac.data_acerto, ac.cliente_id, cl.codigo, cl.nome, ac.vendido, ac.comissao FROM ac "
+        String sql = cteAcertos(f, p) + " SELECT ac.consignacao_id, ac.acerto_id, ac.data_acerto, ac.cliente_id, cl.codigo, cl.nome, ac.vendido, ac.comissao, ac.recebido FROM ac "
                 + "LEFT JOIN clientes cl ON cl.id = ac.cliente_id WHERE ac.pago ORDER BY ac.data_acerto DESC, ac.consignacao_id DESC LIMIT :limite OFFSET :desloc";
         return lista(sql, p, (rs, n) -> new ConsignacaoLinha(rs.getLong("consignacao_id"), rs.getLong("acerto_id"), rs.getObject("data_acerto", LocalDate.class),
-                rs.getObject("cliente_id", UUID.class), rs.getString("codigo"), rs.getString("nome"), rs.getBigDecimal("vendido"), rs.getBigDecimal("comissao")));
+                rs.getObject("cliente_id", UUID.class), rs.getString("codigo"), rs.getString("nome"), rs.getBigDecimal("vendido"), rs.getBigDecimal("comissao"), rs.getBigDecimal("recebido")));
     }
 
     public List<ClienteInad> inadimplenciaPorCliente(Filtro f) {

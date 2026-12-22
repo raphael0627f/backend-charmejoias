@@ -27,7 +27,7 @@ public final class IndicadorDTOs {
     public record Periodo(LocalDate inicio, LocalDate fim) {
     }
 
-    // "pago" nos nomes = vendido − comissão (desconto do acerto), não o dinheiro recebido; clientes = clientes distintos do período
+    // "pago" nos nomes = dinheiro realmente recebido nos títulos dos acertos (ver contrato); clientes = clientes distintos do período
     public record Vendas(BigDecimal valorVendidoTotal, BigDecimal comissaoTotal, BigDecimal descontoMedioPercentual, BigDecimal comissaoMediaPorCliente,
                          BigDecimal comissaoMediaPercentual, BigDecimal valorVendidoMedioPorAcerto, BigDecimal valorVendidoMedioPorCliente,
                          BigDecimal valorPagoMedioPorAcerto, BigDecimal valorPagoMedioPorCliente, long clientes, Base base) {
@@ -55,8 +55,8 @@ public final class IndicadorDTOs {
     public record Consignacoes(List<ConsignacaoAcertada> itens, int pagina, int tamanho, long totalElementos, int totalPaginas) {
     }
 
-    // na linha do cliente: valorVendido = acertos inadimplentes dele; valorPago = vendido bruto dos acertos quitados dele; indice = valorVendido ÷ (valorVendido + valorPago).
-    // no total: valorVendidoComInadimplencia = quitados + inadimplentes; valorPago = quitados; indice = 1 − valorPago ÷ valorVendidoComInadimplencia
+    // na linha do cliente: valorVendido = acertos inadimplentes dele; valorPago = recebido dos acertos quitados dele; indice = 1 − valorPago ÷ (vendido inadimplente + vendido quitado).
+    // no total: valorVendidoComInadimplencia = vendido dos quitados + inadimplentes; valorPago = recebido dos quitados; indice = 1 − valorPago ÷ valorVendidoComInadimplencia
     public record ClienteInadimplente(UUID clienteId, String clienteCodigo, String clienteNome, long titulosVencidos, BigDecimal valorVendido, BigDecimal valorPago,
                                       BigDecimal valorEmAberto, BigDecimal indicePercentual, long maiorAtrasoDias) {
     }

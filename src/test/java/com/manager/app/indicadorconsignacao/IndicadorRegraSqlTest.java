@@ -44,18 +44,22 @@ class IndicadorRegraSqlTest {
         sql.execute("CREATE TABLE acertos_consignacao_produtos (acerto_consignacao_id bigint, produto_id uuid, produto_variacao_id bigint, extra boolean, quantidade int)");
         sql.execute("CREATE TABLE pre_acertos_consignacao (id bigint, consignacao_id bigint, created_at timestamp)");
         sql.execute("CREATE TABLE conta_receber (id bigint, cliente_id uuid, consignacao_id bigint, acerto_id bigint, pre_acerto_id bigint, valor numeric, valor_recebido numeric, vencimento date, situacao varchar)");
-        sql.execute("CREATE TABLE conta_receber_recebimento (conta_receber_id bigint, estornada boolean, data_recebimento date)");
+        sql.execute("CREATE TABLE conta_receber_recebimento (conta_receber_id bigint, estornada boolean, data_recebimento date, valor_total numeric, valor_excedente numeric)");
         sql.update("INSERT INTO clientes VALUES (?, 'C1', 'CLIENTE UM'), (?, 'C2', 'CLIENTE DOIS')", ana, bia);
 
         consignacao(1, ana, "1000", "200"); // pago só pelo pré-acerto
         preAcerto(11, 1);
-        titulo(1, null, 11L, "800", "800", "2026-12-05", "RECEBIDO");
+        titulo(1, 1L, 11L, "800", "800", "2026-12-05", "RECEBIDO"); // ligado ao acerto E ao pré-acerto: recebimentos somados uma vez
+        recebimento(1, "505", "0", false); // primeiro pagamento, com 5 de juros
+        recebimento(1, "350", "50", false); // segundo pagamento, com 50 de excedente (sai)
+        recebimento(1, "100", "0", true); // estornado: não conta
         consignacao(2, bia, "1000", "200"); // acerto em aberto e vencido
         titulo(2, 2L, null, "800", "0", "2026-12-12", "ABERTO");
         consignacao(3, ana, "500", "0"); // parcial vencido
         titulo(3, 3L, null, "500", "400", "2026-11-02", "RECEBIDO_PARCIAL");
         consignacao(4, ana, "0", "0"); // zerado com título
         titulo(4, 4L, null, "1", "1", "2026-12-05", "RECEBIDO");
+        recebimento(4, "1", "0", false); // quitado por crédito do cliente: conta como pago
         consignacao(5, bia, "700", "0"); // só título cancelado: fora
         titulo(5, 5L, null, "700", "0", "2026-12-05", "CANCELADO");
         consignacao(7, ana, "300", "0"); // título do acerto recebido, mas o do pré-acerto ainda em aberto (a vencer): fora
@@ -90,6 +94,10 @@ class IndicadorRegraSqlTest {
         sql.update("INSERT INTO conta_receber VALUES (?, NULL, NULL, ?, ?, ?, ?, CAST(? AS date), ?)", id, acerto, preAcerto, new BigDecimal(valor), new BigDecimal(recebido), vencimento, situacao);
     }
 
+    private void recebimento(long titulo, String total, String excedente, boolean estornada) {
+        sql.update("INSERT INTO conta_receber_recebimento VALUES (?, ?, DATE '2026-12-05', ?, ?)", titulo, estornada, new BigDecimal(total), new BigDecimal(excedente));
+    }
+
     private Filtro filtro() {
         return new Filtro(LocalDate.parse("2026-12-01"), HOJE, HOJE, null, null);
     }
@@ -100,26 +108,29 @@ class IndicadorRegraSqlTest {
         assertEquals(2L, v.base().acertos()); // pago pelo pré-acerto e zerado pago
         assertEquals(new BigDecimal("1000.00"), v.valorVendidoTotal());
         assertEquals(new BigDecimal("200.00"), v.comissaoTotal());
+        assertEquals(new BigDecimal("403.00"), v.valorPagoMedioPorAcerto()); // (505 + 300 + 1) ÷ 2
+        assertEquals(new BigDecimal("806.00"), v.valorPagoMedioPorCliente());
+        assertEquals(new BigDecimal("20.0"), v.comissaoMediaPercentual()); // comissão não muda
         IndicadorDTOs.Consignacoes c = service.consignacoes(filtro(), 0, 1);
         assertEquals(2L, c.totalElementos());
         assertEquals(2, c.totalPaginas());
         assertEquals(List.of(4L), c.itens().stream().map(IndicadorDTOs.ConsignacaoAcertada::consignacaoId).toList());
-        assertEquals(new BigDecimal("800.00"), service.consignacoes(filtro(), 1, 1).itens().get(0).valorPago());
+        assertEquals(new BigDecimal("805.00"), service.consignacoes(filtro(), 1, 1).itens().get(0).valorPago());
     }
 
     @Test
-    void inadimplenciaSomaQuitadosEInadimplentesEPagoEhOVendidoBrutoDosQuitados() {
+    void inadimplenciaSomaQuitadosEInadimplentesEPagoEhORealDosQuitados() {
         IndicadorDTOs.InadimplenciaPeriodo i = service.inadimplencia(filtro());
         assertEquals(new BigDecimal("2500.00"), i.valorVendidoComInadimplencia()); // 1000 quitados + 1500 inadimplentes
         assertEquals(new BigDecimal("900.00"), i.valorEmAberto());
-        assertEquals(new BigDecimal("1000.00"), i.valorPago()); // bruto, sem descontar a comissão
-        assertEquals(new BigDecimal("60.0"), i.indicePercentual());
+        assertEquals(new BigDecimal("806.00"), i.valorPago());
+        assertEquals(new BigDecimal("67.8"), i.indicePercentual());
         assertEquals(2L, i.quantidadeTitulos());
         assertEquals(List.of("C2", "C1"), i.clientes().stream().map(IndicadorDTOs.ClienteInadimplente::clienteCodigo).toList());
         assertEquals(50L, i.clientes().get(1).maiorAtrasoDias());
         assertEquals(new BigDecimal("500.00"), i.clientes().get(1).valorVendido());
-        assertEquals(new BigDecimal("1000.00"), i.clientes().get(1).valorPago());
-        assertEquals(new BigDecimal("33.3"), i.clientes().get(1).indicePercentual());
+        assertEquals(new BigDecimal("806.00"), i.clientes().get(1).valorPago());
+        assertEquals(new BigDecimal("46.3"), i.clientes().get(1).indicePercentual());
         assertEquals(new BigDecimal("100.0"), i.clientes().get(0).indicePercentual());
         assertEquals(1L, i.titulosSemAcerto().quantidadeTitulos());
         assertEquals(new BigDecimal("90.00"), i.titulosSemAcerto().valorEmAberto());
