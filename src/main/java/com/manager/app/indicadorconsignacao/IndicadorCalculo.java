@@ -27,6 +27,12 @@ public final class IndicadorCalculo {
         return parte.multiply(BigDecimal.valueOf(100)).divide(total, 1, RoundingMode.HALF_UP);
     }
 
+    // (1 − pago ÷ vendido) × 100; sem vendido = nulo; recebido acima do vendido (juros e multa) não vira índice negativo
+    public static BigDecimal inadimplenciaPercentual(BigDecimal pago, BigDecimal vendido) {
+        if (vendido == null || vendido.signum() == 0) return null;
+        return percentual(vendido.subtract(pago).max(BigDecimal.ZERO), vendido);
+    }
+
     // soma ÷ quantidade com duas casas; quantidade zero = nulo
     public static BigDecimal media(BigDecimal soma, long quantidade) {
         if (quantidade <= 0 || soma == null) return null;
@@ -39,10 +45,11 @@ public final class IndicadorCalculo {
         return FAIXAS.get(2);
     }
 
-    // vendas dos acertos feitos e pagos: o desconto do acerto é a comissão (R$), então desconto % e comissão % coincidem; ponderados pelo vendido (Σcomissão ÷ Σvendido)
-    public static IndicadorDTOs.Vendas vendas(long acertos, long clientes, BigDecimal vendido, BigDecimal comissao) {
+    // vendas dos acertos feitos e pagos: o desconto do acerto é a comissão (R$), então desconto % e comissão % coincidem; ponderados pelo vendido (Σcomissão ÷ Σvendido).
+    // recebido = o que os clientes realmente pagaram (médias de valor pago)
+    public static IndicadorDTOs.Vendas vendas(long acertos, long clientes, BigDecimal vendido, BigDecimal comissao, BigDecimal recebido) {
         BigDecimal pct = percentual(comissao, vendido);
-        BigDecimal pago = moeda(vendido).subtract(moeda(comissao));
+        BigDecimal pago = moeda(recebido);
         return new IndicadorDTOs.Vendas(moeda(vendido), moeda(comissao), pct, media(comissao, clientes), pct, media(vendido, acertos), media(vendido, clientes),
                 media(pago, acertos), media(pago, clientes), clientes, IndicadorDTOs.Base.acertos(acertos));
     }

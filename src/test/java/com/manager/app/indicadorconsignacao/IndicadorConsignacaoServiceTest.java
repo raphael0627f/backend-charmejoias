@@ -41,8 +41,8 @@ class IndicadorConsignacaoServiceTest {
         service = new IndicadorConsignacaoService(repo);
         when(repo.clientes(anyCollection())).thenReturn(List.of(new IndicadorConsignacaoRepository.ClienteNome(ana, "ANA", "Cidade A"),
                 new IndicadorConsignacaoRepository.ClienteNome(bia, "BIA", "Cidade B"), new IndicadorConsignacaoRepository.ClienteNome(cris, "CRIS", null)));
-        when(repo.vendasPorCliente(any())).thenReturn(List.of(new IndicadorConsignacaoRepository.ClienteVendas(ana, 2, v("5000")),
-                new IndicadorConsignacaoRepository.ClienteVendas(bia, 1, v("3000")), new IndicadorConsignacaoRepository.ClienteVendas(cris, 1, v("2000"))));
+        when(repo.vendasPorCliente(any())).thenReturn(List.of(new IndicadorConsignacaoRepository.ClienteVendas(ana, 2, v("5000"), v("5000")),
+                new IndicadorConsignacaoRepository.ClienteVendas(bia, 1, v("3000"), v("3000")), new IndicadorConsignacaoRepository.ClienteVendas(cris, 1, v("2000"), v("2000"))));
         when(repo.inadimplenciaPorCliente(any())).thenReturn(List.of(new IndicadorConsignacaoRepository.ClienteInad(bia, 2, v("900"))));
         when(repo.prazoPorCliente(any())).thenReturn(List.of(new IndicadorConsignacaoRepository.ClientePrazo(ana, new IndicadorConsignacaoRepository.PrazoLinha(2, 6, 1, 8, 1))));
     }
