@@ -28,6 +28,7 @@ public class MostruarioController {
     private final MostruarioMapper mapper;
 
     @GetMapping
+    @PreAuthorize(com.manager.app.security.Leitura.MOSTRUARIOS)
     public ResponseEntity<Page<MostruarioResponseDTO>> findAll(
             @RequestParam(required = false) String busca,
             @RequestParam(required = false) ModoBusca modoBusca,
@@ -36,6 +37,7 @@ public class MostruarioController {
     }
 
     @GetMapping(value = "/{id}")
+    @PreAuthorize(com.manager.app.security.Leitura.MOSTRUARIOS)
     public ResponseEntity<MostruarioResponseDTO> findById(@PathVariable Long id){
         return ResponseEntity.ok(mapper.toResponseDTO(service.findById(id)));
     }

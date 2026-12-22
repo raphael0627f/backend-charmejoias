@@ -394,9 +394,9 @@ public class AcertoJoiaService {
     }
 
     public byte[] gerarRelatorio(Long id){
+        // fora do try: inexistente é 404, não falha de geração
+        AcertoJoia acertoJoia = this.findById(id);
         try {
-            AcertoJoia acertoJoia = this.findById(id);
-
             List<JasperPrint> paginas = new ArrayList<>();
             paginas.add(gerarPaginaFinal(acertoJoia));
             paginas.addAll(gerarPaginasConsignacoes(acertoJoia));
@@ -408,8 +408,8 @@ public class AcertoJoiaService {
     }
 
     public byte[] gerarRelatorioFinal(Long id){
+        AcertoJoia acertoJoia = this.findById(id);
         try {
-            AcertoJoia acertoJoia = this.findById(id);
             return exportarPdf(List.of(gerarPaginaFinal(acertoJoia)));
         } catch (Exception e) {
             throw new RuntimeException("Erro ao gerar relatório de acerto de joia", e);

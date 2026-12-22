@@ -1,5 +1,6 @@
 package com.manager.app.variacao;
 
+import org.springframework.security.access.prepost.PreAuthorize;
 import com.manager.app.variacao.dto.VariacaoDTO;
 import com.manager.app.shared.ModoBusca;
 import jakarta.validation.Valid;
@@ -22,6 +23,7 @@ public class VariacaoController {
     private final VariacaoMapper mapper;
 
     @GetMapping
+    @PreAuthorize(com.manager.app.security.Leitura.PRODUTOS)
     public ResponseEntity<Page<VariacaoDTO>> findAll(
             @RequestParam(required = false) String busca,
             @RequestParam(required = false) ModoBusca modoBusca,
@@ -30,6 +32,7 @@ public class VariacaoController {
     }
 
     @GetMapping(value = "/{id}")
+    @PreAuthorize(com.manager.app.security.Leitura.PRODUTOS)
     public ResponseEntity<VariacaoDTO> findById(@PathVariable Long id){
         return ResponseEntity.ok(mapper.toDTO(service.findById(id)));
     }

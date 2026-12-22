@@ -1,7 +1,7 @@
 package com.manager.app.usuario;
 
 // conjunto fixo de permissões do sistema - uma por ação de escrita/sensível de cada módulo.
-// Leitura (GET) não exige nenhuma permissão específica, só estar autenticado.
+// Leitura (GET) exige a permissão da tela ou de uma tela que usa a lista (security/Leitura).
 public enum Permissao {
     USUARIO_GERENCIAR,
     CLIENTE_GERENCIAR,
@@ -66,5 +66,7 @@ public enum Permissao {
     CONFIGURACAO_SISTEMA_GERENCIAR,
     // links úteis da página /links (etapa 2H, fatia E): ver e cadastrar/editar/excluir/ordenar
     LINKS_VISUALIZAR,
-    LINKS_GERENCIAR
+    LINKS_GERENCIAR,
+    // ver pedidos (V106: concedida a todos os perfis que já existiam)
+    PEDIDO_VISUALIZAR
 }

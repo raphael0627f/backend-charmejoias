@@ -3,6 +3,7 @@ package com.manager.app.configuracao;
 import org.springframework.core.io.Resource;
 import org.springframework.core.io.support.PathMatchingResourcePatternResolver;
 
+import java.util.Map;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
@@ -69,6 +70,21 @@ public final class ModelosCatalogo {
             layouts = l = Set.copyOf(achados);
         }
         return new TreeSet<>(l);
+    }
+
+    private static final Map<String, String> ROTULOS_LAYOUT = Map.of(
+            "relConsigJoiasCharme.jasper", "Consignação – modelo Charme Jóias",
+            "relConsigJoiasNovoCharme.jasper", "Consignação – modelo Charme Jóias (novo)",
+            "relConsigJoiasBeijo.jasper", "Consignação – modelo Beijo Semi-Joias",
+            "relConsigJoiasNovoBeijo.jasper", "Consignação – modelo Beijo Semi-Joias (novo)",
+            "relConsigSemiJoias.jasper", "Consignação – modelo Semijoias",
+            "relConsigNovoSemiJoias.jasper", "Consignação – modelo Semijoias (novo)",
+            "relConsigSexShop.jasper", "Consignação – modelo Sex Shop",
+            "relConsigNovoSexShop.jasper", "Consignação – modelo Sex Shop (novo)");
+
+    /** Nome do layout para a tela; sem rótulo cadastrado, o próprio nome do arquivo. */
+    public static String rotuloLayout(String arquivo) {
+        return ROTULOS_LAYOUT.getOrDefault(arquivo, arquivo);
     }
 
     public static boolean tipoImpressoValido(String tipo) {

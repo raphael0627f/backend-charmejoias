@@ -1,5 +1,6 @@
 package com.manager.app.pedido;
 
+import org.springframework.security.access.prepost.PreAuthorize;
 import com.manager.app.configuracao.Modulo;
 import com.manager.app.configuracao.ModuloAtivo;
 
@@ -45,6 +46,7 @@ public class PedidoController {
     private final PedidoMapper mapper;
 
     @GetMapping
+    @PreAuthorize(com.manager.app.security.Leitura.PEDIDOS)
     public ResponseEntity<Page<PedidoResumoDTO>> findAll(
             @RequestParam(required = false) String busca,
             @RequestParam(required = false) ModoBusca modoBusca,
@@ -68,6 +70,7 @@ public class PedidoController {
 
     // contagem por status e por categoria (respeita os demais filtros) - alimenta o topo da tela e os grupos
     @GetMapping(value = "/contagem")
+    @PreAuthorize(com.manager.app.security.Leitura.PEDIDOS)
     public ResponseEntity<PedidoContagemDTO> contar(
             @RequestParam(required = false) String busca,
             @RequestParam(required = false) ModoBusca modoBusca,
@@ -91,6 +94,7 @@ public class PedidoController {
     // PDF único: relPedidoFinal (totais por cliente) + relPedidoGrupo (itens por grupo), sobre os pedidos
     // selecionados. Marca os pedidos como impressos (marcarImpresso=false desliga)
     @GetMapping(value = "/relatorios/separacao")
+    @PreAuthorize(com.manager.app.security.Leitura.PEDIDOS)
     public ResponseEntity<byte[]> relatorioSeparacao(@RequestParam List<Long> ids,
                                                      @RequestParam(defaultValue = "CLIENTE") PedidoRelatorioService.OrdemSeparacao ordem,
                                                      @RequestParam(defaultValue = "true") boolean marcarImpresso){
@@ -100,6 +104,7 @@ public class PedidoController {
     // relPedidoIndividual: uma página por pedido, todos os selecionados num PDF só. Marca como impressos
     // (marcarImpresso=false desliga)
     @GetMapping(value = "/relatorios/individual")
+    @PreAuthorize(com.manager.app.security.Leitura.PEDIDOS)
     public ResponseEntity<byte[]> relatorioIndividual(@RequestParam List<Long> ids,
                                                       @RequestParam(defaultValue = "true") boolean marcarImpresso){
         return pdf("pedido-individual.pdf", relatorioService.gerarIndividual(ids, marcarImpresso));
@@ -113,6 +118,7 @@ public class PedidoController {
     }
 
     @GetMapping(value = "/{id}")
+    @PreAuthorize(com.manager.app.security.Leitura.PEDIDOS)
     public ResponseEntity<PedidoResponseDTO> findById(@PathVariable Long id){
         PedidoResponseDTO dto = mapper.toResponseDTO(service.findById(id));
         dto.setMontagemId(service.montagemIdDe(id));

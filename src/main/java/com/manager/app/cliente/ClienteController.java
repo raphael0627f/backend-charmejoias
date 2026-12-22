@@ -26,6 +26,7 @@ public class ClienteController {
     private final ClienteMapper mapper;
 
     @GetMapping
+    @PreAuthorize(com.manager.app.security.Leitura.CLIENTES)
     public ResponseEntity<Page<ClienteResponseDTO>> findAll(
             @RequestParam(required = false) String busca,
             @RequestParam(required = false) ModoBusca modoBusca,
@@ -37,6 +38,7 @@ public class ClienteController {
     }
 
     @GetMapping(value = "/{id}")
+    @PreAuthorize(com.manager.app.security.Leitura.CLIENTES)
     public ResponseEntity<ClienteResponseDTO> findById(@PathVariable UUID id){
         return ResponseEntity.ok(mapper.toResponseDTO(service.findById(id)));
     }

@@ -38,6 +38,7 @@ public class SpcRegistroController {
     }
 
     @GetMapping("/registros")
+    @PreAuthorize(com.manager.app.security.Leitura.SPC)
     public ResponseEntity<Page<SpcRegistroResponseDTO>> findAll(
             @RequestParam(required = false) UUID clienteId,
             @RequestParam(required = false) TipoOperacaoSpc tipoOperacao,

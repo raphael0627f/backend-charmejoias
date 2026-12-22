@@ -27,6 +27,7 @@ public class AgendaMarcadorController {
     private final AgendaMarcadorMapper mapper;
 
     @GetMapping
+    @PreAuthorize(com.manager.app.security.Leitura.AGENDA)
     public ResponseEntity<List<AgendaMarcadorResponseDTO>> findByPeriodo(
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate inicio,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fim){
@@ -34,6 +35,7 @@ public class AgendaMarcadorController {
     }
 
     @GetMapping(value = "/{id}")
+    @PreAuthorize(com.manager.app.security.Leitura.AGENDA)
     public ResponseEntity<AgendaMarcadorResponseDTO> findById(@PathVariable Long id){
         return ResponseEntity.ok(mapper.toResponseDTO(service.findById(id)));
     }

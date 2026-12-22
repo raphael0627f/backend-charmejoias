@@ -23,11 +23,13 @@ public class ComissaoController {
     private final ComissaoMapper mapper;
 
     @GetMapping
+    @PreAuthorize(com.manager.app.security.Leitura.COMISSOES)
     public ResponseEntity<Page<ComissaoResponseDTO>> findAll(@PageableDefault(size = 20, sort = "id") Pageable pageable){
         return ResponseEntity.ok(service.findAll(pageable).map(mapper::toResponseDTO));
     }
 
     @GetMapping(value = "/{id}")
+    @PreAuthorize(com.manager.app.security.Leitura.COMISSOES)
     public ResponseEntity<ComissaoResponseDTO> findById(@PathVariable Long id){
         return ResponseEntity.ok(mapper.toResponseDTO(service.findById(id)));
     }

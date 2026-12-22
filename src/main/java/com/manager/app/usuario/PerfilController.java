@@ -24,6 +24,7 @@ public class PerfilController {
     private final PerfilMapper mapper;
 
     @GetMapping
+    @PreAuthorize(com.manager.app.security.Leitura.USUARIOS)
     public ResponseEntity<Page<PerfilResponseDTO>> findAll(
             @RequestParam(required = false) String busca,
             @RequestParam(required = false) ModoBusca modoBusca,
@@ -32,6 +33,7 @@ public class PerfilController {
     }
 
     @GetMapping(value = "/{id}")
+    @PreAuthorize(com.manager.app.security.Leitura.USUARIOS)
     public ResponseEntity<PerfilResponseDTO> findById(@PathVariable Long id){
         return ResponseEntity.ok(mapper.toResponseDTO(service.findById(id)));
     }

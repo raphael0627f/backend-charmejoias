@@ -28,6 +28,7 @@ public class AcertoConsignacaoController {
     private final AcertoConsignacaoMapper mapper;
 
     @GetMapping
+    @PreAuthorize(com.manager.app.security.Leitura.ACERTOS)
     public ResponseEntity<Page<AcertoConsignacaoResumoDTO>> findAll(
             @RequestParam(required = false) String busca,
             @RequestParam(required = false) com.manager.app.shared.ModoBusca modoBusca,
@@ -45,6 +46,7 @@ public class AcertoConsignacaoController {
     }
 
     @GetMapping(value = "/{id}")
+    @PreAuthorize(com.manager.app.security.Leitura.ACERTOS)
     public ResponseEntity<AcertoConsignacaoResponseDTO> findById(@PathVariable Long id){
         return ResponseEntity.ok(mapper.toResponseDTO(service.findById(id)));
     }
@@ -75,6 +77,7 @@ public class AcertoConsignacaoController {
     }
 
     @GetMapping(value = "/{id}/produtos-vendidos")
+    @PreAuthorize(com.manager.app.security.Leitura.ACERTOS)
     public ResponseEntity<List<ProdutoVendidoDTO>> produtosVendidos(@PathVariable Long id){
         return ResponseEntity.ok(service.produtosVendidos(id));
     }

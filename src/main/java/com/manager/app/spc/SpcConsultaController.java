@@ -33,11 +33,13 @@ public class SpcConsultaController {
     }
 
     @GetMapping("/consultas/{id}")
+    @PreAuthorize(com.manager.app.security.Leitura.SPC)
     public ResponseEntity<SpcConsultaResponseDTO> buscarPorId(@PathVariable UUID id){
         return ResponseEntity.ok(service.buscarPorId(id));
     }
 
     @GetMapping("/consultas")
+    @PreAuthorize(com.manager.app.security.Leitura.SPC)
     public ResponseEntity<Page<SpcConsultaResumoDTO>> findAll(
             @RequestParam(required = false) UUID clienteId,
             @PageableDefault(size = 20, sort = "createdAt") Pageable pageable){
@@ -45,6 +47,7 @@ public class SpcConsultaController {
     }
 
     @GetMapping("/consultas/{id}/relatorio")
+    @PreAuthorize(com.manager.app.security.Leitura.SPC)
     public ResponseEntity<byte[]> gerarRelatorio(@PathVariable UUID id){
         return ResponseEntity.ok()
                 .header("Content-Disposition", "inline; filename=relatorio-spc-consulta.pdf")

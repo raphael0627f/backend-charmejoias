@@ -23,6 +23,7 @@ public class CategoriaController {
     private final CategoriaMapper mapper;
 
     @GetMapping
+    @PreAuthorize(com.manager.app.security.Leitura.CATEGORIAS)
     public ResponseEntity<Page<CategoriaDTO>> findAll(
             @RequestParam(required = false) String busca,
             @RequestParam(required = false) ModoBusca modoBusca,
@@ -31,6 +32,7 @@ public class CategoriaController {
     }
 
     @GetMapping(value = "/{id}")
+    @PreAuthorize(com.manager.app.security.Leitura.CATEGORIAS)
     public ResponseEntity<CategoriaDTO> findById(@PathVariable Long id){
         return ResponseEntity.ok(mapper.toDTO(service.findById(id)));
     }

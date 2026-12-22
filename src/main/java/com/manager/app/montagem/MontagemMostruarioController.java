@@ -49,6 +49,7 @@ public class MontagemMostruarioController {
     private final MontagemValidation validation;
 
     @GetMapping
+    @PreAuthorize(com.manager.app.security.Leitura.MONTAGENS)
     public ResponseEntity<Page<MontagemResumoDTO>> findAll(
             @RequestParam(required = false) String busca,
             @RequestParam(required = false) ModoBusca modoBusca,
@@ -66,6 +67,7 @@ public class MontagemMostruarioController {
     }
 
     @GetMapping(value = "/{id}")
+    @PreAuthorize(com.manager.app.security.Leitura.MONTAGENS)
     public ResponseEntity<MontagemResponseDTO> findById(@PathVariable Long id){
         return ResponseEntity.ok(mapper.toResponseDTO(service.findById(id)));
     }
@@ -87,6 +89,7 @@ public class MontagemMostruarioController {
 
     // conferência dos produtos dos pedidos vs. consignações da montagem (calculada a cada chamada)
     @GetMapping(value = "/{id}/conferencia")
+    @PreAuthorize(com.manager.app.security.Leitura.MONTAGENS)
     public ResponseEntity<com.manager.app.montagem.dto.MontagemConferenciaDTO> conferencia(@PathVariable Long id){
         return ResponseEntity.ok(service.conferir(id));
     }
@@ -198,6 +201,7 @@ public class MontagemMostruarioController {
     // PDF único com várias montagens, na ordem dos ids. Sem @PreAuthorize, como o GET /montagens/{id} (qualquer usuário autenticado).
     // A data do acerto sai da agenda, por montagem; um dataAcerto enviado por versão antiga do front é ignorado.
     @GetMapping(value = "/relatorio")
+    @PreAuthorize(com.manager.app.security.Leitura.MONTAGENS)
     public ResponseEntity<byte[]> relatorio(@RequestParam List<Long> ids){
         return ResponseEntity.ok()
                 .header("Content-Disposition", "inline; filename=relatorio-montagens.pdf")

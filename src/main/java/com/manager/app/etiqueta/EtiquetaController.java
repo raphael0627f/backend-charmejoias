@@ -18,6 +18,7 @@ public class EtiquetaController {
 
     private final EtiquetaService service;
 
+    @org.springframework.security.access.prepost.PreAuthorize(com.manager.app.security.Leitura.CADASTRO_DE_PRODUTO)
     @PostMapping(value = "/produtos")
     public ResponseEntity<byte[]> gerarRelProduto(@RequestBody EtiquetaRequestDTO request) {
         return ResponseEntity.ok().header("Content-Disposition", "inline; filename=relatorio-etiquetas.pdf").contentType(MediaType.APPLICATION_PDF).body(service.gerarRelatorio(request));

@@ -25,11 +25,13 @@ public class EmpresaController {
     private final EmpresaMapper mapper;
 
     @GetMapping
+    @PreAuthorize(com.manager.app.security.Leitura.EMPRESAS)
     public ResponseEntity<Page<EmpresaResponseDTO>> findAll(@PageableDefault(size = 20, sort = "id") Pageable pageable){
         return ResponseEntity.ok(service.findAll(pageable).map(mapper::toResponseDTO));
     }
 
     @GetMapping(value = "/{id}")
+    @PreAuthorize(com.manager.app.security.Leitura.EMPRESAS)
     public ResponseEntity<EmpresaResponseDTO> findById(@PathVariable Long id){
         return ResponseEntity.ok(mapper.toResponseDTO(service.findById(id)));
     }

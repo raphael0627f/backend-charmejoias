@@ -22,6 +22,7 @@ public class GrupoController {
     private final GrupoMapper mapper;
 
     @GetMapping
+    @PreAuthorize(com.manager.app.security.Leitura.GRUPOS)
     public ResponseEntity<Page<GrupoDTO>> findAll(
             @RequestParam(required = false) String busca,
             @RequestParam(required = false) ModoBusca modoBusca,
@@ -31,6 +32,7 @@ public class GrupoController {
     }
 
     @GetMapping(value = "/{id}")
+    @PreAuthorize(com.manager.app.security.Leitura.GRUPOS)
     public ResponseEntity<GrupoDTO> findById(@PathVariable Long id){
         return ResponseEntity.ok(mapper.toDTO(service.findById(id)));
     }

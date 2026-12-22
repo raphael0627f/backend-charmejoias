@@ -16,13 +16,13 @@ public class UsuarioValidation {
     private final UsuarioRepository repository;
 
     public void usuarioExistenteCreate(String usuario){
-        if (repository.existsByUsuario(usuario)) {
+        if (repository.existeLogin(usuario)) {
             throw new ObjetoExistenteException(LOGIN_INDISPONIVEL);
         }
     }
 
     public void usuarioExistenteUpdate(String usuario, UUID id){
-        if (repository.existsByUsuarioAndIdNot(usuario, id)) {
+        if (repository.existeLoginEmOutro(usuario, id)) {
             throw new ObjetoExistenteException(LOGIN_INDISPONIVEL);
         }
     }
