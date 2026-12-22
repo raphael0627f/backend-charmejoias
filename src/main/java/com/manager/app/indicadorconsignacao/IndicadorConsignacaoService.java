@@ -63,14 +63,89 @@ public class IndicadorConsignacaoService {
     @Transactional(readOnly = true)
     public IndicadorDTOs.Resumo resumo(Filtro f) {
         var vendas = repository.vendas(f);
-        Map<String, Long> quantidades = new HashMap<>();
-        Map<String, BigDecimal> valores = repository.inadimplenciaValorPorFaixa(f, quantidades);
         var prazo = repository.prazo(f);
         var giro = repository.giro(f);
         return new IndicadorDTOs.Resumo(new IndicadorDTOs.Periodo(f.inicio(), f.fim()), IndicadorCalculo.vendas(vendas.acertos(), vendas.clientes(), vendas.vendido(), vendas.comissao()),
-                IndicadorCalculo.inadimplencia(valores, quantidades),
                 IndicadorCalculo.prazo(prazo.pagos(), prazo.somaDias(), prazo.pagosComAtraso(), prazo.somaDiasAtraso(), prazo.pagosNoPrazo()),
                 IndicadorCalculo.giro(giro.acertos(), giro.vendido(), giro.devolvido(), giro.qtdVendida(), giro.qtdDevolvida()));
+    }
+
+    // ---------- tabela de consignações de Dados gerais ----------
+
+    @Transactional(readOnly = true)
+    public IndicadorDTOs.Consignacoes consignacoes(Filtro f, int pagina, int tamanho) {
+        if (pagina < 0) throw new ItemInvalidoException("A página informada é inválida.");
+        if (tamanho < 1 || tamanho > 100) throw new ItemInvalidoException("O limite deve estar entre 1 e 100.");
+        long total = repository.vendas(f).acertos();
+        List<IndicadorDTOs.ConsignacaoAcertada> itens = repository.consignacoes(f, tamanho, (long) pagina * tamanho).stream()
+                .map(l -> new IndicadorDTOs.ConsignacaoAcertada(l.consignacaoId(), l.acertoId(), l.dataAcerto(), l.clienteId(), l.clienteCodigo(), l.clienteNome(),
+                        l.vendido().setScale(2, java.math.RoundingMode.HALF_UP), l.comissao().setScale(2, java.math.RoundingMode.HALF_UP),
+                        l.vendido().subtract(l.comissao()).setScale(2, java.math.RoundingMode.HALF_UP)))
+                .toList();
+        return new IndicadorDTOs.Consignacoes(itens, pagina, tamanho, total, (int) ((total + tamanho - 1) / tamanho));
+    }
+
+    // ---------- inadimplência do período (data do acerto) ----------
+
+    @Transactional(readOnly = true)
+    public IndicadorDTOs.InadimplenciaPeriodo inadimplencia(Filtro f) {
+        var titulos = repository.titulosVencidosDosAcertos(f);
+        var semAcerto = repository.vencidosSemAcerto(f);
+        Map<String, BigDecimal> valorPorFaixa = new HashMap<>();
+        Map<String, Long> quantidadePorFaixa = new HashMap<>();
+        Map<Long, AcertoVencido> acertos = new LinkedHashMap<>();
+        for (var t : titulos) {
+            long dias = java.time.temporal.ChronoUnit.DAYS.between(t.vencimento(), f.hoje());
+            String faixa = IndicadorCalculo.faixa(dias);
+            valorPorFaixa.merge(faixa, t.saldo(), BigDecimal::add);
+            quantidadePorFaixa.merge(faixa, 1L, Long::sum);
+            AcertoVencido a = acertos.computeIfAbsent(t.acertoId(), k -> new AcertoVencido(t.clienteId(), t.vendido()));
+            a.titulos++;
+            a.saldo = a.saldo.add(t.saldo());
+            a.atraso = Math.max(a.atraso, dias);
+        }
+        Map<UUID, List<AcertoVencido>> porCliente = new LinkedHashMap<>();
+        acertos.values().forEach(a -> porCliente.computeIfAbsent(a.clienteId, k -> new ArrayList<>()).add(a));
+        Map<UUID, IndicadorConsignacaoRepository.ClienteCadastro> cadastro = new HashMap<>();
+        repository.cadastros(porCliente.keySet().stream().filter(java.util.Objects::nonNull).toList()).forEach(c -> cadastro.put(c.id(), c));
+
+        List<IndicadorDTOs.ClienteInadimplente> clientes = new ArrayList<>();
+        BigDecimal vendido = ZERO, pago = ZERO, aberto = ZERO;
+        for (var e : porCliente.entrySet()) {
+            BigDecimal v = ZERO, p = ZERO, s = ZERO;
+            long n = 0, atraso = 0;
+            for (AcertoVencido a : e.getValue()) {
+                v = v.add(a.vendido);
+                p = p.add(a.vendido.subtract(a.saldo).max(BigDecimal.ZERO)); // juros podem deixar o saldo maior que o vendido
+                s = s.add(a.saldo);
+                n += a.titulos;
+                atraso = Math.max(atraso, a.atraso);
+            }
+            var c = cadastro.get(e.getKey());
+            clientes.add(new IndicadorDTOs.ClienteInadimplente(e.getKey(), c == null ? null : c.codigo(), c == null ? "" : c.nome(), n, v.setScale(2), p.setScale(2), s.setScale(2),
+                    IndicadorCalculo.percentual(v.subtract(p), v), atraso));
+            vendido = vendido.add(v);
+            pago = pago.add(p);
+            aberto = aberto.add(s);
+        }
+        clientes.sort(Comparator.comparing(IndicadorDTOs.ClienteInadimplente::valorEmAberto).reversed().thenComparing(c -> c.clienteNome().toLowerCase(Locale.ROOT)));
+        var faixas = IndicadorCalculo.inadimplencia(valorPorFaixa, quantidadePorFaixa);
+        return new IndicadorDTOs.InadimplenciaPeriodo(new IndicadorDTOs.Periodo(f.inicio(), f.fim()), vendido.setScale(2), pago.setScale(2), aberto.setScale(2),
+                IndicadorCalculo.percentual(vendido.subtract(pago), vendido), faixas.quantidadeTitulos(), faixas.faixas(), clientes,
+                new IndicadorDTOs.SemAcerto(semAcerto.titulos(), semAcerto.valor().setScale(2)), IndicadorDTOs.Base.acertos(acertos.size()));
+    }
+
+    private static final class AcertoVencido {
+        private final UUID clienteId;
+        private final BigDecimal vendido;
+        private BigDecimal saldo = BigDecimal.ZERO;
+        private long titulos;
+        private long atraso;
+
+        private AcertoVencido(UUID clienteId, BigDecimal vendido) {
+            this.clienteId = clienteId;
+            this.vendido = vendido;
+        }
     }
 
     // ---------- ranking de clientes ----------

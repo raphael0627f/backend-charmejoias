@@ -45,7 +45,26 @@ public final class IndicadorDTOs {
     public record Giro(BigDecimal valorVendido, BigDecimal valorDevolvido, BigDecimal percentualVendido, long quantidadeVendida, long quantidadeDevolvida, Base base) {
     }
 
-    public record Resumo(Periodo periodo, Vendas vendas, Inadimplencia inadimplencia, PrazoRecebimento prazoRecebimento, Giro giro) {
+    public record Resumo(Periodo periodo, Vendas vendas, PrazoRecebimento prazoRecebimento, Giro giro) {
+    }
+
+    public record ConsignacaoAcertada(long consignacaoId, long acertoId, LocalDate dataAcerto, UUID clienteId, String clienteCodigo, String clienteNome, BigDecimal valorVendido,
+                                      BigDecimal valorComissao, BigDecimal valorPago) {
+    }
+
+    public record Consignacoes(List<ConsignacaoAcertada> itens, int pagina, int tamanho, long totalElementos, int totalPaginas) {
+    }
+
+    // valorPago = valor vendido − saldo vencido; indicePercentual = (1 − valorPago ÷ valor vendido) × 100 (nulo sem valor vendido)
+    public record ClienteInadimplente(UUID clienteId, String clienteCodigo, String clienteNome, long titulosVencidos, BigDecimal valorVendido, BigDecimal valorPago,
+                                      BigDecimal valorEmAberto, BigDecimal indicePercentual, long maiorAtrasoDias) {
+    }
+
+    public record SemAcerto(long quantidadeTitulos, BigDecimal valorEmAberto) {
+    }
+
+    public record InadimplenciaPeriodo(Periodo periodo, BigDecimal valorVendidoComInadimplencia, BigDecimal valorPago, BigDecimal valorEmAberto, BigDecimal indicePercentual,
+                                       long quantidadeTitulos, List<Faixa> faixas, List<ClienteInadimplente> clientes, SemAcerto titulosSemAcerto, Base base) {
     }
 
     public record ClienteRanking(UUID clienteId, String cliente, String cidade, BigDecimal valorVendido, long acertos, BigDecimal inadimplenciaValor, long inadimplenciaTitulos,
