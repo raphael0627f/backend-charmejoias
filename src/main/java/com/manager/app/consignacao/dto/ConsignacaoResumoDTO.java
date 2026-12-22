@@ -37,6 +37,7 @@ import java.util.List;
         "acertoFinalizado",
         "itensCount",
         "quantidadeTotal",
+        "quantidadeExtras",
         "valorTotal",
         "quantidadePorCategoria",
         "createdAt",
@@ -66,6 +67,8 @@ public class ConsignacaoResumoDTO {
     private Boolean acertoFinalizado;
     private Integer itensCount;
     private Integer quantidadeTotal;
+    // parte da quantidadeTotal que é de produtos extras
+    private Integer quantidadeExtras;
     private BigDecimal valorTotal;
     private List<QuantidadePorCategoriaDTO> quantidadePorCategoria;
     private LocalDateTime createdAt;

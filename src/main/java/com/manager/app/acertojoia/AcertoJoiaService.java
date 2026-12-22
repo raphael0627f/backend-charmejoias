@@ -38,6 +38,7 @@ public class AcertoJoiaService {
     private final ConsignacaoService consignacaoService;
     private final AcertoJoiaValidation validation;
     private final AcertoJoiaConsignacaoRepository acertoJoiaConsignacaoRepository;
+    private final com.manager.app.configuracao.ConfiguracaoEmpresaProperties configuracaoEmpresa;
 
     public Page<AcertoJoia> findAll(String busca, LocalDate dataInicio, LocalDate dataFim, Pageable pageable){
         Specification<AcertoJoia> spec = comBusca(busca);
@@ -285,14 +286,28 @@ public class AcertoJoiaService {
                 if (acertoConsignacao.getConsignacao() == null) continue;
 
                 JRMapCollectionDataSource dataSource = new JRMapCollectionDataSource(consignacaoService.dataConsignacao(acertoConsignacao.getConsignacao()));
-                InputStream jasperStream = getClass().getResourceAsStream("/reports/acertojoia/relAcerto.jasper");
-                paginas.add(JasperFillManager.fillReport(jasperStream, new HashMap<>(), dataSource));
+                paginas.add(paginaConsignacao(acertoConsignacao.getConsignacao().getCliente() == null, dataSource));
             }
         } catch (Exception e) {
             throw new RuntimeException("Erro ao gerar relatório de acerto de joia", e);
         }
 
         return paginas;
+    }
+
+    JasperPrint paginaConsignacao(boolean semCliente, JRMapCollectionDataSource dataSource) throws Exception {
+        var configurado = configuracaoEmpresa.getImpressos().getAcertoJoia();
+        String relatorio = semCliente && preenchido(configurado.getRelatorioSemCliente()) ? configurado.getRelatorioSemCliente() : configurado.getRelatorio();
+        String caminho = "/reports/acertojoia/" + (preenchido(relatorio) ? relatorio : "relAcerto.jasper");
+
+        try (InputStream jasperStream = getClass().getResourceAsStream(caminho)) {
+            if (jasperStream == null) throw new IllegalStateException("Relatório do acerto não encontrado: " + caminho);
+            return JasperFillManager.fillReport(jasperStream, new HashMap<>(), dataSource);
+        }
+    }
+
+    private static boolean preenchido(String valor){
+        return valor != null && !valor.isBlank();
     }
 
     private String descricaoOuFallback(AcertoJoiaConsignacao consignacao){

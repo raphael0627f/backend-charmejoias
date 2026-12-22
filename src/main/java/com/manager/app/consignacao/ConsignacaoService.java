@@ -245,6 +245,7 @@ public class ConsignacaoService {
         dto.setAcertoFinalizado(acertoFinalizado);
         dto.setItensCount(totais != null ? totais.getItensCount().intValue() : 0);
         dto.setQuantidadeTotal(totais != null ? totais.getQuantidadeTotal() : 0);
+        dto.setQuantidadeExtras(totais != null && totais.getQuantidadeExtras() != null ? totais.getQuantidadeExtras() : 0);
         dto.setValorTotal(totais != null ? totais.getValorTotal() : java.math.BigDecimal.ZERO);
         dto.setQuantidadePorCategoria(quantidadePorCategoria != null ? quantidadePorCategoria : List.of());
         dto.setCreatedAt(consignacao.getCreatedAt());
