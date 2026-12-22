@@ -108,15 +108,19 @@ class IndicadorRegraSqlTest {
     }
 
     @Test
-    void inadimplenciaUsaVendidoMenosSaldoVencido() {
+    void inadimplenciaSomaQuitadosEInadimplentesEPagoEhOVendidoBrutoDosQuitados() {
         IndicadorDTOs.InadimplenciaPeriodo i = service.inadimplencia(filtro());
-        assertEquals(new BigDecimal("1500.00"), i.valorVendidoComInadimplencia());
+        assertEquals(new BigDecimal("2500.00"), i.valorVendidoComInadimplencia()); // 1000 quitados + 1500 inadimplentes
         assertEquals(new BigDecimal("900.00"), i.valorEmAberto());
-        assertEquals(new BigDecimal("600.00"), i.valorPago());
+        assertEquals(new BigDecimal("1000.00"), i.valorPago()); // bruto, sem descontar a comissão
         assertEquals(new BigDecimal("60.0"), i.indicePercentual());
         assertEquals(2L, i.quantidadeTitulos());
         assertEquals(List.of("C2", "C1"), i.clientes().stream().map(IndicadorDTOs.ClienteInadimplente::clienteCodigo).toList());
         assertEquals(50L, i.clientes().get(1).maiorAtrasoDias());
+        assertEquals(new BigDecimal("500.00"), i.clientes().get(1).valorVendido());
+        assertEquals(new BigDecimal("1000.00"), i.clientes().get(1).valorPago());
+        assertEquals(new BigDecimal("33.3"), i.clientes().get(1).indicePercentual());
+        assertEquals(new BigDecimal("100.0"), i.clientes().get(0).indicePercentual());
         assertEquals(1L, i.titulosSemAcerto().quantidadeTitulos());
         assertEquals(new BigDecimal("90.00"), i.titulosSemAcerto().valorEmAberto());
     }

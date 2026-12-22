@@ -55,7 +55,8 @@ public final class IndicadorDTOs {
     public record Consignacoes(List<ConsignacaoAcertada> itens, int pagina, int tamanho, long totalElementos, int totalPaginas) {
     }
 
-    // valorPago = valor vendido − saldo vencido; indicePercentual = (1 − valorPago ÷ valor vendido) × 100 (nulo sem valor vendido)
+    // na linha do cliente: valorVendido = acertos inadimplentes dele; valorPago = vendido bruto dos acertos quitados dele; indice = valorVendido ÷ (valorVendido + valorPago).
+    // no total: valorVendidoComInadimplencia = quitados + inadimplentes; valorPago = quitados; indice = 1 − valorPago ÷ valorVendidoComInadimplencia
     public record ClienteInadimplente(UUID clienteId, String clienteCodigo, String clienteNome, long titulosVencidos, BigDecimal valorVendido, BigDecimal valorPago,
                                       BigDecimal valorEmAberto, BigDecimal indicePercentual, long maiorAtrasoDias) {
     }

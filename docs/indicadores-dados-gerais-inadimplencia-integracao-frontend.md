@@ -26,29 +26,31 @@ Parâmetros extras: `pagina` (padrão 0), `tamanho` (padrão 20, de 1 a 100). Or
 
 ## GET /inadimplencia
 
-Considera os acertos do período (data do acerto) com título **vencido até hoje e com saldo**, do acerto ou do pré-acerto.
+Filtro pela data do acerto. **Quitado** = acerto pago (mesma regra de Dados gerais). **Inadimplente** = acerto confirmado, consignação não cancelada, com título **vencido até hoje e com saldo** (do acerto ou do pré-acerto). Cada acerto conta uma vez.
 
 | Campo | Definição |
 |---|---|
-| `valorVendidoComInadimplencia` | soma do valor vendido desses acertos |
-| `valorEmAberto` | saldo vencido (valor − recebido) |
-| `valorPago` | por acerto, vendido − saldo vencido (nunca abaixo de 0). Comissão e parcelas a vencer contam como "não inadimplentes" |
+| `valorVendidoComInadimplencia` | vendido dos quitados + vendido dos inadimplentes |
+| `valorPago` | vendido **bruto** dos quitados (sem descontar a comissão) |
 | `indicePercentual` | (1 − valorPago ÷ valorVendidoComInadimplencia) × 100, 1 casa; `null` sem valor vendido (mostrar "—") |
+| `valorEmAberto` | saldo vencido (valor − recebido); **não** é a diferença entre os dois valores acima |
 | `faixas` | 1-30, 31-60, >60 dias, só dos títulos acima (soma = `valorEmAberto`) |
-| `clientes` | um por cliente, ordenados por `valorEmAberto` decrescente |
+| `clientes` | só clientes com acerto inadimplente, por `valorEmAberto` decrescente. Na linha: `valorVendido` = vendido dos acertos **inadimplentes** do cliente; `valorPago` = vendido bruto dos acertos **quitados** do cliente no período; `indicePercentual` = valorVendido ÷ (valorVendido + valorPago). Rótulos sugeridos: "Vendido inadimplente" e "Vendido quitado" |
 | `titulosSemAcerto` | dívida vencida de consignações ainda sem acerto confirmado (só pré-acerto), período pela data do pré-acerto. **Não entra** nos demais números; mostrar como aviso quando houver |
 
 ```json
 {
   "periodo": { "inicio": "2026-01-01", "fim": "2026-12-22" },
-  "valorVendidoComInadimplencia": 1000.00, "valorPago": 800.00, "valorEmAberto": 200.00, "indicePercentual": 20.0,
+  "valorVendidoComInadimplencia": 5000.00, "valorPago": 4000.00, "valorEmAberto": 200.00, "indicePercentual": 20.0,
   "quantidadeTitulos": 1,
   "faixas": [{ "faixa": "1-30", "valor": 200.00, "quantidade": 1 }, { "faixa": "31-60", "valor": 0.00, "quantidade": 0 }, { "faixa": ">60", "valor": 0.00, "quantidade": 0 }],
   "clientes": [{ "clienteId": "00000000-0000-0000-0000-000000000001", "clienteCodigo": "C0001", "clienteNome": "CLIENTE EXEMPLO", "titulosVencidos": 1,
-                 "valorVendido": 1000.00, "valorPago": 800.00, "valorEmAberto": 200.00, "indicePercentual": 20.0, "maiorAtrasoDias": 12 }],
+                 "valorVendido": 1000.00, "valorPago": 3000.00, "valorEmAberto": 200.00, "indicePercentual": 25.0, "maiorAtrasoDias": 12 }],
   "titulosSemAcerto": { "quantidadeTitulos": 0, "valorEmAberto": 0.00 },
   "base": { "acertos": 1 }
 }
 ```
+
+`base.acertos` é a quantidade de acertos inadimplentes.
 
 O bloco "Inadimplência por faixa" não tinha endpoint próprio (usava o `resumo`); nada a remover no backend além do campo.

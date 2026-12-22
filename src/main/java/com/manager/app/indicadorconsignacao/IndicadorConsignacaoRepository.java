@@ -174,7 +174,7 @@ public class IndicadorConsignacaoRepository {
         MapSqlParameterSource p = new MapSqlParameterSource("hoje", f.hoje());
         String sql = cteAcertos(f, p) + ", " + cteTitulos(f, p).substring("WITH ".length())
                 + " SELECT ac.acerto_id, ac.cliente_id, ac.vendido, tv.valor - tv.valor_recebido AS saldo, tv.vencimento FROM ac JOIN tv ON tv.consignacao_id = ac.consignacao_id "
-                + "WHERE tv.vencimento < :hoje AND tv.valor > tv.valor_recebido";
+                + "WHERE tv.vencimento < :hoje AND tv.valor > tv.valor_recebido AND tv.situacao <> 'RECEBIDO'"; // título quitado nunca faz o acerto ser inadimplente
         return lista(sql, p, (rs, n) -> new TituloVencido(rs.getLong("acerto_id"), rs.getObject("cliente_id", UUID.class), rs.getBigDecimal("vendido"), rs.getBigDecimal("saldo"),
                 rs.getObject("vencimento", LocalDate.class)));
     }
