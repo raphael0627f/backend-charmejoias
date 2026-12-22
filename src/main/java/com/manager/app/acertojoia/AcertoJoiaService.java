@@ -288,8 +288,6 @@ public class AcertoJoiaService {
                 JRMapCollectionDataSource dataSource = new JRMapCollectionDataSource(consignacaoService.dataConsignacao(acertoConsignacao.getConsignacao()));
                 paginas.add(paginaConsignacao(acertoConsignacao.getConsignacao().getCliente() == null, dataSource));
             }
-        } catch (com.manager.app.shared.exception.ItemInvalidoException e) {
-            throw e;
         } catch (Exception e) {
             throw new RuntimeException("Erro ao gerar relatório de acerto de joia", e);
         }
@@ -302,16 +300,9 @@ public class AcertoJoiaService {
         String relatorio = semCliente && preenchido(configurado.getRelatorioSemCliente()) ? configurado.getRelatorioSemCliente() : configurado.getRelatorio();
         String caminho = "/reports/acertojoia/" + (preenchido(relatorio) ? relatorio : "relAcerto.jasper");
 
-        Map<String, Object> params = new HashMap<>();
-        if (preenchido(configurado.getTipoImagens())) {
-            var impresso = configuracaoEmpresa.impressoConsignacao(configurado.getTipoImagens());
-            if (impresso == null) throw new com.manager.app.shared.exception.ItemInvalidoException("Tipo de impresso do acerto de joia não configurado.");
-            params.put("cabecalho", consignacaoService.imagemDoImpresso(impresso, "cabecalho", impresso.getCabecalho()));
-            params.put("rodape", consignacaoService.imagemDoImpresso(impresso, "rodape", impresso.getRodape()));
-        }
         try (InputStream jasperStream = getClass().getResourceAsStream(caminho)) {
             if (jasperStream == null) throw new IllegalStateException("Relatório do acerto não encontrado: " + caminho);
-            return JasperFillManager.fillReport(jasperStream, params, dataSource);
+            return JasperFillManager.fillReport(jasperStream, new HashMap<>(), dataSource);
         }
     }
 
@@ -426,8 +417,6 @@ public class AcertoJoiaService {
             paginas.addAll(gerarPaginasConsignacoes(acertoJoia));
 
             return exportarPdf(paginas);
-        } catch (com.manager.app.shared.exception.ItemInvalidoException e) {
-            throw e;
         } catch (Exception e) {
             throw new RuntimeException("Erro ao gerar relatório de acerto de joia", e);
         }

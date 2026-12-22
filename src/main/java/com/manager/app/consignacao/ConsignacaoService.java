@@ -671,7 +671,7 @@ public class ConsignacaoService {
     }
 
     // cabeçalho/rodapé: banco (imagens.impresso.<TIPO>.<parte>) > arquivo da pasta do servidor
-    public InputStream imagemDoImpresso(com.manager.app.configuracao.ConfiguracaoEmpresaProperties.ImpressoConsignacao impresso, String parte, String nomeArquivo) throws java.io.IOException {
+    private InputStream imagemDoImpresso(com.manager.app.configuracao.ConfiguracaoEmpresaProperties.ImpressoConsignacao impresso, String parte, String nomeArquivo) throws java.io.IOException {
         if (imagensBanco != null && impresso.getTipo() != null) {
             var doBanco = imagensBanco.doBancoPorChave("imagens.impresso." + impresso.getTipo().toUpperCase() + "." + parte);
             if (doBanco.isPresent()) return new java.io.ByteArrayInputStream(doBanco.get().conteudo());

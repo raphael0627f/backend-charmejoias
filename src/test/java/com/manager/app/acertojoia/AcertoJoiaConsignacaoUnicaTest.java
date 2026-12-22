@@ -48,7 +48,8 @@ class AcertoJoiaConsignacaoUnicaTest {
         c.setCancelada(false);
         when(consignacaoRepository.findAllById(any())).thenAnswer(i -> ((Iterable<Long>) i.getArgument(0)).iterator().hasNext() ? List.of(c) : List.of());
         when(itens.acertosDaConsignacao(9325L)).thenReturn(List.of(7L));
-        AcertoJoiaService service = new AcertoJoiaService(repository, consignacaoRepository, mock(ConsignacaoService.class), validation, itens);
+        AcertoJoiaService service = new AcertoJoiaService(repository, consignacaoRepository, mock(ConsignacaoService.class), validation, itens,
+                new com.manager.app.configuracao.ConfiguracaoEmpresaProperties());
 
         AcertoJoiaRequestDTO request = new AcertoJoiaRequestDTO();
         request.setConsignacoesIds(new ArrayList<>(List.of(9325L)));
