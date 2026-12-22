@@ -1,2 +1,4 @@
 *.sql text eol=lf
 *.sh text eol=lf
+diferencas-toleradas.txt text eol=lf
+*.py text eol=lf
