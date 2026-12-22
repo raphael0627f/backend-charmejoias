@@ -35,6 +35,23 @@ public class IndicadorConsignacaoController {
         return ResponseEntity.ok(consultaPesada.executar(() -> service.resumo(service.filtro(inicio, fim, clienteId, cidadeId, rotaId))));
     }
 
+    @GetMapping("/consignacoes")
+    public ResponseEntity<IndicadorDTOs.Consignacoes> consignacoes(
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate inicio,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fim,
+            @RequestParam(required = false) UUID clienteId, @RequestParam(required = false) Long cidadeId, @RequestParam(required = false) Long rotaId,
+            @RequestParam(defaultValue = "0") int pagina, @RequestParam(defaultValue = "20") int tamanho) {
+        return ResponseEntity.ok(consultaPesada.executar(() -> service.consignacoes(service.filtro(inicio, fim, clienteId, cidadeId, rotaId), pagina, tamanho)));
+    }
+
+    @GetMapping("/inadimplencia")
+    public ResponseEntity<IndicadorDTOs.InadimplenciaPeriodo> inadimplencia(
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate inicio,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fim,
+            @RequestParam(required = false) UUID clienteId, @RequestParam(required = false) Long cidadeId, @RequestParam(required = false) Long rotaId) {
+        return ResponseEntity.ok(consultaPesada.executar(() -> service.inadimplencia(service.filtro(inicio, fim, clienteId, cidadeId, rotaId))));
+    }
+
     @GetMapping("/ranking-clientes")
     public ResponseEntity<IndicadorDTOs.Ranking> ranking(
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate inicio,
