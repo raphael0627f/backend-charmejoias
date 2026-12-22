@@ -29,6 +29,7 @@ public class AcertoJoiaController {
     private final AcertoJoiaMapper mapper;
 
     @GetMapping
+    @PreAuthorize(com.manager.app.security.Leitura.ACERTOS_JOIA)
     public ResponseEntity<Page<AcertoJoiaResponseDTO>> findAll(
             @RequestParam(required = false) String busca,
             @RequestParam(required = false) @DateTimeFormat(pattern = "dd/MM/yyyy") LocalDate dataInicio,
@@ -38,6 +39,7 @@ public class AcertoJoiaController {
     }
 
     @GetMapping(value = "/{id}")
+    @PreAuthorize(com.manager.app.security.Leitura.ACERTOS_JOIA)
     public ResponseEntity<AcertoJoiaResponseDTO> findById(@PathVariable Long id){
         return ResponseEntity.ok(mapper.toResponseDTO(service.findById(id)));
     }
@@ -58,6 +60,7 @@ public class AcertoJoiaController {
     }
 
     @GetMapping(value = "/{id}/relatorio")
+    @PreAuthorize(com.manager.app.security.Leitura.ACERTOS_JOIA)
     public ResponseEntity<byte[]> gerarRelatorio(@PathVariable Long id){
         return ResponseEntity.ok()
                 .header("Content-Disposition", "inline; filename=relatorio-acerto-joia.pdf")
@@ -66,6 +69,7 @@ public class AcertoJoiaController {
     }
 
     @GetMapping(value = "/{id}/relatorio-final")
+    @PreAuthorize(com.manager.app.security.Leitura.ACERTOS_JOIA)
     public ResponseEntity<byte[]> gerarRelatorioFinal(@PathVariable Long id){
         return ResponseEntity.ok()
                 .header("Content-Disposition", "inline; filename=relatorio-acerto-joia-final.pdf")

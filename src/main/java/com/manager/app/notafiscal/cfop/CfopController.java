@@ -1,5 +1,6 @@
 package com.manager.app.notafiscal.cfop;
 
+import org.springframework.security.access.prepost.PreAuthorize;
 import com.manager.app.configuracao.Modulo;
 import com.manager.app.configuracao.ModuloAtivo;
 
@@ -20,6 +21,7 @@ public class CfopController {
     private final CfopService service;
 
     @GetMapping
+    @PreAuthorize(com.manager.app.security.Leitura.TABELAS_FISCAIS)
     public ResponseEntity<List<Cfop>> findAll(){
         return ResponseEntity.ok(service.findAll());
     }

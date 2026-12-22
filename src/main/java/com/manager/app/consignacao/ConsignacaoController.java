@@ -27,6 +27,7 @@ public class ConsignacaoController {
     private final ConsignacaoMapper mapper;
 
     @GetMapping
+    @PreAuthorize(com.manager.app.security.Leitura.CONSIGNACOES)
     public ResponseEntity<Page<ConsignacaoResumoDTO>> findAll(
             @RequestParam(required = false) String busca,
             @RequestParam(required = false) com.manager.app.shared.ModoBusca modoBusca,
@@ -49,6 +50,7 @@ public class ConsignacaoController {
     }
 
     @GetMapping(value = "/{id}")
+    @PreAuthorize(com.manager.app.security.Leitura.CONSIGNACOES)
     public ResponseEntity<ConsignacaoResponseDTO> findById(@PathVariable Long id){
         ConsignacaoResponseDTO dto = mapper.toResponseDTO(service.findById(id));
         dto.setMontagemId(service.montagensPorConsignacao(java.util.List.of(id)).get(id));
@@ -86,6 +88,7 @@ public class ConsignacaoController {
     }
 
     @GetMapping(value = "/{id}/relatorio")
+    @PreAuthorize(com.manager.app.security.Leitura.CONSIGNACOES)
     public ResponseEntity<byte[]> gerarRelatorio(@PathVariable Long id,
                                                   @RequestParam(value = "tipo", defaultValue = "PADRAO") TipoRelatorioConsignacao tipo){
         return ResponseEntity.ok()

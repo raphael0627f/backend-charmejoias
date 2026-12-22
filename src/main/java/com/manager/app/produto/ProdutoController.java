@@ -34,6 +34,7 @@ public class ProdutoController {
     private final ProdutoResolucaoCodigos resolucaoCodigos;
 
     @GetMapping
+    @PreAuthorize(com.manager.app.security.Leitura.PRODUTOS)
     public ResponseEntity<Page<ProdutoResponseDTO>> findAll(
             @RequestParam(required = false) String busca,
             @RequestParam(required = false) ModoBusca modoBusca,
@@ -47,6 +48,7 @@ public class ProdutoController {
     }
 
     @GetMapping(value = "/proximo-sku")
+    @PreAuthorize(com.manager.app.security.Leitura.CADASTRO_DE_PRODUTO)
     public ResponseEntity<ProximoSkuProdutoResponseDTO> proximoSku(
             @RequestParam(required = false) String letra,
             @RequestParam(required = false) ClasseProduto classe){
@@ -54,6 +56,7 @@ public class ProdutoController {
     }
 
     @GetMapping(value = "/sku-disponivel")
+    @PreAuthorize(com.manager.app.security.Leitura.CADASTRO_DE_PRODUTO)
     public ResponseEntity<SkuDisponivelResponseDTO> skuDisponivel(
             @RequestParam String sku,
             @RequestParam(required = false) ClasseProduto classe,
@@ -64,6 +67,7 @@ public class ProdutoController {
     }
 
     @GetMapping(value = "/busca-exata")
+    @PreAuthorize(com.manager.app.security.Leitura.PRODUTOS)
     public ResponseEntity<List<ProdutoResponseDTO>> buscaExata(@RequestParam String termo, @RequestParam(required = false) ClasseProduto classe){
         return ResponseEntity.ok(service.buscarExata(termo, classe).stream().map(mapper::toResponseDTO).toList());
     }
@@ -94,6 +98,7 @@ public class ProdutoController {
     }
 
     @GetMapping(value = "/{id}")
+    @PreAuthorize(com.manager.app.security.Leitura.PRODUTOS)
     public ResponseEntity<ProdutoResponseDTO> findById(@PathVariable UUID id){
         return ResponseEntity.ok(mapper.toResponseDTO(service.findById(id)));
     }
@@ -135,6 +140,7 @@ public class ProdutoController {
     }
 
     @GetMapping(value = "/{id}/imagem/{arquivo}")
+    @PreAuthorize(com.manager.app.security.Leitura.PRODUTOS)
     public ResponseEntity<byte[]> imagem(@PathVariable UUID id, @PathVariable String arquivo){
         byte[] bytes = service.carregarImagem(id);
         MediaType mediaType = switch (arquivo.substring(arquivo.lastIndexOf('.') + 1).toLowerCase()) {

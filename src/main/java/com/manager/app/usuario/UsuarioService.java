@@ -97,7 +97,10 @@ public class UsuarioService {
         // primeiro a existência do alvo (404 para id inexistente ou do super administrador): só depois o conflito de login,
         // para que um id inexistente nunca revele, pelo 409, que o login pertence a uma conta oculta
         Usuario usuarioUpdate = this.findById(usuario.getId());
-        validation.usuarioExistenteUpdate(usuario.getUsuario(), usuario.getId());
+        // só quando o login muda: contas antigas que já coincidem continuam editáveis
+        if (!java.util.Objects.equals(usuario.getUsuario(), usuarioUpdate.getUsuario())) {
+            validation.usuarioExistenteUpdate(usuario.getUsuario(), usuario.getId());
+        }
         exigirOutroSuperAdminAtivoSeNecessario(usuarioUpdate, usuario.isAtivo(), perfilId);
 
         usuarioUpdate.setUsuario(usuario.getUsuario());

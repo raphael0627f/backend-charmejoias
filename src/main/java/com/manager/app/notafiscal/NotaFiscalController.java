@@ -43,6 +43,7 @@ public class NotaFiscalController {
     private final DanfeGeneratorService danfeGeneratorService;
 
     @GetMapping
+    @PreAuthorize(com.manager.app.security.Leitura.NOTAS)
     public ResponseEntity<Page<NotaFiscalResponseDTO>> findAll(
             @RequestParam(required = false) String busca,
             @RequestParam(required = false) com.manager.app.shared.ModoBusca modoBusca,
@@ -54,6 +55,7 @@ public class NotaFiscalController {
     }
 
     @GetMapping(value = "/valor-total")
+    @PreAuthorize(com.manager.app.security.Leitura.NOTAS)
     public ResponseEntity<java.math.BigDecimal> valorTotal(
             @RequestParam(required = false) String busca,
             @RequestParam(required = false) com.manager.app.shared.ModoBusca modoBusca,
@@ -64,11 +66,13 @@ public class NotaFiscalController {
     }
 
     @GetMapping(value = "/{id}")
+    @PreAuthorize(com.manager.app.security.Leitura.NOTAS)
     public ResponseEntity<NotaFiscalResponseDTO> findById(@PathVariable Long id){
         return ResponseEntity.ok(mapper.toResponseDTO(service.findById(id)));
     }
 
     @GetMapping(value = "/cfops-disponiveis")
+    @PreAuthorize(com.manager.app.security.Leitura.NOTAS)
     public ResponseEntity<List<CfopDisponivelDTO>> cfopsDisponiveis(
             @RequestParam Long empresaId,
             @RequestParam UUID clienteId){
@@ -113,12 +117,14 @@ public class NotaFiscalController {
     }
 
     @GetMapping(value = "/{id}/xml")
+    @PreAuthorize(com.manager.app.security.Leitura.NOTAS)
     public ResponseEntity<byte[]> baixarXml(@PathVariable Long id){
         byte[] xml = service.baixarArtefato(id, "xml_authorized");
         return xmlComoAnexo(xml, nomeBase(id) + ".xml");
     }
 
     @GetMapping(value = "/{id}/xml-correcao")
+    @PreAuthorize(com.manager.app.security.Leitura.NOTAS)
     public ResponseEntity<byte[]> baixarXmlCorrecao(@PathVariable Long id){
         byte[] xml = service.baixarArtefato(id, "xml_correction");
         return xmlComoAnexo(xml, nomeBase(id) + "-correcao.xml");
@@ -128,6 +134,7 @@ public class NotaFiscalController {
     // existir em disco, propaga o 404 do storage; o frontend usa isso pra oferecer o fluxo de
     // XML avulso em vez de travar numa mensagem genérica de erro
     @GetMapping(value = "/{id}/danfe")
+    @PreAuthorize(com.manager.app.security.Leitura.NOTAS)
     public ResponseEntity<byte[]> baixarDanfe(@PathVariable Long id){
         byte[] pdf = service.gerarDanfeDoArquivoLocal(id);
         return ResponseEntity.ok().contentType(MediaType.APPLICATION_PDF).body(pdf);
@@ -154,12 +161,14 @@ public class NotaFiscalController {
 
     // mesmo fluxo do DANFE local, usando o XML do cancelamento arquivado (404 se não existir em disco)
     @GetMapping(value = "/{id}/cancelamento/pdf")
+    @PreAuthorize(com.manager.app.security.Leitura.NOTAS)
     public ResponseEntity<byte[]> baixarPdfCancelamento(@PathVariable Long id){
         byte[] pdf = service.gerarPdfCancelamentoDoArquivoLocal(id);
         return ResponseEntity.ok().contentType(MediaType.APPLICATION_PDF).body(pdf);
     }
 
     @GetMapping(value = "/{id}/correcao/{sequencia}/pdf")
+    @PreAuthorize(com.manager.app.security.Leitura.NOTAS)
     public ResponseEntity<byte[]> baixarPdfCorrecao(@PathVariable Long id, @PathVariable Integer sequencia){
         byte[] pdf = service.gerarPdfCorrecaoDoArquivoLocal(id, sequencia);
         return ResponseEntity.ok().contentType(MediaType.APPLICATION_PDF).body(pdf);
@@ -205,12 +214,14 @@ public class NotaFiscalController {
     }
 
     @GetMapping(value = "/xmls")
+    @PreAuthorize(com.manager.app.security.Leitura.NOTAS)
     public ResponseEntity<Page<XmlArquivoResponseDTO>> listarXmls(
             @PageableDefault(size = 20, sort = "ultimaModificacao", direction = org.springframework.data.domain.Sort.Direction.DESC) Pageable pageable){
         return ResponseEntity.ok(xmlStorageService.listar(pageable));
     }
 
     @GetMapping(value = "/xmls/{nomeArquivo}")
+    @PreAuthorize(com.manager.app.security.Leitura.NOTAS)
     public ResponseEntity<byte[]> baixarXmlPorNome(@PathVariable String nomeArquivo){
         byte[] xml = xmlStorageService.carregar(nomeArquivo);
         return xmlComoAnexo(xml, nomeArquivo);

@@ -1,5 +1,6 @@
 package com.manager.app.notafiscal.csosn;
 
+import org.springframework.security.access.prepost.PreAuthorize;
 import com.manager.app.configuracao.Modulo;
 import com.manager.app.configuracao.ModuloAtivo;
 
@@ -20,6 +21,7 @@ public class CsosnController {
     private final CsosnService service;
 
     @GetMapping
+    @PreAuthorize(com.manager.app.security.Leitura.TABELAS_FISCAIS)
     public ResponseEntity<List<Csosn>> findAll(){
         return ResponseEntity.ok(service.findAll());
     }

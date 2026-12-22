@@ -65,7 +65,10 @@ public class ConfiguracaoModelosAdminService {
     public record ImpressoItem(String tipo, boolean ativo, String rotulo, String relatorio, String relatorioSemCliente, int ordem, List<ImagemInfo> imagens) {
     }
 
-    public record ImpressosResposta(String origem, List<String> layoutsDisponiveis, List<ImpressoItem> impressos) {
+    public record Layout(String arquivo, String rotulo) {
+    }
+
+    public record ImpressosResposta(String origem, List<String> layoutsDisponiveis, List<Layout> layouts, List<ImpressoItem> impressos) {
     }
 
     public record ImpressoEntrada(String tipo, Boolean ativo, String rotulo, String relatorio, String relatorioSemCliente) {
@@ -249,7 +252,8 @@ public class ConfiguracaoModelosAdminService {
             base.setTipo(tipo);
             itens.add(new ImpressoItem(tipo, false, rotulo, rel, relSem, ordem++, imagensImpresso(base)));
         }
-        return new ImpressosResposta(resolver.impressosVemDoBanco() ? "BANCO" : "ARQUIVO", new ArrayList<>(ModelosCatalogo.layoutsImpresso()), itens);
+        return new ImpressosResposta(resolver.impressosVemDoBanco() ? "BANCO" : "ARQUIVO", new ArrayList<>(ModelosCatalogo.layoutsImpresso()),
+                ModelosCatalogo.layoutsImpresso().stream().map(a -> new Layout(a, ModelosCatalogo.rotuloLayout(a))).toList(), itens);
     }
 
     private List<ImagemInfo> imagensImpresso(ConfiguracaoEmpresaProperties.ImpressoConsignacao i) {

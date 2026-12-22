@@ -22,6 +22,7 @@ public class FornecedorController {
     private final FornecedorMapper mapper;
 
     @GetMapping
+    @PreAuthorize(com.manager.app.security.Leitura.FORNECEDORES)
     public ResponseEntity<Page<FornecedorDTO>> findAll(
             @RequestParam(required = false) String busca,
             @RequestParam(required = false) ModoBusca modoBusca,
@@ -30,6 +31,7 @@ public class FornecedorController {
     }
 
     @GetMapping(value = "/{id}")
+    @PreAuthorize(com.manager.app.security.Leitura.FORNECEDORES)
     public ResponseEntity<FornecedorDTO> findById(@PathVariable Long id){
         return ResponseEntity.ok(mapper.toDTO(service.findById(id)));
     }

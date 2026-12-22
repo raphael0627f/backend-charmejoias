@@ -42,6 +42,10 @@ public class EtiquetaService {
         List<EtiquetaDTO> etiquetas = new ArrayList<>();
         EtiquetaDTO etiquetaVazia = new EtiquetaDTO(null, null, null, null, null);
 
+        if (request.getInicio() == null || request.getInicio() < 1) {
+            throw new com.manager.app.shared.exception.ItemInvalidoException("Informe a posição inicial das etiquetas (a partir de 1).");
+        }
+
         if(request.getInicio() > 1){
             for (int i = 1; i < request.getInicio(); i++) {
                 etiquetas.add(etiquetaVazia);

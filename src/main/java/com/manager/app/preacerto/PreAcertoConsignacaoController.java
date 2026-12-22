@@ -26,6 +26,7 @@ public class PreAcertoConsignacaoController {
     private final PreAcertoConsignacaoMapper mapper;
 
     @GetMapping
+    @PreAuthorize(com.manager.app.security.Leitura.PRE_ACERTOS)
     public ResponseEntity<Page<PreAcertoConsignacaoResumoDTO>> findAll(
             @RequestParam(required = false) String busca,
             @RequestParam(required = false) com.manager.app.shared.ModoBusca modoBusca,
@@ -42,6 +43,7 @@ public class PreAcertoConsignacaoController {
     }
 
     @GetMapping(value = "/{id}")
+    @PreAuthorize(com.manager.app.security.Leitura.PRE_ACERTOS)
     public ResponseEntity<PreAcertoConsignacaoResponseDTO> findById(@PathVariable Long id){
         return ResponseEntity.ok(mapper.toResponseDTO(service.findById(id)));
     }

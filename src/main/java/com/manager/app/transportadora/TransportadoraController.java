@@ -22,6 +22,7 @@ public class TransportadoraController {
     private final TransportadoraMapper mapper;
 
     @GetMapping
+    @PreAuthorize(com.manager.app.security.Leitura.TRANSPORTADORAS)
     public ResponseEntity<Page<TransportadoraDTO>> findAll(
             @RequestParam(required = false) String busca,
             @RequestParam(required = false) ModoBusca modoBusca,
@@ -30,6 +31,7 @@ public class TransportadoraController {
     }
 
     @GetMapping(value = "/{id}")
+    @PreAuthorize(com.manager.app.security.Leitura.TRANSPORTADORAS)
     public ResponseEntity<TransportadoraDTO> findById(@PathVariable Long id){
         return ResponseEntity.ok(mapper.toDTO(service.findById(id)));
     }

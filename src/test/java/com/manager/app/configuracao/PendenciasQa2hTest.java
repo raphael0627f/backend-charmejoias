@@ -47,8 +47,8 @@ class PendenciasQa2hTest {
     @Test
     void loginEmUsoTemSempreAMesmaMensagemSemRepetirOLogin() {
         UsuarioRepository repo = mock(UsuarioRepository.class);
-        when(repo.existsByUsuario(any())).thenReturn(true);
-        when(repo.existsByUsuarioAndIdNot(any(), any())).thenReturn(true);
+        when(repo.existeLogin(any())).thenReturn(true);
+        when(repo.existeLoginEmOutro(any(), any())).thenReturn(true);
         var validacao = new UsuarioValidation(repo);
         String esperado = "Login indisponível. Informe outro nome de usuário.";
         assertThatThrownBy(() -> validacao.usuarioExistenteCreate("comum")).isInstanceOf(ObjetoExistenteException.class).hasMessage(esperado);

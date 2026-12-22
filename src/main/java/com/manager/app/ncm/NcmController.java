@@ -23,6 +23,7 @@ public class NcmController {
     private final NcmMapper mapper;
 
     @GetMapping
+    @PreAuthorize(com.manager.app.security.Leitura.NCMS)
     public ResponseEntity<Page<NcmDTO>> findAll(
             @RequestParam(required = false) String busca,
             @RequestParam(required = false) ModoBusca modoBusca,
@@ -31,6 +32,7 @@ public class NcmController {
     }
 
     @GetMapping(value = "/{codigo}")
+    @PreAuthorize(com.manager.app.security.Leitura.NCMS)
     public ResponseEntity<NcmDTO> findById(@PathVariable String codigo){
         return ResponseEntity.ok(mapper.toDTO(service.findById(codigo)));
     }
