@@ -67,18 +67,18 @@ public class PerfilService {
 
     @Transactional
     public Perfil create(Perfil perfil){
-        validation.nomeExistenteCreate(perfil.getNome());
         exigirNomeNaoReservado(perfil.getNome());
+        validation.nomeExistenteCreate(perfil.getNome());
         exigirPermissoesPermitidas(perfil);
         return repository.save(perfil);
     }
 
     @Transactional
     public Perfil update(Perfil perfil){
-        validation.nomeExistenteUpdate(perfil.getNome(), perfil.getId());
         Perfil perfilUpdate = this.findById(perfil.getId());
         exigirNaoSuperAdmin(perfilUpdate);
         exigirNomeNaoReservado(perfil.getNome());
+        validation.nomeExistenteUpdate(perfil.getNome(), perfil.getId());
         exigirPermissoesPermitidas(perfil);
         perfilUpdate.setNome(perfil.getNome());
         perfilUpdate.setPermissoes(perfil.getPermissoes());

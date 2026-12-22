@@ -94,8 +94,10 @@ public class UsuarioService {
 
     @Transactional
     public Usuario update(Usuario usuario, String senha, Long perfilId){
-        validation.usuarioExistenteUpdate(usuario.getUsuario(), usuario.getId());
+        // primeiro a existência do alvo (404 para id inexistente ou do super administrador): só depois o conflito de login,
+        // para que um id inexistente nunca revele, pelo 409, que o login pertence a uma conta oculta
         Usuario usuarioUpdate = this.findById(usuario.getId());
+        validation.usuarioExistenteUpdate(usuario.getUsuario(), usuario.getId());
         exigirOutroSuperAdminAtivoSeNecessario(usuarioUpdate, usuario.isAtivo(), perfilId);
 
         usuarioUpdate.setUsuario(usuario.getUsuario());
