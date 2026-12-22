@@ -13,7 +13,7 @@ PONTE=ensaio_ponte; NOVO=ensaio_novo
 sql() { psql "${C[@]}" -v ON_ERROR_STOP=1 -q -At -d "$1" "${@:2}"; }
 apaga() { sql postgres -c "drop database if exists $1 with (force)" >/dev/null; }
 falha() { echo "FALHOU: $*"; exit 1; }
-esquema() { pg_dump -w -h localhost -U postgres -d "$1" --schema-only --no-owner --no-privileges -T flyway_schema_history_beijo_v47 \
+esquema() { pg_dump -w -h localhost -U postgres -d "$1" --schema-only --no-owner --no-privileges -T flyway_schema_history -T flyway_schema_history_beijo_v47 \
     | grep -v '^--\|^$\|^SET \|^SELECT pg_catalog\|^\\' ; }
 porta_livre() { ! netstat -ano | grep -qE ":$PORTA .*LISTENING"; }
 parar() { local pid; pid=$(netstat -ano | grep -E ":$PORTA .*LISTENING" | awk '{print $5}' | head -1); [ -n "$pid" ] && taskkill //F //PID "$pid" >/dev/null || true; }
@@ -22,6 +22,10 @@ limpar() { [ "$NO_AR" = 1 ] && parar; apaga $PONTE || true; apaga $NOVO || true;
 trap limpar EXIT
 
 porta_livre || falha "porta $PORTA ocupada"
+# o ponte-beijo.sql versionado tem de ser exatamente o que o gerador produz hoje
+cp "$AQUI/ponte-beijo.sql" "$TRAB/ponte-versionada.sql"
+python "$AQUI/gerar_ponte.py" "${BEIJO_MIGRATIONS:-D:/ERP/beijo/app-backend-beijo/src/main/resources/db/migration}" >/dev/null
+cmp -s "$AQUI/ponte-beijo.sql" "$TRAB/ponte-versionada.sql" || falha "ponte-beijo.sql estava desatualizada: foi regerada, confira e faça o commit"
 rm -rf "$TRAB/app" && mkdir -p "$TRAB/app" && cp -r "$RAIZ/src" "$RAIZ/pom.xml" "$RAIZ/mvnw" "$RAIZ/.mvn" "$TRAB/app/"
 cp "$RAIZ/application-dev.properties" "$TRAB/app/"
 (cd "$TRAB/app" && ./mvnw -q -DskipTests compile) || falha "compilação"
@@ -30,6 +34,31 @@ cp "$RAIZ/application-dev.properties" "$TRAB/app/"
 apaga $NOVO; sql postgres -c "create database $NOVO"
 for v in $(seq 1 106); do sql $NOVO -1 -f "$RAIZ"/src/main/resources/db/migration/V${v}__*.sql >/dev/null 2>"$TRAB/erro.txt" || falha "V$v no banco novo"; done
 esquema $NOVO > "$TRAB/esquema-novo.sql"
+
+# travas e atomicidade, num clone só para isso
+recusa() { # <texto esperado> <arquivo sql>
+    if sql $PONTE -f "$2" >"$TRAB/recusa.log" 2>&1; then falha "deveria ter recusado: $1"; fi
+    grep -q "$1" "$TRAB/recusa.log" || falha "recusa sem a mensagem esperada: $1"
+    echo "trava ok: $1"
+}
+echo "=== travas"
+apaga $PONTE; sql postgres -c "create database $PONTE template $FONTE"
+sql $PONTE -f "$AQUI/conferencia.sql" > "$TRAB/antes-travas.txt"; esquema $PONTE > "$TRAB/esquema-antes.sql"
+# falha provocada no fim, depois de todas as migrações: nada pode ficar
+sed 's/^DELETE FROM flyway_schema_history WHERE/SELECT 1\/0;\n&/' "$AQUI/ponte-beijo.sql" > "$TRAB/ponte-falha.sql"
+recusa "division by zero\|divisão por zero" "$TRAB/ponte-falha.sql"
+sql $PONTE -f "$AQUI/conferencia.sql" | diff "$TRAB/antes-travas.txt" - >/dev/null || falha "a falha no meio alterou dados"
+esquema $PONTE | diff "$TRAB/esquema-antes.sql" - >/dev/null || falha "a falha no meio alterou o esquema"
+[ "$(sql $PONTE -c 'select count(*) from flyway_schema_history')" = 47 ] || falha "a falha no meio alterou o histórico"
+echo "falha no meio: banco intacto"
+# outra conexão aberta
+psql "${C[@]}" -d $PONTE -c "select pg_sleep(8)" >/dev/null & sleep 2
+recusa "outras conex" "$AQUI/ponte-beijo.sql"; wait
+sql $PONTE -c "update flyway_schema_history set checksum = checksum + 1 where version = '47'"
+recusa "exatamente em V47" "$AQUI/ponte-beijo.sql"
+sql $PONTE -c "update flyway_schema_history set checksum = checksum - 1 where version = '47'"
+sql $PONTE -c "insert into pedidos (tipo) values ('PRODUTO')"
+recusa "pedidos cadastrados" "$AQUI/ponte-beijo.sql"
 
 for n in $(seq 1 "$REP"); do
     echo "=== execução $n"
@@ -46,7 +75,9 @@ for n in $(seq 1 "$REP"); do
     echo "segunda execução: recusada"
     esquema $PONTE > "$TRAB/esquema-ponte-$n.sql"
     diff "$TRAB/esquema-novo.sql" "$TRAB/esquema-ponte-$n.sql" > "$TRAB/diff-esquema-$n.txt" || true
-    echo "esquema: $(grep -c '^[<>]' "$TRAB/diff-esquema-$n.txt" || true) linhas diferentes do banco novo"
+    grep '^[<>]' "$TRAB/diff-esquema-$n.txt" | diff - "$AQUI/diferencas-toleradas.txt" >"$TRAB/inesperado.txt" \
+        || { cat "$TRAB/inesperado.txt"; falha "diferença de esquema não listada"; }
+    echo "esquema: só as $(wc -l < "$AQUI/diferencas-toleradas.txt") linhas toleradas"
     # ADMIN: mesmas permissões que a main dá ao ADMIN
     perms="select permissao from perfis_permissoes pp join perfis p on p.id=pp.perfil_id where p.nome='ADMIN' order by 1"
     [ "$(sql $PONTE -c "$perms")" = "$(sql $NOVO -c "$perms")" ] || falha "permissões do ADMIN diferem"

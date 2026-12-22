@@ -25,13 +25,15 @@ assert status == 200, f'login {status}'
 token, erros = login['token'], []
 
 # listas paginadas: o total da API tem de bater com o banco
-for rota, consulta in [('/clientes', 'select count(*) from clientes'), ('/produtos', None), ('/consignacoes', 'select count(*) from consignacoes'),
+for rota, consulta in [('/clientes', 'select count(*) from clientes'), ('/produtos?classe=PRODUTO', "select count(*) from produtos where classe='PRODUTO'"),
+                       ('/produtos?classe=JOIA', "select count(*) from produtos where classe='JOIA'"), ('/consignacoes', 'select count(*) from consignacoes'),
                        ('/pre-acertos-consignacao', 'select count(*) from pre_acertos_consignacao'),
                        ('/acertos-consignacao', 'select count(*) from acertos_consignacao'), ('/acertos-joia', 'select count(*) from acertos_joia'),
-                       ('/mostruarios', None), ('/usuarios', None), ('/montagens', None), ('/pedidos', None), ('/notas-fiscais', None),
+                       ('/mostruarios', 'select count(*) from mostruarios'), ('/usuarios', None), ('/montagens', None), ('/pedidos', None), ('/notas-fiscais', None),
                        ('/contas-receber', None), ('/contas-pagar', None)]:
     status, corpo = req('GET', rota, token)
-    total = corpo.get('totalElements', corpo.get('page', {}).get('totalElements')) if isinstance(corpo, dict) else None
+    pagina = corpo if isinstance(corpo, dict) else {}
+    total = pagina.get('totalElements', pagina['page'].get('totalElements') if isinstance(pagina.get('page'), dict) else None)
     esperado = int(banco(consulta)) if consulta else None
     confere = '' if consulta is None else (' = banco' if total == esperado else f' DIFERE DO BANCO ({esperado})')
     print(f'  {status} GET {rota} total={total}{confere}')
@@ -55,6 +57,15 @@ for rota in alvos:
     print(f'  {status} GET {modelo}')
     if status != 200:
         erros.append(modelo)
+
+# impressos da consignação (só quando a pasta de imagens da instalação foi informada)
+if os.environ.get('LOGO_RELATORIO_PATH'):
+    for tipo in ('PADRAO', 'JOIAS'):
+        ident = banco('select id from consignacoes order by id desc limit 1')
+        status, _ = req('GET', f'/consignacoes/{ident}/relatorio?tipo={tipo}', token)
+        print(f'  {status} GET /consignacoes/{{id}}/relatorio?tipo={tipo}')
+        if status != 200:
+            erros.append('relatorio ' + tipo)
 
 # escrita fictícia: prova que as sequências continuaram de onde a Beijo parou
 for rota, corpo in [('/categorias', {'nome': 'ENSAIO PONTE'}), ('/mostruarios', {'descricao': 'ENSAIO PONTE'})]:

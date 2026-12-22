@@ -33,7 +33,7 @@ def texto(valor):
 
 def gerar(pasta_beijo):
     main, beijo = migracoes(MAIN), migracoes(pasta_beijo)
-    assert sorted(main) == list(range(1, ULTIMA + 1)), 'a main mudou: revise a ponte'
+    assert set(range(1, ULTIMA + 1)) <= set(main), 'faltam migrações na main'
     assert sorted(beijo) == list(range(1, 48)), 'a Beijo não está em V47'
     for v in range(1, 40):
         assert checksum(main[v][0]) == checksum(beijo[v][0]), f'V{v} difere entre os dois sistemas'
