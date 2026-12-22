@@ -6,5 +6,6 @@ public interface ConsignacaoTotaisProjecao {
     Long getConsignacaoId();
     Long getItensCount();
     Integer getQuantidadeTotal();
+    Integer getQuantidadeExtras();
     BigDecimal getValorTotal();
 }

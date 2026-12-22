@@ -109,6 +109,17 @@ public class ConfiguracaoEmpresaProperties {
     @Setter
     public static class Impressos {
         private List<ImpressoConsignacao> consignacao = new ArrayList<>();
+        private ImpressoAcertoJoia acertoJoia = new ImpressoAcertoJoia();
+    }
+
+    // páginas de consignação do acerto de joias (relatórios em /reports/acertojoia/). Em branco = relAcerto, sem imagens. tipoImagens = o
+    // tipo de impresso da consignação cujo cabeçalho e rodapé são enviados ao relatório
+    @Getter
+    @Setter
+    public static class ImpressoAcertoJoia {
+        private String relatorio;
+        private String relatorioSemCliente;
+        private String tipoImagens;
     }
 
     // modelos de etiqueta de produto da instalação (app.etiquetas.*)

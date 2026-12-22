@@ -245,6 +245,7 @@ public class ConsignacaoService {
         dto.setAcertoFinalizado(acertoFinalizado);
         dto.setItensCount(totais != null ? totais.getItensCount().intValue() : 0);
         dto.setQuantidadeTotal(totais != null ? totais.getQuantidadeTotal() : 0);
+        dto.setQuantidadeExtras(totais != null && totais.getQuantidadeExtras() != null ? totais.getQuantidadeExtras() : 0);
         dto.setValorTotal(totais != null ? totais.getValorTotal() : java.math.BigDecimal.ZERO);
         dto.setQuantidadePorCategoria(quantidadePorCategoria != null ? quantidadePorCategoria : List.of());
         dto.setCreatedAt(consignacao.getCreatedAt());
@@ -670,7 +671,7 @@ public class ConsignacaoService {
     }
 
     // cabeçalho/rodapé: banco (imagens.impresso.<TIPO>.<parte>) > arquivo da pasta do servidor
-    private InputStream imagemDoImpresso(com.manager.app.configuracao.ConfiguracaoEmpresaProperties.ImpressoConsignacao impresso, String parte, String nomeArquivo) throws java.io.IOException {
+    public InputStream imagemDoImpresso(com.manager.app.configuracao.ConfiguracaoEmpresaProperties.ImpressoConsignacao impresso, String parte, String nomeArquivo) throws java.io.IOException {
         if (imagensBanco != null && impresso.getTipo() != null) {
             var doBanco = imagensBanco.doBancoPorChave("imagens.impresso." + impresso.getTipo().toUpperCase() + "." + parte);
             if (doBanco.isPresent()) return new java.io.ByteArrayInputStream(doBanco.get().conteudo());
