@@ -48,7 +48,17 @@ public class EtiquetaService {
             }
         }
 
+        if (request.getProdutos() == null) {
+            throw new com.manager.app.shared.exception.ItemInvalidoException("Informe os produtos das etiquetas.");
+        }
+
         for(EtiquetaProdutoDTO produtoEtiqueta : request.getProdutos()){
+            if (produtoEtiqueta.getProdutoId() == null && produtoEtiqueta.getProdutoVariacaoId() == null) {
+                throw new com.manager.app.shared.exception.ItemInvalidoException("Informe o produto de cada etiqueta.");
+            }
+            if (produtoEtiqueta.getQuantidade() == null) {
+                throw new com.manager.app.shared.exception.ItemInvalidoException("Informe a quantidade de cada etiqueta.");
+            }
             EtiquetaDTO etiqueta = new EtiquetaDTO();
 
             if (produtoEtiqueta.getProdutoVariacaoId() != null) {

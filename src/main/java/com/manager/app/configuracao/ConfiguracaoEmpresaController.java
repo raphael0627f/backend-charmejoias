@@ -26,7 +26,7 @@ public class ConfiguracaoEmpresaController {
         return ResponseEntity.ok(service.obter());
     }
 
-    // exige login e LINKS_VISUALIZAR (ou LINKS_GERENCIAR); lê dos links cadastrados pela tela (semente: app.links)
+    // exige login e LINKS_VISUALIZAR (ou LINKS_GERENCIAR); lê só os links cadastrados pela tela
     @GetMapping("/links")
     @org.springframework.security.access.prepost.PreAuthorize("hasAnyAuthority('LINKS_VISUALIZAR','LINKS_GERENCIAR')")
     public ResponseEntity<List<ConfiguracaoEmpresaDTO.Link>> links() {

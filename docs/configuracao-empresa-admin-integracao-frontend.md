@@ -1,6 +1,6 @@
 # Configuração da empresa por tela - contrato para o frontend (etapa 2H, fatia B)
 
-Endpoints para editar, sem reiniciar o sistema, a marca (cores e textos), os módulos e as regras da empresa. O valor gravado no banco **sobrescreve** o do arquivo (`app.*`); sem valor gravado vale o arquivo. O `GET /configuracao-empresa` público **não mudou de contrato** e já devolve o valor em vigor (vale na hora na instância que gravou; em outra instância do servidor, em até 30 segundos).
+Endpoints para editar, sem reiniciar o sistema, a marca (cores e textos), os módulos e as regras da empresa. O valor gravado no banco **sobrescreve** o do arquivo (`app.*`); sem valor gravado vale o arquivo. O `GET /configuracao-empresa` público **não mudou de contrato** e já devolve o valor em vigor (vale na hora na instância que gravou; em outra instância do servidor, em menos de 30 segundos: o cache dura 20 s). Os textos da marca (nome, nome curto, título da aba, descrição) recusam `<` e `>` (400).
 
 Rotas sem prefixo `/api`. Erros no padrão `RestErrorMenssage` (campo `menssage`, com dois "s").
 

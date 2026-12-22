@@ -16,7 +16,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
 
-// links úteis cadastrados pela tela; o app.links do arquivo só serve de semente, importada uma única vez na primeira leitura
+// links úteis: somente os cadastrados pela tela (não há importação de arquivo)
 @Service
 @RequiredArgsConstructor
 public class ConfiguracaoLinkService {
@@ -27,20 +27,17 @@ public class ConfiguracaoLinkService {
     static final String CHAVE_HISTORICO = "links";
 
     private final JdbcTemplate jdbc;
-    private final ConfiguracaoEmpresaProperties propriedades;
     private final UsuarioRepository usuarioRepository;
 
     /** Links ativos, na ordem, no contrato antigo da página /links. */
     @Transactional
     public List<ConfiguracaoEmpresaDTO.Link> visiveis() {
-        importarSeNecessario();
         return jdbc.query("SELECT rotulo, url FROM configuracao_link WHERE ativo ORDER BY ordem, id",
                 (rs, n) -> new ConfiguracaoEmpresaDTO.Link(rs.getString("rotulo"), rs.getString("url")));
     }
 
     @Transactional
     public List<ConfiguracaoLinkDTO.Item> listarTodos() {
-        importarSeNecessario();
         return jdbc.query("""
                 SELECT l.id, l.rotulo, l.url, l.ordem, l.ativo, l.atualizado_em,
                        COALESCE(NULLIF(u.primeiro_nome, ''), u.usuario) AS autor, p.nome AS perfil
@@ -53,22 +50,8 @@ public class ConfiguracaoLinkService {
                 rs.getString("autor") == null || SuperAdmin.PERFIL.equals(rs.getString("perfil")) ? SuperAdmin.NOME_NEUTRO : rs.getString("autor")));
     }
 
-    // a marca (uma linha) é inserida na mesma transação; só quem a inseriu importa, então duas leituras simultâneas não duplicam
-    private void importarSeNecessario() {
-        int marcou = jdbc.update("INSERT INTO configuracao_link_controle (id) VALUES (1) ON CONFLICT DO NOTHING");
-        if (marcou == 0) return;
-        Integer existentes = jdbc.queryForObject("SELECT count(*) FROM configuracao_link", Integer.class);
-        if (existentes != null && existentes > 0) return;
-        int ordem = 0;
-        for (ConfiguracaoEmpresaProperties.Link l : propriedades.getLinks()) {
-            if (l.getRotulo() == null || l.getRotulo().isBlank() || !urlValida(l.getUrl()) || l.getRotulo().trim().length() > MAX_ROTULO) continue;
-            jdbc.update("INSERT INTO configuracao_link (rotulo, url, ordem) VALUES (?, ?, ?)", l.getRotulo().trim(), l.getUrl().trim(), ordem++);
-        }
-    }
-
     @Transactional
     public ConfiguracaoLinkDTO.Item criar(ConfiguracaoLinkDTO.Request r, String login) {
-        importarSeNecessario();
         String rotulo = validarRotulo(r.rotulo());
         String url = validarUrl(r.url());
         Integer total = jdbc.queryForObject("SELECT count(*) FROM configuracao_link", Integer.class);
@@ -106,7 +89,6 @@ public class ConfiguracaoLinkService {
     /** Reordena: a lista deve conter exatamente todos os ids existentes, na nova ordem. */
     @Transactional
     public List<ConfiguracaoLinkDTO.Item> ordenar(List<Long> ids, String login) {
-        importarSeNecessario();
         List<Long> existentes = jdbc.queryForList("SELECT id FROM configuracao_link ORDER BY ordem, id", Long.class);
         if (ids == null || new HashSet<>(ids).size() != ids.size() || !new HashSet<>(ids).equals(new HashSet<>(existentes))) {
             throw new ItemInvalidoException("A nova ordem deve conter todos os links, sem repetição.");
@@ -148,7 +130,7 @@ public class ConfiguracaoLinkService {
         if (u.isEmpty()) throw new ItemInvalidoException("Informe o endereço do link.");
         if (u.length() > MAX_URL) throw new ItemInvalidoException("O endereço deve ter no máximo " + MAX_URL + " caracteres.");
         if (!urlValida(u)) throw new ItemInvalidoException("O endereço do link deve ser uma URL completa começando com https://.");
-        return u;
+        return "https://" + u.substring("https://".length()); // esquema sempre em minúsculas
     }
 
     // somente https, com domínio, sem espaços/controle e sem usuário:senha embutido (bloqueia javascript:, data:, http: e demais esquemas)

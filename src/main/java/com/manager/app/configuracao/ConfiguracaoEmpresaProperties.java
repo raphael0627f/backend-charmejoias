@@ -7,7 +7,7 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 import java.util.ArrayList;
 import java.util.List;
 
-// configuração da INSTALAÇÃO (nome, marca, módulos, regras, impressos e links), lida de app.* em application.properties / variáveis de
+// configuração da INSTALAÇÃO (nome, marca, módulos, regras, e impressos), lida de app.* em application.properties / variáveis de
 // ambiente. Os valores padrão ficam em application.properties; aqui só há a estrutura. Não confundir com o pacote empresa (cadastro fiscal).
 @Getter
 @Setter
@@ -20,7 +20,6 @@ public class ConfiguracaoEmpresaProperties {
     private Regras regras = new Regras();
     private Etiquetas etiquetas = new Etiquetas();
     private Impressos impressos = new Impressos();
-    private List<Link> links = new ArrayList<>();
 
     @Getter
     @Setter
@@ -153,13 +152,6 @@ public class ConfiguracaoEmpresaProperties {
         public String relatorioPara(boolean semCliente) {
             return semCliente && relatorioSemCliente != null && !relatorioSemCliente.isBlank() ? relatorioSemCliente : relatorio;
         }
-    }
-
-    @Getter
-    @Setter
-    public static class Link {
-        private String rotulo;
-        private String url;
     }
 
     public ImpressoConsignacao impressoConsignacao(String tipo) {

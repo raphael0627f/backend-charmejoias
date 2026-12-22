@@ -17,7 +17,7 @@ import java.util.Map;
 public class ConfiguracaoEmpresaResolver extends ConfiguracaoEmpresaProperties implements InitializingBean {
 
     // rede de segurança caso a gravação aconteça em outra instância do servidor
-    static final long TTL_NANOS = 30_000_000_000L;
+    static final long TTL_NANOS = 20_000_000_000L; // folga para a propagação entre instâncias ficar abaixo de 30 s
     // depois de uma falha ao ler o banco, tenta de novo logo
     private static final long TTL_FALHA_NANOS = 5_000_000_000L;
 

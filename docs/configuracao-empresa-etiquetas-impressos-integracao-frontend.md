@@ -5,7 +5,7 @@ A tela escolhe entre os modelos e layouts que **já existem no sistema** (catál
 ## Regras gerais
 - Permissão: `CONFIGURACAO_EMPRESA_GERENCIAR` (ADMIN) em tudo abaixo (`403` sem ela). O super administrador não tem.
 - **Tabelas vazias = vale o arquivo da instalação** (comportamento de sempre, Charme e Beijo). Ao salvar pela tela, a configuração passa a vir do banco (`origem = "BANCO"`); modelos/impressos que não estão na lista salva ficam inativos. `DELETE` volta ao arquivo (`origem = "ARQUIVO"`).
-- Contrato dos endpoints de impressão e de `GET /configuracao-empresa` **inalterado** (`etiquetas.modeloPadrao`, `etiquetas.modelos[]` e `impressosConsignacao[]` passam a refletir a configuração em vigor, até 30 s em outras instâncias; na instância que gravou é imediato).
+- Contrato dos endpoints de impressão e de `GET /configuracao-empresa` **inalterado** (`etiquetas.modeloPadrao`, `etiquetas.modelos[]` e `impressosConsignacao[]` passam a refletir a configuração em vigor, menos de 30 s em outras instâncias (cache de 20 s); na instância que gravou é imediato).
 - Imagens: mesmas validações do upload da fatia D (PNG/JPEG por conteúdo, até 2 MB, sem SVG), banco > arquivo do projeto. Ver `docs/configuracao-empresa-imagens-integracao-frontend.md`.
 
 ## Etiquetas - `/configuracao-empresa/admin/etiquetas`

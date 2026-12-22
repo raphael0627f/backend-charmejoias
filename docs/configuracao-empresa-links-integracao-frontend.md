@@ -1,6 +1,6 @@
 # Links úteis por tela - contrato para o frontend (etapa 2H, fatia E)
 
-Os links da página `/links` passam a ser cadastrados pelo usuário (tabela no banco). O `app.links` do arquivo vira só semente.
+Os links da página `/links` passam a ser cadastrados pelo usuário (tabela no banco). Não há importação: `app.links` foi removido dos arquivos e a página mostra só o que for cadastrado pela tela (começa vazia).
 
 ## Permissões (novas)
 | Permissão | Para quê |
@@ -14,9 +14,8 @@ Mostrar a página/menu "Links" quando o usuário tem `LINKS_VISUALIZAR` ou `LINK
 ## Leitura (contrato inalterado)
 `GET /configuracao-empresa/links` → `[ { "rotulo": "...", "url": "https://..." } ]`, só links **ativos**, na ordem cadastrada. Sem login `401`; sem `LINKS_VISUALIZAR`/`LINKS_GERENCIAR` `403`.
 
-## Importação única
-Na primeira leitura (ou primeira abertura do cadastro) com a tabela vazia e sem a marca de "já importado", os links de `app.links` são importados, **somente os https**; a marca é gravada na mesma transação (não duplica, nem em acessos simultâneos). Depois disso a tabela é a fonte: apagar todos os links não faz reaparecerem os do arquivo.
-**Charme:** o link "Painel ecommerce" (`http://painel.charmejoias.com.br`) é http e **não é importado**; o usuário pode cadastrá-lo de novo se o painel responder em https. Os outros 7 são importados (Beijo: conferir `app.links` do perfil beijo na mesma regra).
+## Sem importação
+Nenhum link vem do arquivo: o usuário cadastra todos pela tela. Com a tabela vazia o `GET` devolve `[]` (mostrar estado vazio). O esquema da URL é gravado sempre em minúsculas (`https://`).
 
 ## Cadastro (`LINKS_GERENCIAR`) - `/configuracao-empresa/admin/links`
 | Método | Rota | Corpo | Resposta |
@@ -41,4 +40,4 @@ Na primeira leitura (ou primeira abertura do cadastro) com a tabela vazia e sem 
 `GET /configuracao-empresa/admin/historico` (e `?chave=links`) passa a incluir as alterações de links para quem tem `LINKS_GERENCIAR`: `chave = "links"`, `grupo = "LINKS"`, ação `ALTERADO` (criar/editar/reordenar) ou `RESTAURADO` (excluir); `valorAnterior`/`valorNovo` = `rótulo | url` (com `(inativo)` quando for o caso). Esse endpoint exige hoje `CONFIGURACAO_EMPRESA_GERENCIAR` ou `CONFIGURACAO_SISTEMA_GERENCIAR`; um perfil só com `LINKS_GERENCIAR` não alcança o histórico (a rota continua a da configuração).
 
 ## Banco
-V104 (idempotente): tabelas `configuracao_link` (CHECK https) e `configuracao_link_controle` (marca da importação), permissões nos perfis.
+V104 (idempotente): tabelas `configuracao_link` (CHECK https) (a `configuracao_link_controle` criada junto ficou sem uso), permissões nos perfis.

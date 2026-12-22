@@ -22,7 +22,7 @@ import java.util.concurrent.ConcurrentHashMap;
 @RequiredArgsConstructor
 public class ConfiguracaoImagemService {
 
-    private static final long TTL_MS = 30_000;
+    private static final long TTL_MS = 20_000;
 
     private final JdbcTemplate jdbc;
     private final UsuarioRepository usuarioRepository;

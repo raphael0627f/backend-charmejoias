@@ -63,12 +63,12 @@ class ConfiguracaoEmpresaEndpointTest {
             };
         }
 
-        // a leitura dos links vem da tabela; aqui o serviço devolve as 8 do arquivo, para exercitar só a segurança e o contrato
+        // a leitura dos links vem da tabela; aqui o serviço devolve 8 links fictícios, para exercitar só a segurança e o contrato
         @Bean
         ConfiguracaoLinkService configuracaoLinkService() {
             ConfiguracaoLinkService s = mock(ConfiguracaoLinkService.class);
-            org.mockito.Mockito.when(s.visiveis()).thenReturn(ConfiguracaoTestes.padrao().getLinks().stream()
-                    .map(l -> new ConfiguracaoEmpresaDTO.Link(l.getRotulo(), l.getUrl())).toList());
+            org.mockito.Mockito.when(s.visiveis()).thenReturn(java.util.stream.IntStream.range(0, 8)
+                    .mapToObj(i -> new ConfiguracaoEmpresaDTO.Link(i == 0 ? "Encomendas" : "Link " + i, "https://exemplo.test/" + i)).toList());
             return s;
         }
 

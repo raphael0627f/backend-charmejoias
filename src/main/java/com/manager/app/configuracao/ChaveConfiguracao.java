@@ -123,8 +123,13 @@ public enum ChaveConfiguracao {
         return switch (tipo) {
             case BOOLEAN -> valor.equals("true") || valor.equals("false");
             case COR -> COR.matcher(valor).matches();
-            case TEXTO -> formato == null ? !valor.isBlank() : formato.matcher(valor).matches();
+            case TEXTO -> (formato == null ? !valor.isBlank() : formato.matcher(valor).matches()) && !(grupo == Grupo.MARCA && temSinalDeMarcacao(valor));
         };
+    }
+
+    // textos da marca saem na tela, nos e-mails e nos impressos: sem HTML
+    private static boolean temSinalDeMarcacao(String valor) {
+        return valor.indexOf('<') >= 0 || valor.indexOf('>') >= 0;
     }
 
     // mensagem formal para valor fora do formato
@@ -134,7 +139,8 @@ public enum ChaveConfiguracao {
             case COR -> "A cor informada para \"" + rotulo + "\" deve estar no formato #rrggbb.";
             case TEXTO -> this == REGRA_NCM_PADRAO ? "O NCM padrão deve ter exatamente 8 dígitos."
                     : this == REGRA_UNIDADE_PADRAO ? "A unidade padrão deve ter de 1 a 6 letras."
-                    : "O valor de \"" + rotulo + "\" deve ser informado e respeitar o tamanho máximo permitido.";
+                    : "O valor de \"" + rotulo + "\" deve ser informado, respeitar o tamanho máximo permitido"
+                    + (grupo == Grupo.MARCA ? " e não conter os caracteres < ou >." : ".");
         };
     }
 
