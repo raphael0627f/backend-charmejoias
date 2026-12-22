@@ -172,6 +172,8 @@ ORDER BY sistemadb.tb_consignacoesprodutos.`TipoProduto` DESC]]>
 		<property name="com.jaspersoft.studio.field.tree.path" value="tb_consignacoes"/>
 	</field>
 	<field name="descricao" class="java.lang.String"/>
+	<field name="dataEntrega" class="java.lang.String"/>
+	<field name="dataAcerto" class="java.lang.String"/>
 	<variable name="QtdeProduto1" class="java.lang.Integer" resetType="Group" resetGroup="TipoProduto" calculation="DistinctCount">
 		<variableExpression><![CDATA[$F{qtdProduto}]]></variableExpression>
 	</variable>
@@ -310,13 +312,29 @@ ORDER BY sistemadb.tb_consignacoesprodutos.`TipoProduto` DESC]]>
 				<reportElement x="0" y="0" width="569" height="67" uuid="b1512c1d-776a-4e9c-931f-ce2050f43a80"/>
 				<imageExpression><![CDATA[$P{cabecalho}]]></imageExpression>
 			</image>
+			<textField>
+				<reportElement x="460" y="39" width="109" height="28" uuid="50d21828-056b-4cd8-bc55-c940d32fe8f6"/>
+				<textElement>
+					<font size="18" isBold="true"/>
+				</textElement>
+				<textFieldExpression><![CDATA[($F{dataAcerto} == null || $F{dataAcerto}.trim().isEmpty()) ? "" : ($F{dataAcerto}.replace("/", "").substring(0, 2) + "    " + $F{dataAcerto}.replace("/", "").substring(2, 4) + "   " + $F{dataAcerto}.replace("/", "").substring(6, 8))]]></textFieldExpression>
+			</textField>
+			<textField>
+				<reportElement x="431" y="64" width="136" height="11" uuid="a1b47506-ecd8-48b5-a738-bb9f91149311">
+					<property name="com.jaspersoft.studio.unit.height" value="px"/>
+				</reportElement>
+				<textElement textAlignment="Right" verticalAlignment="Top">
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[($F{dataEntrega} == null || $F{dataEntrega}.trim().isEmpty()) ? "" : ("Data de Entrega: "+$F{dataEntrega})]]></textFieldExpression>
+			</textField>
 		</band>
 	</pageHeader>
 	<columnHeader>
 		<band height="10" splitType="Stretch">
 			<property name="com.jaspersoft.studio.unit.height" value="px"/>
 			<staticText>
-				<reportElement x="0" y="0" width="55" height="10" uuid="dc6c8db9-9585-418f-8cf7-81f625b924ed">
+				<reportElement x="0" y="0" width="50" height="10" uuid="dc6c8db9-9585-418f-8cf7-81f625b924ed">
 					<property name="com.jaspersoft.studio.unit.height" value="px"/>
 					<property name="com.jaspersoft.studio.unit.width" value="px"/>
 				</reportElement>
@@ -329,7 +347,7 @@ ORDER BY sistemadb.tb_consignacoesprodutos.`TipoProduto` DESC]]>
 				<text><![CDATA[Cód. Produto]]></text>
 			</staticText>
 			<staticText>
-				<reportElement x="55" y="0" width="138" height="10" uuid="a99c1e12-877b-4d99-89c1-32d379ba430f">
+				<reportElement x="50" y="0" width="143" height="10" uuid="a99c1e12-877b-4d99-89c1-32d379ba430f">
 					<property name="com.jaspersoft.studio.unit.width" value="px"/>
 					<property name="com.jaspersoft.studio.unit.height" value="px"/>
 				</reportElement>
@@ -405,7 +423,7 @@ ORDER BY sistemadb.tb_consignacoesprodutos.`TipoProduto` DESC]]>
 				<text><![CDATA[]]></text>
 			</staticText>
 			<textField>
-				<reportElement mode="Transparent" x="55" y="0" width="138" height="10" uuid="491426c7-6f30-464e-a687-e6e53d41ad06">
+				<reportElement mode="Transparent" x="50" y="0" width="143" height="10" uuid="491426c7-6f30-464e-a687-e6e53d41ad06">
 					<property name="com.jaspersoft.studio.spreadsheet.connectionID" value="c05094ab-2afb-40eb-8836-b39ead87dea0"/>
 				</reportElement>
 				<box>
@@ -447,7 +465,7 @@ ORDER BY sistemadb.tb_consignacoesprodutos.`TipoProduto` DESC]]>
 				<textFieldExpression><![CDATA[new BigDecimal($F{valorProduto}).setScale(2, BigDecimal.ROUND_HALF_EVEN).toString().replace(".",",")]]></textFieldExpression>
 			</textField>
 			<textField>
-				<reportElement mode="Transparent" x="0" y="0" width="55" height="10" uuid="dde1c9fe-14ae-4db4-8f79-015c503384c0">
+				<reportElement mode="Transparent" x="0" y="0" width="50" height="10" uuid="dde1c9fe-14ae-4db4-8f79-015c503384c0">
 					<property name="com.jaspersoft.studio.spreadsheet.connectionID" value="02850c99-ae34-45cc-b57d-f5baa234f57b"/>
 					<property name="com.jaspersoft.studio.unit.height" value="pixel"/>
 					<property name="com.jaspersoft.studio.unit.width" value="px"/>
@@ -465,7 +483,8 @@ ORDER BY sistemadb.tb_consignacoesprodutos.`TipoProduto` DESC]]>
 		</band>
 	</detail>
 	<pageFooter>
-		<band height="63" splitType="Stretch">
+		<band height="73" splitType="Stretch">
+			<property name="com.jaspersoft.studio.unit.height" value="px"/>
 			<line>
 				<reportElement x="0" y="-1" width="569" height="1" uuid="801d8214-ff79-44a7-a870-6292bccb5b69"/>
 			</line>
@@ -487,7 +506,7 @@ ORDER BY sistemadb.tb_consignacoesprodutos.`TipoProduto` DESC]]>
 				<textFieldExpression><![CDATA["<b>Total de Produtos: </b>"+$F{qtdProdutos}+"&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;"+"<b>Valor Total: R$ </b>"+new BigDecimal($F{valorTotal}).setScale(2, BigDecimal.ROUND_HALF_EVEN).toString().replace(".",",")]]></textFieldExpression>
 			</textField>
 			<image scaleImage="FillFrame">
-				<reportElement x="0" y="13" width="569" height="50" uuid="deccd87e-54e3-49c1-af39-f8c100e2b190">
+				<reportElement x="0" y="23" width="569" height="50" uuid="deccd87e-54e3-49c1-af39-f8c100e2b190">
 					<property name="com.jaspersoft.studio.unit.height" value="px"/>
 				</reportElement>
 				<imageExpression><![CDATA[$P{rodape}]]></imageExpression>

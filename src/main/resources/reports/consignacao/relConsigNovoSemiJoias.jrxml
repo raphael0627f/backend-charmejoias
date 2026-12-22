@@ -363,6 +363,22 @@ ORDER BY sistemadb.tb_consignacoesprodutos.`TipoProduto` DESC]]>
 				<textElement textAlignment="Left"/>
 				<text><![CDATA[Data de Nasc.:_______________________________]]></text>
 			</staticText>
+			<textField>
+				<reportElement x="460" y="39" width="109" height="28" uuid="e7249be6-a004-42a6-9a55-ae607193d83f"/>
+				<textElement>
+					<font size="18" isBold="true"/>
+				</textElement>
+				<textFieldExpression><![CDATA[($F{dataAcerto} == null || $F{dataAcerto}.trim().isEmpty()) ? "" : ($F{dataAcerto}.replace("/", "").substring(0, 2) + "    " + $F{dataAcerto}.replace("/", "").substring(2, 4) + "   " + $F{dataAcerto}.replace("/", "").substring(6, 8))]]></textFieldExpression>
+			</textField>
+			<textField>
+				<reportElement x="431" y="64" width="136" height="11" uuid="2189fe9a-4748-4187-82ab-dcfa1d2363d5">
+					<property name="com.jaspersoft.studio.unit.height" value="px"/>
+				</reportElement>
+				<textElement textAlignment="Right" verticalAlignment="Top">
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[($F{dataEntrega} == null || $F{dataEntrega}.trim().isEmpty()) ? "" : ("Data de Entrega: "+$F{dataEntrega})]]></textFieldExpression>
+			</textField>
 		</band>
 	</pageHeader>
 	<detail>

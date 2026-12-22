@@ -255,6 +255,22 @@ ORDER BY sistemadb.tb_consignacoesprodutos.`TipoProduto` DESC]]>
 			<line>
 				<reportElement x="0" y="114" width="569" height="1" uuid="a519e7e2-e8be-4fc6-bf5b-430cc2cc811e"/>
 			</line>
+			<textField>
+				<reportElement x="460" y="39" width="109" height="28" uuid="03348c37-c439-4cf0-98f0-494bb8943b9d"/>
+				<textElement>
+					<font size="18" isBold="true"/>
+				</textElement>
+				<textFieldExpression><![CDATA[($F{dataAcerto} == null || $F{dataAcerto}.trim().isEmpty()) ? "" : ($F{dataAcerto}.replace("/", "").substring(0, 2) + "    " + $F{dataAcerto}.replace("/", "").substring(2, 4) + "   " + $F{dataAcerto}.replace("/", "").substring(6, 8))]]></textFieldExpression>
+			</textField>
+			<textField>
+				<reportElement x="431" y="64" width="136" height="11" uuid="8c8631c4-a46f-4042-bb0f-b8622ee59541">
+					<property name="com.jaspersoft.studio.unit.height" value="px"/>
+				</reportElement>
+				<textElement textAlignment="Right" verticalAlignment="Top">
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[($F{dataEntrega} == null || $F{dataEntrega}.trim().isEmpty()) ? "" : ("Data de Entrega: "+$F{dataEntrega})]]></textFieldExpression>
+			</textField>
 		</band>
 	</pageHeader>
 	<detail>

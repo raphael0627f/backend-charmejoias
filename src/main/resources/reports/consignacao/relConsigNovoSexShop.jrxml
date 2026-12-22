@@ -73,6 +73,8 @@
 		<property name="com.jaspersoft.studio.field.tree.path" value="tb_consignacoes"/>
 	</field>
 	<field name="descricao" class="java.lang.String"/>
+	<field name="dataAcerto" class="java.lang.String"/>
+	<field name="dataEntrega" class="java.lang.String"/>
 	<variable name="QtdeProduto1" class="java.lang.Integer" resetType="Group" resetGroup="TipoProduto" calculation="DistinctCount">
 		<variableExpression><![CDATA[$F{qtdProduto}]]></variableExpression>
 	</variable>
@@ -293,6 +295,22 @@
 				<textElement textAlignment="Left"/>
 				<text><![CDATA[Data de Nasc.:_______________________________]]></text>
 			</staticText>
+			<textField>
+				<reportElement x="460" y="39" width="109" height="28" uuid="f95370a9-2080-48b2-943e-1224e106b01b"/>
+				<textElement>
+					<font size="18" isBold="true"/>
+				</textElement>
+				<textFieldExpression><![CDATA[($F{dataAcerto} == null || $F{dataAcerto}.trim().isEmpty()) ? "" : ($F{dataAcerto}.replace("/", "").substring(0, 2) + "    " + $F{dataAcerto}.replace("/", "").substring(2, 4) + "   " + $F{dataAcerto}.replace("/", "").substring(6, 8))]]></textFieldExpression>
+			</textField>
+			<textField>
+				<reportElement x="431" y="64" width="136" height="11" uuid="82ca5f46-9d57-4d1c-8c3e-29f61062180b">
+					<property name="com.jaspersoft.studio.unit.height" value="px"/>
+				</reportElement>
+				<textElement textAlignment="Right" verticalAlignment="Top">
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[($F{dataEntrega} == null || $F{dataEntrega}.trim().isEmpty()) ? "" : ("Data de Entrega: "+$F{dataEntrega})]]></textFieldExpression>
+			</textField>
 		</band>
 	</pageHeader>
 	<columnHeader>
