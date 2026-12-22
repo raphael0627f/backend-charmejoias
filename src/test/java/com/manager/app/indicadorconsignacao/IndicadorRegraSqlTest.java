@@ -58,6 +58,10 @@ class IndicadorRegraSqlTest {
         titulo(4, 4L, null, "1", "1", "2026-12-05", "RECEBIDO");
         consignacao(5, bia, "700", "0"); // só título cancelado: fora
         titulo(5, 5L, null, "700", "0", "2026-12-05", "CANCELADO");
+        consignacao(7, ana, "300", "0"); // título do acerto recebido, mas o do pré-acerto ainda em aberto (a vencer): fora
+        preAcerto(17, 7);
+        titulo(7, 7L, null, "100", "100", "2026-12-05", "RECEBIDO");
+        titulo(8, null, 17L, "200", "0", "2027-01-05", "ABERTO");
         sql.update("INSERT INTO consignacoes VALUES (6, ?, DATE '2026-12-10', false)", bia); // vencido sem acerto
         preAcerto(16, 6);
         titulo(6, null, 16L, "90", "0", "2026-12-11", "ABERTO");
@@ -91,16 +95,16 @@ class IndicadorRegraSqlTest {
     }
 
     @Test
-    void entramPagoPeloPreAcertoEmAbertoParcialEZeradoMasNaoOSemTitulo() {
+    void soEntramOsAcertosPagosParcialEEmAbertoFicamFora() {
         IndicadorDTOs.Vendas v = service.resumo(filtro()).vendas();
-        assertEquals(4L, v.base().acertos());
-        assertEquals(new BigDecimal("2500.00"), v.valorVendidoTotal());
-        assertEquals(new BigDecimal("400.00"), v.comissaoTotal());
-        IndicadorDTOs.Consignacoes c = service.consignacoes(filtro(), 0, 3);
-        assertEquals(4L, c.totalElementos());
+        assertEquals(2L, v.base().acertos()); // pago pelo pré-acerto e zerado pago
+        assertEquals(new BigDecimal("1000.00"), v.valorVendidoTotal());
+        assertEquals(new BigDecimal("200.00"), v.comissaoTotal());
+        IndicadorDTOs.Consignacoes c = service.consignacoes(filtro(), 0, 1);
+        assertEquals(2L, c.totalElementos());
         assertEquals(2, c.totalPaginas());
-        assertEquals(List.of(4L, 3L, 2L), c.itens().stream().map(IndicadorDTOs.ConsignacaoAcertada::consignacaoId).toList());
-        assertEquals(new BigDecimal("800.00"), c.itens().get(2).valorPago());
+        assertEquals(List.of(4L), c.itens().stream().map(IndicadorDTOs.ConsignacaoAcertada::consignacaoId).toList());
+        assertEquals(new BigDecimal("800.00"), service.consignacoes(filtro(), 1, 1).itens().get(0).valorPago());
     }
 
     @Test

@@ -15,7 +15,7 @@ import java.util.Map;
 import java.util.UUID;
 
 // consultas agregadas dos indicadores de consignação (SQL nativo; tudo somado no banco).
-// Dados gerais: entra o acerto confirmado com ao menos um título não cancelado (do acerto ou do pré-acerto), pago ou não.
+// Dados gerais: só entra o acerto confirmado e PAGO (todos os títulos do acerto e do pré-acerto recebidos).
 // Vendas: documento da consignação = ACERTO se existir, senão PRÉ-ACERTO; consignação cancelada fora; título cancelado fora; recebimento estornado fora. Dívida (inadimplência): todo título não cancelado, de acerto ou de pré-acerto.
 @Repository
 @RequiredArgsConstructor
@@ -101,16 +101,20 @@ public class IndicadorConsignacaoRepository {
             + "WHERE produto_id IS NOT NULL GROUP BY acerto_consignacao_id, produto_id, COALESCE(produto_variacao_id, 0), extra) dp ON dp.acerto_consignacao_id = a.id AND dp.produto_id = cp.produto_id "
             + "AND dp.variacao = COALESCE(cp.produto_variacao_id, 0) AND dp.extra = cp.extra";
 
-    // acerto que entra nas médias: tem título não cancelado, do próprio acerto ou do pré-acerto da mesma consignação (a situação do pagamento não importa)
-    private static final String ACERTO_COM_TITULO = "(EXISTS (SELECT 1 FROM conta_receber t WHERE t.acerto_id = a.id AND t.situacao <> 'CANCELADO') "
-            + "OR EXISTS (SELECT 1 FROM pre_acertos_consignacao pa JOIN conta_receber t2 ON t2.pre_acerto_id = pa.id WHERE pa.consignacao_id = a.consignacao_id AND t2.situacao <> 'CANCELADO'))";
+    // acerto PAGO (o único que entra nas médias): há título não cancelado, do próprio acerto ou do pré-acerto da mesma consignação, e nenhum deles está fora de CANCELADO/RECEBIDO
+    // (pagamento parcial ou em aberto deixa o acerto de fora)
+    private static final String TITULOS_DO_ACERTO = "SELECT 1 FROM conta_receber t WHERE t.acerto_id = a.id AND t.situacao ";
+    private static final String TITULOS_DO_PRE_ACERTO = "SELECT 1 FROM pre_acertos_consignacao pa JOIN conta_receber t2 ON t2.pre_acerto_id = pa.id "
+            + "WHERE pa.consignacao_id = a.consignacao_id AND t2.situacao ";
+    private static final String ACERTO_PAGO = "((EXISTS (" + TITULOS_DO_ACERTO + "<> 'CANCELADO') OR EXISTS (" + TITULOS_DO_PRE_ACERTO + "<> 'CANCELADO')) "
+            + "AND NOT EXISTS (" + TITULOS_DO_ACERTO + "NOT IN ('CANCELADO', 'RECEBIDO')) AND NOT EXISTS (" + TITULOS_DO_PRE_ACERTO + "NOT IN ('CANCELADO', 'RECEBIDO')))";
 
-    // acertos confirmados do período com valores calculados; "entra" = acerto que conta nas médias de Dados gerais
+    // acertos confirmados do período com valores calculados; "pago" = acerto que conta nas médias de Dados gerais
     static String cteAcertos(Filtro f, MapSqlParameterSource p) {
         p.addValue("ini", f.inicio()).addValue("fim", f.fim());
         StringBuilder sql = new StringBuilder("WITH ac AS (SELECT a.id AS acerto_id, a.consignacao_id AS consignacao_id, c.cliente_id AS cliente_id, " + DATA_ACERTO + " AS data_acerto, COALESCE(a.desconto, 0) AS comissao, "
                 + "COALESCE(SUM(cp.preco * (cp.quantidade - COALESCE(dp.qtd, 0))), 0) AS vendido, COALESCE(SUM(cp.preco * COALESCE(dp.qtd, 0)), 0) AS devolvido, "
-                + "COALESCE(SUM(cp.quantidade - COALESCE(dp.qtd, 0)), 0) AS qtd_vendida, COALESCE(SUM(COALESCE(dp.qtd, 0)), 0) AS qtd_devolvida, " + ACERTO_COM_TITULO + " AS entra "
+                + "COALESCE(SUM(cp.quantidade - COALESCE(dp.qtd, 0)), 0) AS qtd_vendida, COALESCE(SUM(COALESCE(dp.qtd, 0)), 0) AS qtd_devolvida, " + ACERTO_PAGO + " AS pago "
                 + "FROM acertos_consignacao a JOIN consignacoes c ON c.id = a.consignacao_id JOIN consignacoes_produtos cp ON cp.consignacao_id = c.id " + DEVOLVIDO
                 + " WHERE a.confirmado = true AND c.cancelada = false AND " + DATA_ACERTO + " BETWEEN :ini AND :fim");
         filtroCliente("c.cliente_id", f, sql, p);
@@ -139,7 +143,7 @@ public class IndicadorConsignacaoRepository {
 
     public VendasLinha vendas(Filtro f) {
         MapSqlParameterSource p = new MapSqlParameterSource();
-        String sql = cteAcertos(f, p) + " SELECT COUNT(*) AS n, COUNT(DISTINCT cliente_id) AS clientes, COALESCE(SUM(vendido), 0) AS vendido, COALESCE(SUM(comissao), 0) AS comissao FROM ac WHERE entra";
+        String sql = cteAcertos(f, p) + " SELECT COUNT(*) AS n, COUNT(DISTINCT cliente_id) AS clientes, COALESCE(SUM(vendido), 0) AS vendido, COALESCE(SUM(comissao), 0) AS comissao FROM ac WHERE pago";
         return jdbc.queryForObject(sql, p, (rs, n) -> new VendasLinha(rs.getLong("n"), rs.getLong("clientes"), rs.getBigDecimal("vendido"), rs.getBigDecimal("comissao")));
     }
 
@@ -152,14 +156,14 @@ public class IndicadorConsignacaoRepository {
 
     public List<ClienteVendas> vendasPorCliente(Filtro f) {
         MapSqlParameterSource p = new MapSqlParameterSource();
-        return lista(cteAcertos(f, p) + " SELECT cliente_id, COUNT(*) AS n, COALESCE(SUM(vendido), 0) AS vendido FROM ac WHERE entra AND cliente_id IS NOT NULL GROUP BY cliente_id", p,
+        return lista(cteAcertos(f, p) + " SELECT cliente_id, COUNT(*) AS n, COALESCE(SUM(vendido), 0) AS vendido FROM ac WHERE pago AND cliente_id IS NOT NULL GROUP BY cliente_id", p,
                 (rs, n) -> new ClienteVendas(rs.getObject("cliente_id", UUID.class), rs.getLong("n"), rs.getBigDecimal("vendido")));
     }
 
     public List<MesVendas> vendasPorMes(Filtro f) {
         MapSqlParameterSource p = new MapSqlParameterSource();
         return lista(cteAcertos(f, p) + " SELECT to_char(data_acerto, 'YYYY-MM') AS mes, COUNT(*) AS n, COALESCE(SUM(vendido), 0) AS vendido, COALESCE(SUM(comissao), 0) AS comissao "
-                        + "FROM ac WHERE entra GROUP BY 1", p,
+                        + "FROM ac WHERE pago GROUP BY 1", p,
                 (rs, n) -> new MesVendas(rs.getString("mes"), rs.getLong("n"), rs.getBigDecimal("vendido"), rs.getBigDecimal("comissao")));
     }
 
@@ -187,7 +191,7 @@ public class IndicadorConsignacaoRepository {
     public List<ConsignacaoLinha> consignacoes(Filtro f, int limite, long deslocamento) {
         MapSqlParameterSource p = new MapSqlParameterSource("limite", limite).addValue("desloc", deslocamento);
         String sql = cteAcertos(f, p) + " SELECT ac.consignacao_id, ac.acerto_id, ac.data_acerto, ac.cliente_id, cl.codigo, cl.nome, ac.vendido, ac.comissao FROM ac "
-                + "LEFT JOIN clientes cl ON cl.id = ac.cliente_id WHERE ac.entra ORDER BY ac.data_acerto DESC, ac.consignacao_id DESC LIMIT :limite OFFSET :desloc";
+                + "LEFT JOIN clientes cl ON cl.id = ac.cliente_id WHERE ac.pago ORDER BY ac.data_acerto DESC, ac.consignacao_id DESC LIMIT :limite OFFSET :desloc";
         return lista(sql, p, (rs, n) -> new ConsignacaoLinha(rs.getLong("consignacao_id"), rs.getLong("acerto_id"), rs.getObject("data_acerto", LocalDate.class),
                 rs.getObject("cliente_id", UUID.class), rs.getString("codigo"), rs.getString("nome"), rs.getBigDecimal("vendido"), rs.getBigDecimal("comissao")));
     }
@@ -246,7 +250,7 @@ public class IndicadorConsignacaoRepository {
         p.addValue("ini", f.inicio()).addValue("fim", f.fim());
         StringBuilder sql = new StringBuilder(" FROM acertos_consignacao a JOIN consignacoes c ON c.id = a.consignacao_id JOIN consignacoes_produtos cp ON cp.consignacao_id = c.id " + DEVOLVIDO
                 + " LEFT JOIN produtos pr ON pr.id = cp.produto_id LEFT JOIN categorias cat ON cat.id = pr.categoria_id "
-                + "WHERE a.confirmado = true AND c.cancelada = false AND " + ACERTO_COM_TITULO + " AND " + DATA_ACERTO + " BETWEEN :ini AND :fim");
+                + "WHERE a.confirmado = true AND c.cancelada = false AND " + ACERTO_PAGO + " AND " + DATA_ACERTO + " BETWEEN :ini AND :fim");
         filtroCliente("c.cliente_id", f, sql, p);
         return sql.toString();
     }

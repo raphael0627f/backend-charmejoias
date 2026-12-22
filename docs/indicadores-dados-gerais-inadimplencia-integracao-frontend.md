@@ -5,7 +5,7 @@ Base: `/indicadores-consignacao`. Permissão: `INDICADOR_CONSIGNACAO_VISUALIZAR`
 ## O que muda (atenção)
 
 1. `GET /resumo` **não devolve mais** `inadimplencia`. O front precisa remover o cartão, o gráfico de faixas de "Dados gerais" que lia esse campo e a tabela "Inadimplência por faixa"; a aba Inadimplência passa a usar `GET /inadimplencia`.
-2. Regra de quem entra nas médias (resumo, ranking, evolução, concentração, produtos e categorias): **acerto confirmado, consignação não cancelada, com ao menos um título não cancelado**, do próprio acerto ou do pré-acerto da mesma consignação. A situação do pagamento não importa (em aberto e parcial entram). Acerto sem nenhum título continua fora, mesmo com valor vendido zero. Ajustar os textos de ajuda que dizem "confirmados e pagos".
+2. Regra de quem entra nas médias (resumo, ranking, evolução, concentração, produtos e categorias): **só acerto confirmado e PAGO, de consignação não cancelada**: há ao menos um título não cancelado (do acerto ou do pré-acerto da mesma consignação) e nenhum deles está fora de CANCELADO/RECEBIDO. Pagamento parcial e em aberto ficam fora. Zerado pago entra; sem nenhum título fica fora. Os textos de ajuda "confirmados e pagos" continuam válidos.
 3. `GET /evolucao-mensal` e `GET /ranking-clientes` mantêm o contrato (inclusive `inadimplenciaValor`, por vencimento/posição de hoje). Em "Dados gerais", retirar a série "Inadimplência" do gráfico de evolução.
 
 A data de referência do período é a data do acerto da consignação (na falta dela, a criação do acerto).
