@@ -17,12 +17,12 @@ import java.util.concurrent.TimeUnit;
 // Receptor não configurado = ciclo sem efeito. Pode ser desligado por propriedade (app.infinitepay.fila-agendador-enabled=false).
 @Slf4j
 @Component
-@org.springframework.boot.autoconfigure.condition.ConditionalOnProperty(name = "app.modulos.infinitepay", havingValue = "true", matchIfMissing = true)
 public class BaixaAutomaticaAgendador {
 
     private final BaixaAutomaticaService servico;
     private final InfinitePayAutomaticoService automatico;
     private final boolean habilitado;
+    private final com.manager.app.configuracao.ConfiguracaoEmpresaProperties configuracao;
     private final ScheduledExecutorService agenda = Executors.newSingleThreadScheduledExecutor(r -> {
         Thread t = new Thread(r, "infinitepay-agenda");
         t.setDaemon(true);
@@ -30,10 +30,12 @@ public class BaixaAutomaticaAgendador {
     });
 
     public BaixaAutomaticaAgendador(BaixaAutomaticaService servico, InfinitePayAutomaticoService automatico,
-                                    @Value("${app.infinitepay.fila-agendador-enabled:true}") boolean habilitado) {
+                                    @Value("${app.infinitepay.fila-agendador-enabled:true}") boolean habilitado,
+                                    com.manager.app.configuracao.ConfiguracaoEmpresaProperties configuracao) {
         this.servico = servico;
         this.automatico = automatico;
         this.habilitado = habilitado;
+        this.configuracao = configuracao;
     }
 
     @EventListener(ApplicationReadyEvent.class)
@@ -49,6 +51,8 @@ public class BaixaAutomaticaAgendador {
     // a cada minuto: se passou o intervalo configurado desde a última busca do agendador, busca de novo (mudar o intervalo vale em até 1 minuto)
     void verificar() {
         try {
+            // módulo InfinitePay desligado por tela: o ciclo não faz nada (o agendador existe sempre)
+            if (!configuracao.getModulos().isInfinitepay()) return;
             if (deveExecutar(LocalDateTime.now(), ultimaBusca, automatico.intervaloFilaMinutos())) executar();
         } catch (RuntimeException e) {
             log.warn("Verificação do agendador da fila de pagamentos falhou: {}", e.getClass().getSimpleName());
@@ -60,6 +64,7 @@ public class BaixaAutomaticaAgendador {
     }
 
     void executar() {
+        if (!configuracao.getModulos().isInfinitepay()) return;
         ultimaBusca = LocalDateTime.now();
         try {
             servico.sincronizar();

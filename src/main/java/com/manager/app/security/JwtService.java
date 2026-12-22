@@ -47,6 +47,7 @@ public class JwtService {
                 .subject(usuario.getUsuario())
                 .claim("perfil", perfil)
                 .claim("permissoes", permissoes)
+                .claim("trocarSenha", usuario.isSenhaProvisoria())
                 .issuedAt(Date.from(agora))
                 .expiration(Date.from(expiracao))
                 .signWith(key)

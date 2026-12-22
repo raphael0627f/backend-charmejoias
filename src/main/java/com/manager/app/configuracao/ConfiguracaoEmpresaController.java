@@ -19,16 +19,18 @@ import java.util.Optional;
 public class ConfiguracaoEmpresaController {
 
     private final ConfiguracaoEmpresaService service;
+    private final ConfiguracaoLinkService linkService;
 
     @GetMapping
     public ResponseEntity<ConfiguracaoEmpresaDTO> obter() {
         return ResponseEntity.ok(service.obter());
     }
 
-    // exige login (não consta da lista pública da SecurityConfig): qualquer usuário autenticado, como a página /links
+    // exige login e LINKS_VISUALIZAR (ou LINKS_GERENCIAR); lê só os links cadastrados pela tela
     @GetMapping("/links")
+    @org.springframework.security.access.prepost.PreAuthorize("hasAnyAuthority('LINKS_VISUALIZAR','LINKS_GERENCIAR')")
     public ResponseEntity<List<ConfiguracaoEmpresaDTO.Link>> links() {
-        return ResponseEntity.ok(service.links());
+        return ResponseEntity.ok(linkService.visiveis());
     }
 
     @GetMapping("/logo")
@@ -47,8 +49,13 @@ public class ConfiguracaoEmpresaController {
     }
 
     private static ResponseEntity<byte[]> imagem(Optional<ConfiguracaoEmpresaService.Imagem> imagem) {
-        return imagem.map(i -> ResponseEntity.ok().contentType(MediaType.parseMediaType(i.tipo()))
-                        .cacheControl(CacheControl.maxAge(Duration.ofMinutes(10)).cachePublic()).body(i.conteudo()))
+        return imagem.map(i -> {
+                    var resposta = ResponseEntity.ok().contentType(MediaType.parseMediaType(i.tipo()))
+                            .cacheControl(CacheControl.maxAge(Duration.ofMinutes(10)).cachePublic());
+                    // imagem do banco: ETag da assinatura do conteúdo (muda ao trocar); 304 quando o navegador já tem a atual
+                    if (i.etag() != null) resposta.eTag("\"" + i.etag() + "\"");
+                    return resposta.body(i.conteudo());
+                })
                 .orElseGet(() -> ResponseEntity.notFound().build());
     }
 }

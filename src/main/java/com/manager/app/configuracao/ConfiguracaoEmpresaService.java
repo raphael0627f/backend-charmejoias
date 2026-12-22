@@ -21,6 +21,13 @@ public class ConfiguracaoEmpresaService {
 
     private final ConfiguracaoEmpresaProperties propriedades;
     private final ResourceLoader resourceLoader;
+    // imagens enviadas pela tela (banco); opcional para quem monta o serviço só com arquivo
+    private ConfiguracaoImagemService imagensBanco;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    public void setImagensBanco(ConfiguracaoImagemService imagensBanco) {
+        this.imagensBanco = imagensBanco;
+    }
 
     public ConfiguracaoEmpresaProperties propriedades() {
         return propriedades;
@@ -44,26 +51,46 @@ public class ConfiguracaoEmpresaService {
                         propriedades.getEtiquetas().getModelos().stream().map(x -> new ConfiguracaoEmpresaDTO.ModeloEtiqueta(x.getId(), x.getRotulo(), x.isUsaTamanho())).toList()));
     }
 
-    // links úteis da página /links: URLs internas, por isso só para usuário autenticado
-    public List<ConfiguracaoEmpresaDTO.Link> links() {
-        return propriedades.getLinks().stream().map(l -> new ConfiguracaoEmpresaDTO.Link(l.getRotulo(), l.getUrl())).toList();
-    }
-
-    public record Imagem(byte[] conteudo, String tipo) {
+    public record Imagem(byte[] conteudo, String tipo, String etag) {
+        public Imagem(byte[] conteudo, String tipo) {
+            this(conteudo, tipo, null);
+        }
     }
 
     public Optional<Imagem> logo() {
-        return carregar(propriedades.getMarca().getLogo());
+        return imagem(ImagemMarca.LOGO);
     }
 
     public Optional<Imagem> icone() {
-        return carregar(propriedades.getMarca().getIcone());
+        return imagem(ImagemMarca.ICONE);
     }
 
-    // favicon próprio da empresa; sem ele, vale o ícone da marca
+    // favicon próprio da empresa; sem ele, vale o ícone da marca (o enviado pela tela, se houver)
     public Optional<Imagem> favicon() {
-        String favicon = propriedades.getMarca().getFavicon();
-        return carregar(favicon == null || favicon.isBlank() ? propriedades.getMarca().getIcone() : favicon);
+        return imagem(ImagemMarca.FAVICON);
+    }
+
+    // banco > arquivo/classpath
+    public Optional<Imagem> imagem(ImagemMarca imagem) {
+        if (imagensBanco != null) {
+            var doBanco = imagensBanco.doBanco(imagem);
+            if (doBanco.isPresent()) return doBanco.map(b -> new Imagem(b.conteudo(), b.tipo(), b.etag()));
+        }
+        var marca = propriedades.getMarca();
+        return switch (imagem) {
+            case LOGO -> carregar(marca.getLogo());
+            case ICONE -> carregar(marca.getIcone());
+            case LOGO_RELATORIO -> carregar(marca.getLogoRelatorio());
+            case FAVICON -> {
+                if (imagensBanco != null) {
+                    var icone = imagensBanco.doBanco(ImagemMarca.ICONE);
+                    if (icone.isPresent() && (marca.getFavicon() == null || marca.getFavicon().isBlank())) {
+                        yield icone.map(b -> new Imagem(b.conteudo(), b.tipo(), b.etag()));
+                    }
+                }
+                yield carregar(marca.getFavicon() == null || marca.getFavicon().isBlank() ? marca.getIcone() : marca.getFavicon());
+            }
+        };
     }
 
     private static String vazioParaNulo(String valor) {
@@ -72,7 +99,7 @@ public class ConfiguracaoEmpresaService {
 
     // logo dos relatórios (nulo = o relatório sai sem logo)
     public byte[] logoRelatorio() {
-        return carregar(propriedades.getMarca().getLogoRelatorio()).map(Imagem::conteudo).orElse(null);
+        return imagem(ImagemMarca.LOGO_RELATORIO).map(Imagem::conteudo).orElse(null);
     }
 
     private Optional<Imagem> carregar(String local) {

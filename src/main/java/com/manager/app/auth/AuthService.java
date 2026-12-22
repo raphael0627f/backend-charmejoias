@@ -2,10 +2,12 @@ package com.manager.app.auth;
 
 import com.manager.app.auth.dto.LoginResponseDTO;
 import com.manager.app.auth.dto.MeResponseDTO;
+import com.manager.app.auth.dto.TrocarSenhaRequestDTO;
 import com.manager.app.security.AuthenticatedTokenDetails;
 import com.manager.app.security.JwtService;
 import com.manager.app.shared.exception.ItemInvalidoException;
 import com.manager.app.shared.exception.ObjetoNaoEncontradoException;
+import com.manager.app.usuario.SuperAdmin;
 import com.manager.app.usuario.Usuario;
 import com.manager.app.usuario.UsuarioRepository;
 import jakarta.transaction.Transactional;
@@ -15,6 +17,7 @@ import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
 import java.time.Instant;
@@ -31,6 +34,7 @@ public class AuthService {
     private final RefreshTokenRepository refreshTokenRepository;
     private final AccessTokenRevogadoRepository accessTokenRevogadoRepository;
     private final JwtService jwtService;
+    private final PasswordEncoder passwordEncoder;
 
     @Value("${jwt.refresh-expiration-seconds}")
     private long refreshExpirationSeconds;
@@ -76,6 +80,25 @@ public class AuthService {
         }
     }
 
+    // troca da senha do próprio usuário (obrigatória enquanto a senha for provisória): confere a atual, aplica a política, limpa a marca de senha
+    // provisória, revoga os refresh tokens anteriores e devolve novos tokens (o token antigo, com a marca, continua restrito)
+    @Transactional
+    public LoginResponseDTO trocarSenha(String login, TrocarSenhaRequestDTO request){
+        Usuario usuario = usuarioRepository.findByUsuario(login)
+                .orElseThrow(() -> new ObjetoNaoEncontradoException("Usuário não encontrado."));
+        if (!passwordEncoder.matches(request.getSenhaAtual(), usuario.getSenha())) {
+            throw new ItemInvalidoException("A senha atual informada não confere.");
+        }
+        SenhaPolitica.validar(request.getNovaSenha(), usuario.getUsuario(), SenhaPolitica.MINIMO);
+        if (passwordEncoder.matches(request.getNovaSenha(), usuario.getSenha())) {
+            throw new ItemInvalidoException("A nova senha deve ser diferente da senha atual.");
+        }
+        usuario.setSenha(passwordEncoder.encode(request.getNovaSenha()));
+        usuario.setSenhaProvisoria(false);
+        refreshTokenRepository.revogarTodosDoUsuario(usuario);
+        return gerarResposta(usuario);
+    }
+
     public MeResponseDTO me(String usuario){
         Usuario usuarioEntidade = usuarioRepository.findByUsuario(usuario)
                 .orElseThrow(() -> new ObjetoNaoEncontradoException("Usuário não encontrado: " + usuario));
@@ -85,7 +108,8 @@ public class AuthService {
                 ? usuarioEntidade.getPerfil().getPermissoes().stream().map(Enum::name).toList()
                 : List.of();
 
-        return new MeResponseDTO(usuarioEntidade.getUsuario(), nomeDeExibicao(usuarioEntidade), perfil, permissoes);
+        return new MeResponseDTO(usuarioEntidade.getUsuario(), nomeDeExibicao(usuarioEntidade), perfil, permissoes,
+                usuarioEntidade.isSenhaProvisoria(), SuperAdmin.ehSuperAdmin(usuarioEntidade));
     }
 
     private LoginResponseDTO gerarResposta(Usuario usuario){
@@ -105,7 +129,8 @@ public class AuthService {
 
         long expiresInSeconds = Instant.now().until(accessToken.expiresAt(), java.time.temporal.ChronoUnit.SECONDS);
 
-        return new LoginResponseDTO(accessToken.token(), refreshToken.getToken(), expiresInSeconds, usuario.getUsuario(), nomeDeExibicao(usuario), perfil, permissoes);
+        return new LoginResponseDTO(accessToken.token(), refreshToken.getToken(), expiresInSeconds, usuario.getUsuario(), nomeDeExibicao(usuario), perfil, permissoes,
+                usuario.isSenhaProvisoria(), SuperAdmin.ehSuperAdmin(usuario));
     }
 
     /** Primeiro nome do usuário pra exibição (ex.: saudação), com fallback pro

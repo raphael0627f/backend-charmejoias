@@ -11,6 +11,11 @@ import java.util.UUID;
 public interface RefreshTokenRepository extends JpaRepository<RefreshToken, UUID> {
     Optional<RefreshToken> findByToken(String token);
 
+    // revoga todas as sessões renováveis do usuário (troca de senha)
+    @Modifying
+    @Query("update RefreshToken r set r.revoked = true where r.usuario = :usuario")
+    void revogarTodosDoUsuario(com.manager.app.usuario.Usuario usuario);
+
     @Modifying
     @Query("delete from RefreshToken r where r.expiresAt < :agora or r.revoked = true")
     void deleteExpiradosOuRevogados(LocalDateTime agora);

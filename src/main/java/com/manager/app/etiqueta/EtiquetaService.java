@@ -30,6 +30,14 @@ public class EtiquetaService {
     private final ProdutoService produtoService;
     private final com.manager.app.configuracao.ConfiguracaoEmpresaProperties configuracaoEmpresa;
 
+    // imagens enviadas pela tela (banco); opcional: sem ele valem só os arquivos do projeto
+    private com.manager.app.configuracao.ConfiguracaoImagemService imagensBanco;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    public void setImagensBanco(com.manager.app.configuracao.ConfiguracaoImagemService imagensBanco) {
+        this.imagensBanco = imagensBanco;
+    }
+
     private List<EtiquetaDTO> dataEtiqueta(EtiquetaRequestDTO request, boolean usaTamanho){
         List<EtiquetaDTO> etiquetas = new ArrayList<>();
         EtiquetaDTO etiquetaVazia = new EtiquetaDTO(null, null, null, null, null);
@@ -40,7 +48,17 @@ public class EtiquetaService {
             }
         }
 
+        if (request.getProdutos() == null) {
+            throw new com.manager.app.shared.exception.ItemInvalidoException("Informe os produtos das etiquetas.");
+        }
+
         for(EtiquetaProdutoDTO produtoEtiqueta : request.getProdutos()){
+            if (produtoEtiqueta.getProdutoId() == null && produtoEtiqueta.getProdutoVariacaoId() == null) {
+                throw new com.manager.app.shared.exception.ItemInvalidoException("Informe o produto de cada etiqueta.");
+            }
+            if (produtoEtiqueta.getQuantidade() == null) {
+                throw new com.manager.app.shared.exception.ItemInvalidoException("Informe a quantidade de cada etiqueta.");
+            }
             EtiquetaDTO etiqueta = new EtiquetaDTO();
 
             if (produtoEtiqueta.getProdutoVariacaoId() != null) {
@@ -82,7 +100,15 @@ public class EtiquetaService {
                 .orElseThrow(() -> new ItemInvalidoException("Modelo de etiqueta não configurado: " + procurado + "."));
     }
 
-    private void imagem(Map<String, Object> params, String parametro, String arquivo) {
+    // banco (imagens.etiqueta.<ID>.<parametro>) > arquivo do projeto
+    private void imagem(Map<String, Object> params, String parametro, String arquivo, String modeloId) {
+        if (imagensBanco != null && modeloId != null) {
+            var doBanco = imagensBanco.doBancoPorChave("imagens.etiqueta." + modeloId.toUpperCase(Locale.ROOT) + "." + parametro.toLowerCase(Locale.ROOT));
+            if (doBanco.isPresent()) {
+                params.put(parametro, new java.io.ByteArrayInputStream(doBanco.get().conteudo()));
+                return;
+            }
+        }
         if (arquivo == null || arquivo.isBlank()) return;
         InputStream stream = getClass().getResourceAsStream("/images/" + arquivo);
         if (stream == null) throw new IllegalStateException("Imagem da etiqueta não encontrada: " + arquivo);
@@ -91,12 +117,16 @@ public class EtiquetaService {
 
     public byte[] gerarRelatorio(EtiquetaRequestDTO request){
         var modelo = resolverModelo(request);
+        return renderizar(modelo, dataEtiqueta(request, modelo.isUsaTamanho()));
+    }
+
+    private byte[] renderizar(ConfiguracaoEmpresaProperties.ModeloEtiqueta modelo, List<EtiquetaDTO> etiquetas) {
         try {
-            JRBeanCollectionDataSource dataSource = new JRBeanCollectionDataSource(dataEtiqueta(request, modelo.isUsaTamanho()));
+            JRBeanCollectionDataSource dataSource = new JRBeanCollectionDataSource(etiquetas);
             Map<String, Object> params = new HashMap<>();
-            imagem(params, "LOGO", modelo.getLogo());
-            imagem(params, "RODAPE", modelo.getRodape());
-            imagem(params, "INSTAGRAM", modelo.getInstagram());
+            imagem(params, "LOGO", modelo.getLogo(), modelo.getId());
+            imagem(params, "RODAPE", modelo.getRodape(), modelo.getId());
+            imagem(params, "INSTAGRAM", modelo.getInstagram(), modelo.getId());
 
             InputStream jasperStream = getClass().getResourceAsStream("/reports/etiqueta/" + modelo.getRelatorio());
             JasperPrint print = JasperFillManager.fillReport(jasperStream, params, dataSource);
@@ -104,5 +134,33 @@ public class EtiquetaService {
         } catch (Exception e) {
             throw new RuntimeException("Erro ao gerar relatório de etiquetas", e);
         }
+    }
+
+    /**
+     * Prévia de um modelo do catálogo com DADOS FICTÍCIOS (nunca dados reais), pelo mesmo caminho de geração da impressão.
+     * Vale para qualquer modelo do catálogo, ativo ou não; rótulo e imagens seguem o que está em vigor.
+     */
+    public byte[] gerarPrevia(com.manager.app.configuracao.ModelosCatalogo.Etiqueta catalogo) {
+        var ativo = configuracaoEmpresa.getEtiquetas().getModelos().stream().filter(m -> m.getId().equalsIgnoreCase(catalogo.id())).findFirst().orElse(null);
+        var modelo = new ConfiguracaoEmpresaProperties.ModeloEtiqueta();
+        modelo.setId(catalogo.id());
+        modelo.setRotulo(ativo != null ? ativo.getRotulo() : catalogo.rotuloPadrao());
+        modelo.setRelatorio(catalogo.relatorio());
+        modelo.setUsaTamanho(catalogo.usaTamanho());
+        modelo.setLogo(ativo != null ? ativo.getLogo() : catalogo.logo());
+        modelo.setRodape(ativo != null ? ativo.getRodape() : catalogo.rodape());
+        modelo.setInstagram(ativo != null ? ativo.getInstagram() : catalogo.instagram());
+        String[] tamanhos = {"P", "M", "G"};
+        List<EtiquetaDTO> etiquetas = new ArrayList<>();
+        for (int i = 1; i <= 8; i++) {
+            EtiquetaDTO e = new EtiquetaDTO();
+            e.setDescricao("Produto de exemplo " + i);
+            e.setCodigoBarras("789000000000" + i);
+            e.setPrecoVenda(new java.math.BigDecimal("49.90").add(new java.math.BigDecimal(i)));
+            e.setSku("EX-00" + i);
+            if (catalogo.usaTamanho()) e.setTamanho(tamanhos[i % 3]);
+            etiquetas.add(e);
+        }
+        return renderizar(modelo, etiquetas);
     }
 }

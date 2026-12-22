@@ -54,11 +54,22 @@ class ConfiguracaoEmpresaEndpointTest {
                                                 jakarta.servlet.FilterChain chain) throws jakarta.servlet.ServletException, java.io.IOException {
                     if (request.getHeader("X-Teste-Login") != null) {
                         org.springframework.security.core.context.SecurityContextHolder.getContext().setAuthentication(
-                                new org.springframework.security.authentication.UsernamePasswordAuthenticationToken("usuario", null, java.util.List.of()));
+                                new org.springframework.security.authentication.UsernamePasswordAuthenticationToken("usuario", null,
+                                        request.getHeader("X-Teste-Autoridade") == null ? java.util.List.of()
+                                                : java.util.List.of(new org.springframework.security.core.authority.SimpleGrantedAuthority(request.getHeader("X-Teste-Autoridade")))));
                     }
                     chain.doFilter(request, response);
                 }
             };
+        }
+
+        // a leitura dos links vem da tabela; aqui o serviço devolve 8 links fictícios, para exercitar só a segurança e o contrato
+        @Bean
+        ConfiguracaoLinkService configuracaoLinkService() {
+            ConfiguracaoLinkService s = mock(ConfiguracaoLinkService.class);
+            org.mockito.Mockito.when(s.visiveis()).thenReturn(java.util.stream.IntStream.range(0, 8)
+                    .mapToObj(i -> new ConfiguracaoEmpresaDTO.Link(i == 0 ? "Encomendas" : "Link " + i, "https://exemplo.test/" + i)).toList());
+            return s;
         }
 
         @Bean
@@ -142,7 +153,11 @@ class ConfiguracaoEmpresaEndpointTest {
     @Test
     void linksExigemLoginEComLoginDevolveALista() throws Exception {
         mvc.perform(get("/configuracao-empresa/links")).andExpect(status().isUnauthorized());
-        mvc.perform(get("/configuracao-empresa/links").header("X-Teste-Login", "sim"))
+        // logado mas sem LINKS_VISUALIZAR/LINKS_GERENCIAR: 403
+        mvc.perform(get("/configuracao-empresa/links").header("X-Teste-Login", "sim")).andExpect(status().isForbidden());
+        mvc.perform(get("/configuracao-empresa/links").header("X-Teste-Login", "sim").header("X-Teste-Autoridade", "CLIENTE_GERENCIAR")).andExpect(status().isForbidden());
+        mvc.perform(get("/configuracao-empresa/links").header("X-Teste-Login", "sim").header("X-Teste-Autoridade", "LINKS_GERENCIAR")).andExpect(status().isOk());
+        mvc.perform(get("/configuracao-empresa/links").header("X-Teste-Login", "sim").header("X-Teste-Autoridade", "LINKS_VISUALIZAR"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$", hasSize(8)))
                 .andExpect(jsonPath("$[0].rotulo").value("Encomendas"))

@@ -49,6 +49,9 @@ public class Usuario {
 
     private boolean ativo;
 
+    // true = a senha ainda é a inicial documentada: só é permitido trocar a senha (e sair) até a troca; limpa ao trocar
+    private boolean senhaProvisoria;
+
     @CreationTimestamp
     private LocalDateTime createdAt;
 

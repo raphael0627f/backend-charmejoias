@@ -55,7 +55,14 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             List<GrantedAuthority> authorities = (permissoes != null ? permissoes : List.<String>of()).stream()
                     .map(SimpleGrantedAuthority::new)
                     .map(GrantedAuthority.class::cast)
-                    .toList();
+                    .collect(java.util.stream.Collectors.toCollection(java.util.ArrayList::new));
+            // marcas sintéticas (não são permissões do perfil): restringem a conta a poucas rotas (RestricaoContaInterceptor)
+            if (com.manager.app.usuario.SuperAdmin.PERFIL.equals(claims.get("perfil", String.class))) {
+                authorities.add(new SimpleGrantedAuthority(com.manager.app.usuario.SuperAdmin.AUTORIDADE));
+            }
+            if (Boolean.TRUE.equals(claims.get("trocarSenha", Boolean.class))) {
+                authorities.add(new SimpleGrantedAuthority(RestricaoContaInterceptor.AUTORIDADE_SENHA_PROVISORIA));
+            }
 
             var authToken = new UsernamePasswordAuthenticationToken(usuario, null, authorities);
             authToken.setDetails(new AuthenticatedTokenDetails(claims.getId(), claims.getExpiration().toInstant()));

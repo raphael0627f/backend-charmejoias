@@ -661,6 +661,29 @@ public class ConsignacaoService {
         return linhas;
     }
 
+    // imagens enviadas pela tela (banco); opcional: sem ele valem só os arquivos da pasta do servidor
+    private com.manager.app.configuracao.ConfiguracaoImagemService imagensBanco;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    public void setImagensBanco(com.manager.app.configuracao.ConfiguracaoImagemService imagensBanco) {
+        this.imagensBanco = imagensBanco;
+    }
+
+    // cabeçalho/rodapé: banco (imagens.impresso.<TIPO>.<parte>) > arquivo da pasta do servidor
+    private InputStream imagemDoImpresso(com.manager.app.configuracao.ConfiguracaoEmpresaProperties.ImpressoConsignacao impresso, String parte, String nomeArquivo) throws java.io.IOException {
+        if (imagensBanco != null && impresso.getTipo() != null) {
+            var doBanco = imagensBanco.doBancoPorChave("imagens.impresso." + impresso.getTipo().toUpperCase() + "." + parte);
+            if (doBanco.isPresent()) return new java.io.ByteArrayInputStream(doBanco.get().conteudo());
+        }
+        return Files.newInputStream(arquivoDoImpresso(nomeArquivo));
+    }
+
+    private void exigirImagemDoImpresso(com.manager.app.configuracao.ConfiguracaoEmpresaProperties.ImpressoConsignacao impresso, String parte, String nomeArquivo) {
+        if (imagensBanco != null && impresso.getTipo() != null
+                && imagensBanco.doBancoPorChave("imagens.impresso." + impresso.getTipo().toUpperCase() + "." + parte).isPresent()) return;
+        arquivoDoImpresso(nomeArquivo);
+    }
+
     private Path arquivoDoImpresso(String nome) {
         Path arquivo = nome == null || nome.isBlank() ? null : Path.of(relatorioPath, nome);
         if (arquivo == null || !Files.isRegularFile(arquivo)) {
@@ -672,27 +695,75 @@ public class ConsignacaoService {
     public byte[] gerarRelatorio(Long id, TipoRelatorioConsignacao tipo){
         var impresso = configuracaoEmpresa.impressoConsignacao(tipo.name());
         if (impresso == null) throw new ItemInvalidoException("Tipo de impresso da consignação não configurado.");
-        // cabeçalho e rodapé ficam na pasta do servidor (app.storage.relatorio-path); a falta de um deles recusa só este impresso, com mensagem clara
-        Path cabecalho = arquivoDoImpresso(impresso.getCabecalho());
-        Path rodape = arquivoDoImpresso(impresso.getRodape());
+        // a falta de cabeçalho ou rodapé recusa só este impresso (400), antes de buscar a consignação, como sempre foi
+        exigirImagemDoImpresso(impresso, "cabecalho", impresso.getCabecalho());
+        exigirImagemDoImpresso(impresso, "rodape", impresso.getRodape());
+        Consignacao consignacao = this.findById(id);
+        return preencherImpresso(impresso, dataConsignacao(consignacao), consignacao.getCliente() == null);
+    }
+
+    // caminho único de geração do impresso (usado também pela prévia com dados fictícios)
+    public byte[] preencherImpresso(com.manager.app.configuracao.ConfiguracaoEmpresaProperties.ImpressoConsignacao impresso, List<Map<String, ?>> linhas, boolean semCliente) {
         try {
-            Consignacao consignacao = this.findById(id);
-            JRMapCollectionDataSource dataSource = new JRMapCollectionDataSource(dataConsignacao(consignacao));
-            boolean semCliente = consignacao.getCliente() == null;
+            JRMapCollectionDataSource dataSource = new JRMapCollectionDataSource(linhas);
             Map<String, Object> params = new HashMap<>();
             params.put("MOSTRA_DATA_CRIACAO", configuracaoEmpresa.getRegras().isImpressoMostraDataCriacao());
 
-            // cabeçalho, rodapé e relatório de cada tipo vêm de app.impressos.consignacao[*]
-            params.put("cabecalho", Files.newInputStream(cabecalho));
-            params.put("rodape", Files.newInputStream(rodape));
+            // cabeçalho (banco > pasta do servidor; a falta de um deles recusa só este impresso, com mensagem clara), rodapé e relatório de cada tipo
+            params.put("cabecalho", imagemDoImpresso(impresso, "cabecalho", impresso.getCabecalho()));
+            params.put("rodape", imagemDoImpresso(impresso, "rodape", impresso.getRodape()));
             String relPath = "/reports/consignacao/" + impresso.relatorioPara(semCliente);
 
             InputStream jasperStream = getClass().getResourceAsStream(relPath);
             if (jasperStream == null) throw new IllegalStateException("Relatório do impresso não encontrado: " + relPath);
             JasperPrint print = JasperFillManager.fillReport(jasperStream, params, dataSource);
             return JasperExportManager.exportReportToPdf(print);
+        } catch (com.manager.app.shared.exception.ItemInvalidoException e) {
+            throw e;
         } catch (Exception e) {
             throw new RuntimeException("Erro ao gerar relatório de consignação", e);
         }
+    }
+
+    /** Linhas FICTÍCIAS para a prévia do impresso (mesmas chaves do impresso real; nenhum dado de cliente ou venda reais). */
+    public List<Map<String, ?>> linhasFicticias(boolean semCliente) {
+        List<Map<String, ?>> linhas = new ArrayList<>();
+        String[][] itens = {{"Anel", "EX-001", "Anel de exemplo"}, {"Anel", "EX-002", "Anel de exemplo 2"}, {"Brinco", "EX-003", "Brinco de exemplo"},
+                {"Colar", "EX-004", "Colar de exemplo"}, {"Pulseira", "EX-005", "Pulseira de exemplo"}};
+        for (int i = 0; i < itens.length; i++) {
+            Map<String, Object> linha = new HashMap<>();
+            linha.put("extra", false);
+            linha.put("id", 12345);
+            linha.put("dataCriacao", configuracaoEmpresa.getRegras().isImpressoMostraDataCriacao() ? "010126" : null);
+            linha.put("dataEntrega", "01/01/2026");
+            linha.put("dataPreAcerto", "15/01/2026");
+            linha.put("dataAcerto", "31/01/2026");
+            linha.put("valorTotal", 1000.0);
+            linha.put("qtdProdutos", 10);
+            linha.put("kit", "Mostruário de exemplo");
+            linha.put("descricao", "Prévia com dados fictícios");
+            linha.put("codProduto", itens[i][1]);
+            linha.put("nomeProduto", itens[i][2]);
+            linha.put("valorProduto", 100.0 + i * 10);
+            linha.put("qtdProduto", 2);
+            linha.put("tipoProduto", itens[i][0]);
+            if (!semCliente) {
+                linha.put("codCliente", "0000");
+                linha.put("nomeCliente", "Cliente de Exemplo");
+                linha.put("cpf_cnpj", "000.000.000-00");
+                linha.put("documento", "000.000.000-00");
+                linha.put("celular", "(00) 00000-0000");
+                linha.put("telefone", "(00) 0000-0000");
+                linha.put("cep", "00000-000");
+                linha.put("logradouro", "Rua de Exemplo");
+                linha.put("complemento", "");
+                linha.put("nuCasa", "0");
+                linha.put("municipio", "Cidade de Exemplo");
+                linha.put("bairro", "Bairro de Exemplo");
+                linha.put("uf", "UF");
+            }
+            linhas.add(linha);
+        }
+        return linhas;
     }
 }

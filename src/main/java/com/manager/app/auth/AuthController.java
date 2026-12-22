@@ -33,6 +33,13 @@ public class AuthController {
         return ResponseEntity.noContent().build();
     }
 
+    // troca da própria senha; única operação (além de /auth/me, refresh e logout) permitida enquanto a senha for provisória
+    @PostMapping(value = "/trocar-senha")
+    public ResponseEntity<LoginResponseDTO> trocarSenha(@RequestBody @Valid com.manager.app.auth.dto.TrocarSenhaRequestDTO request){
+        String usuario = SecurityContextHolder.getContext().getAuthentication().getName();
+        return ResponseEntity.ok(service.trocarSenha(usuario, request));
+    }
+
     @GetMapping(value = "/me")
     public ResponseEntity<MeResponseDTO> me(){
         String usuario = SecurityContextHolder.getContext().getAuthentication().getName();

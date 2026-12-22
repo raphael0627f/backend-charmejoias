@@ -14,15 +14,18 @@ import java.time.ZoneId;
 @Component
 @RequiredArgsConstructor
 @Slf4j
-@org.springframework.boot.autoconfigure.condition.ConditionalOnExpression("${app.financeiro.recorrencia.enabled:true} and ${app.modulos.financeiro:true}")
+@org.springframework.boot.autoconfigure.condition.ConditionalOnProperty(name = "app.financeiro.recorrencia.enabled", havingValue = "true", matchIfMissing = true)
 public class ContaPagarRecorrenciaScheduler {
 
     private static final ZoneId FUSO = ZoneId.of("America/Sao_Paulo");
 
     private final ContaPagarRecorrenciaService service;
+    private final com.manager.app.configuracao.ConfiguracaoEmpresaProperties configuracao;
 
     @Scheduled(cron = "${app.financeiro.recorrencia.cron:0 30 3 * * *}", zone = "America/Sao_Paulo")
     public void completarJanela() {
+        // módulo financeiro ligado/desligado por tela: a checagem é feita a cada execução (o bean existe sempre)
+        if (!configuracao.getModulos().isFinanceiro()) return;
         int gerados = service.completarJanela(LocalDate.now(FUSO));
         log.info("Rotina de recorrências concluída: {} título(s) gerado(s).", gerados);
     }

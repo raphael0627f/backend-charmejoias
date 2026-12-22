@@ -72,7 +72,6 @@ class ConfiguracaoEmpresaPropertiesTest {
         assertThat(r.isPermitirProdutosExtras()).isTrue();
         // o que o perfil não menciona continua o padrão
         assertThat(beijo.getImpressos().getConsignacao()).hasSize(2);
-        assertThat(beijo.getLinks()).hasSize(8);
     }
 
     @Test
@@ -120,11 +119,5 @@ class ConfiguracaoEmpresaPropertiesTest {
         assertThat(config.impressoConsignacao("OUTRO")).isNull();
     }
 
-    @Test
-    void linksPadrao() {
-        assertThat(config.getLinks()).hasSize(8);
-        assertThat(config.getLinks().get(0).getRotulo()).isEqualTo("Encomendas");
-        assertThat(config.getLinks().get(6).getRotulo()).isEqualTo("Pesquisa de satisfação");
-        assertThat(config.getLinks()).allSatisfy(l -> assertThat(l.getUrl()).startsWith("http"));
-    }
+
 }
