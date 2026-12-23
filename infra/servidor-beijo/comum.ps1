@@ -61,13 +61,25 @@ function Initialize-Banco($c) {
     $banco = @{ Servidor = $Matches[1]; Porta = $Matches[2]; Nome = $Matches[3]; Usuario = $p["spring.datasource.username"] }
     if (-not $banco.Porta) { $banco.Porta = "5432" }
     if (-not $banco.Usuario) { $banco.Usuario = "postgres" }
-    if ($p["spring.datasource.password"]) { $env:PGPASSWORD = $p["spring.datasource.password"] }
+    if ($p["spring.datasource.password"]) { $env:PGPASSWORD = $p["spring.datasource.password"]; $c.DefiniuSenha = $true }
     if (-not $env:PGPASSWORD) { throw "Nao foi possivel obter a senha do banco. Defina a variavel PGPASSWORD neste PowerShell." }
     $env:PGCLIENTENCODING = "UTF8"
     $c.Banco = $banco
     $c.PortaBackend = 8080
     if ($p["server.port"]) { $c.PortaBackend = [int]$p["server.port"] }
     if (-not $c.UrlBackend) { $c.UrlBackend = "http://localhost:$($c.PortaBackend)" }
+}
+
+# a senha nao fica na janela do PowerShell depois do script
+function Clear-Senha($c) {
+    if ($c -and $c.DefiniuSenha) { Remove-Item Env:PGPASSWORD -ErrorAction SilentlyContinue }
+}
+
+# estado da virada e da volta, na pasta de guarda
+function Save-Estado($Estado, [string]$Pasta) {
+    $destino = Join-Path $Pasta "estado.json"
+    $Estado | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath "$destino.novo" -Encoding UTF8
+    Move-Item -LiteralPath "$destino.novo" -Destination $destino -Force
 }
 
 # ---------- PostgreSQL ----------
@@ -86,6 +98,21 @@ function Invoke-Pg($c, [string]$Programa, [string[]]$Argumentos) {
 
 function Invoke-Sql($c, [string]$Banco, [string]$Comando) {
     return Invoke-Pg $c "psql" @("-X", "-q", "-At", "-v", "ON_ERROR_STOP=1", "-d", $Banco, "-c", $Comando)
+}
+
+function Test-BancoExiste($c, [string]$Banco) {
+    return "$(Invoke-Sql $c 'postgres' "select count(*) from pg_database where datname = '$Banco'")".Trim() -eq "1"
+}
+
+# a ponte guarda o historico antigo nesta tabela: se existe, o banco foi ponteado
+function Test-BancoPonteado($c, [string]$Banco) {
+    return "$(Invoke-Sql $c $Banco "select to_regclass('flyway_schema_history_beijo_v47') is not null")".Trim() -eq "t"
+}
+
+# banco em que o sistema antigo pode subir: V47, nao ponteado
+function Test-BancoAntigo($c, [string]$Banco) {
+    if (Test-BancoPonteado $c $Banco) { return $false }
+    return "$(Invoke-Sql $c $Banco 'select max(version::int) from flyway_schema_history where success')".Trim() -eq "47"
 }
 
 function Backup-Banco($c, [string]$Destino) {
@@ -154,6 +181,20 @@ function Wait-Http($c, [string]$Servico, [string]$Url) {
                 return (Test-ServicoRodando $c $Servico)
             }
         } catch { }
+    }
+    return $false
+}
+
+# o sistema antigo nao tem a rota usada no novo: qualquer resposta HTTP indica que esta de pe
+function Wait-Resposta($c, [string]$Servico, [string]$Url) {
+    $limite = (Get-Date).AddSeconds($c.TimeoutSubidaSegundos)
+    while ((Get-Date) -lt $limite) {
+        Start-Sleep -Seconds 3
+        $respondeu = $false
+        try { Invoke-WebRequest -UseBasicParsing -Uri $Url -TimeoutSec 10 | Out-Null; $respondeu = $true }
+        catch [System.Net.WebException] { $respondeu = $null -ne $_.Exception.Response }
+        catch { }
+        if ($respondeu) { Start-Sleep -Seconds 5; return (Test-ServicoRodando $c $Servico) }
     }
     return $false
 }

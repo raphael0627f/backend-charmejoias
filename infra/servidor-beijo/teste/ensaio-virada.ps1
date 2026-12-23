@@ -159,7 +159,7 @@ try {
     $guarda = (Get-ChildItem "$raiz\backup" -Directory -Filter "virada-*" | Sort-Object Name | Select-Object -Last 1).FullName
 
     Write-Host "`n### 4. atualizacao normal"
-    Conferir ((Rodar "atualizar-sistema.ps1" @{ Alvo = "ambos" }) -eq 0) "atualizacao de backend e frontend"
+    Conferir ((Rodar "atualizar-sistema.ps1" @{ Alvo = "ambos"; Config = $cfg }) -eq 0) "atualizacao de backend e frontend"
     Conferir ((Status "http://127.0.0.1:$PortaSite/backend/configuracao-empresa") -eq 200) "sistema no ar depois de atualizar"
 
     Write-Host "`n### 5. jar que nao sobe volta ao anterior"
@@ -176,11 +176,55 @@ try {
     Start-Sleep 25
     Conferir ((Get-FileHash "$raiz\backend\erp-manager.jar").Hash -eq $antes -and (Status "http://127.0.0.1:$PortaSite/backend/configuracao-empresa") -eq 200) "jar anterior de volta e no ar"
 
+    Write-Host "`n### 5b. jar que fica de pe mas nao responde"
+    $mudo = Join-Path $Trabalho "mudo"; New-Item -ItemType Directory -Force "$mudo\classes" | Out-Null
+    "public class Mudo { public static void main(String[] a) throws Exception { Thread.sleep(Long.MAX_VALUE); } }" | Set-Content "$mudo\Mudo.java" -Encoding ASCII
+    $b = New-Object byte[] (11MB); (New-Object Random 2).NextBytes($b); [IO.File]::WriteAllBytes("$mudo\classes\enchimento.bin", $b)
+    $jdk = Split-Path (Get-Command javac.exe).Source -Parent
+    & "$jdk\javac.exe" -d "$mudo\classes" "$mudo\Mudo.java"
+    & "$jdk\jar.exe" --create --file "$mudo\erp-manager.jar" --main-class Mudo -C "$mudo\classes" .
+    $env:PACOTES_ENSAIO = $mudo
+    Conferir ((Rodar "atualizar-backend.ps1" @{ TimeoutSubidaSegundos = 40 }) -ne 0) "atualizacao revertida por falta de resposta"
+    $env:PACOTES_ENSAIO = $Pacotes
+    Start-Sleep 25
+    Conferir ((Get-FileHash "$raiz\backend\erp-manager.jar").Hash -eq $antes -and (Status "http://127.0.0.1:$PortaSite/backend/configuracao-empresa") -eq 200) "jar anterior de volta e no ar"
+
+    Write-Host "`n### 6a. plano de volta com backup truncado (falha depois de criar o banco), duas vezes"
+    $estadoJson = Get-Content -Raw "$guarda\estado.json" | ConvertFrom-Json
+    $backup = $estadoJson.Backup
+    Copy-Item $backup "$backup.inteiro"
+    $bytes = [IO.File]::ReadAllBytes($backup)
+    $corte = New-Object byte[] ([int]($bytes.Length * 0.6)); [Array]::Copy($bytes, $corte, $corte.Length)
+    [IO.File]::WriteAllBytes($backup, $corte)
+    $jarNovo = (Get-FileHash "$raiz\backend\erp-manager.jar").Hash
+    foreach ($vez in 1, 2) {
+        Conferir ((Rodar "voltar-virada.ps1" @{ Config = $cfg; Estado = $guarda; Confirmado = $true }) -ne 0) "volta recusada (tentativa $vez)"
+        $servico = Get-Content -Raw "$env:NSSM_FALSO_DIR\erp-backend.json" | ConvertFrom-Json
+        Conferir ((Sql $banco "select max(version::int) from flyway_schema_history") -eq "106" -and (Get-FileHash "$raiz\backend\erp-manager.jar").Hash -eq $jarNovo -and $servico.Pid -eq 0) "banco intacto, jar nao trocado e backend antigo nao religado"
+        Start-Sleep 1
+    }
+    Move-Item "$backup.inteiro" $backup -Force
+    New-Item -ItemType Directory -Force "$guarda\storage" | Out-Null
+    "xml" | Set-Content "$guarda\storage\consulta.xml"
+
     Write-Host "`n### 6. plano de volta"
     Conferir ((Rodar "voltar-virada.ps1" @{ Config = $cfg; Estado = $guarda; Confirmado = $true }) -eq 0) "volta concluida"
     Start-Sleep 20
     Conferir ((Sql $banco "select max(version::int) from flyway_schema_history") -eq "47") "banco de volta a V47"
     Conferir ((Get-FileHash "$raiz\backend\erp-manager.jar").Hash -eq $jarOriginal) "jar antigo"
+    Conferir (Test-Path "$raiz\backend\storage\consulta.xml") "pasta storage devolvida"
+
+    Write-Host "`n### 7. repeticoes do plano de volta"
+    Conferir ((Rodar "voltar-virada.ps1" @{ Config = $cfg; Estado = $guarda; Confirmado = $true }) -eq 0 -and (Sql $banco "select max(version::int) from flyway_schema_history") -eq "47") "repetir depois do sucesso nao restaura de novo"
+    Parar-Tudo
+    # simula a queda entre as duas trocas de nome
+    $estadoJson = Get-Content -Raw "$guarda\estado.json" | ConvertFrom-Json
+    Start-Sleep 3
+    Sql "postgres" "alter database $banco rename to $($estadoJson.Volta.Provisorio)"
+    $estadoJson.Volta.Etapa = "trocando"
+    $estadoJson | ConvertTo-Json -Depth 5 | Set-Content "$guarda\estado.json" -Encoding UTF8
+    Conferir ((Rodar "voltar-virada.ps1" @{ Config = $cfg; Estado = $guarda; Confirmado = $true }) -eq 0 -and (Sql $banco "select max(version::int) from flyway_schema_history") -eq "47") "troca de nomes interrompida e completada"
+
     # comandos do plano de volta para o site, a partir da copia guardada
     $antigo = Get-Content -Raw "$raiz\backup\frontend-antigo.json" | ConvertFrom-Json
     foreach ($n in "Application", "AppDirectory", "AppParameters") { & "$PSScriptRoot\nssm-falso.ps1" set erp-frontend $n (@($antigo.$n) -join " ") }

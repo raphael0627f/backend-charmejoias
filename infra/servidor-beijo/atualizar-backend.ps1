@@ -9,6 +9,9 @@ Requisitos no servidor:
     so este repositorio, permissao "Contents: Read-only")
   - curl.exe (ja vem no Windows 10/11) e nssm
 
+DIFERE do script da Charme de proposito: depois de reiniciar, chama o backend por HTTP e volta ao jar anterior se ele nao
+responder (o servico "Running" nao basta: o NSSM reinicia um Java que caiu).
+
 Uso (PowerShell como Administrador):
     .\atualizar-backend.ps1
 #>
@@ -18,7 +21,9 @@ param(
     [string]$JarPath = "C:\ERP\backend\erp-manager.jar",
     [string]$ServiceName = "erp-backend",
     [string]$NssmPath = "nssm",
-    [int]$TimeoutSubidaSegundos = 90,
+    [int]$TimeoutSubidaSegundos = 180,
+    # 0 = server.port do application-prod.properties ao lado do jar (8080 se nao houver)
+    [int]$PortaBackend = 0,
     [int]$BackupsManter = 5
 )
 
@@ -37,6 +42,13 @@ if (-not $token) {
 }
 
 $pasta = Split-Path $JarPath -Parent
+if ($PortaBackend -le 0) {
+    $PortaBackend = 8080
+    $propriedades = Join-Path $pasta "application-prod.properties"
+    if (Test-Path $propriedades) {
+        foreach ($linha in Get-Content -LiteralPath $propriedades) { if ($linha -match '^\s*server\.port\s*=\s*(\d+)') { $PortaBackend = [int]$Matches[1] } }
+    }
+}
 $temporario = Join-Path $pasta "erp-manager.novo.jar"
 $cabecalhos = @("-H", "Authorization: Bearer $token", "-H", "X-GitHub-Api-Version: 2022-11-28")
 
@@ -81,16 +93,28 @@ try {
         if ((Get-Service $ServiceName).Status -eq "Running") { $ok = $true; break }
     }
     if ($ok) {
-        Start-Sleep -Seconds 15
+        Write-Passo "Verificando se o backend responde na porta $PortaBackend"
+        $ok = $false
+        while ((Get-Date) -lt $limite) {
+            try {
+                if ((Invoke-WebRequest -UseBasicParsing -Uri "http://127.0.0.1:$PortaBackend/configuracao-empresa" -TimeoutSec 10).StatusCode -eq 200) { $ok = $true; break }
+            } catch {
+                # ainda subindo: tenta de novo
+            }
+            Start-Sleep -Seconds 3
+        }
+    }
+    if ($ok) {
+        Start-Sleep -Seconds 5
         $ok = (Get-Service $ServiceName).Status -eq "Running"
     }
 
     if (-not $ok) {
-        Write-Host "O servico nao subiu com o jar novo. Voltando para a versao anterior..." -ForegroundColor Yellow
+        Write-Host "O backend nao respondeu com o jar novo. Voltando para a versao anterior..." -ForegroundColor Yellow
         & $NssmPath stop $ServiceName | Out-Null
         if ($backup) { Copy-Item $backup $JarPath -Force }
         & $NssmPath start $ServiceName | Out-Null
-        throw "Atualizacao revertida: o jar novo nao iniciou. Veja o log do servico $ServiceName"
+        throw "Atualizacao revertida: o jar novo nao respondeu. Veja o log do servico $ServiceName"
     }
 
     # guarda so os ultimos N jars de backup

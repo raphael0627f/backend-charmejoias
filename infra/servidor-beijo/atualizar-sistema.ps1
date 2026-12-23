@@ -18,7 +18,9 @@ param(
     [string]$Alvo = "",
     [string]$NssmPath = "nssm",
     [string]$BackendServiceName = "erp-backend",
-    [string]$FrontendServiceName = "erp-frontend"
+    [string]$FrontendServiceName = "erp-frontend",
+    # DIFERE do script da Charme: porta do site e endereco do backend vem de configuracao.ps1
+    [string]$Config = "$PSScriptRoot\configuracao.ps1"
 )
 
 $ErrorActionPreference = "Stop"
@@ -64,6 +66,15 @@ if (-not $Alvo) {
     }
 }
 
+$cfg = & $Config
+$portaBackend = 8080
+$propriedades = Join-Path $cfg.Raiz "backend\application-prod.properties"
+if (Test-Path $propriedades) {
+    foreach ($linha in Get-Content -LiteralPath $propriedades) { if ($linha -match '^\s*server\.port\s*=\s*(\d+)') { $portaBackend = [int]$Matches[1] } }
+}
+$urlBackend = $cfg.UrlBackend
+if (-not $urlBackend) { $urlBackend = "http://localhost:$portaBackend" }
+
 $atualizarBackend = $Alvo -in @("backend", "ambos")
 $atualizarFrontend = $Alvo -in @("frontend", "ambos")
 $erro = $false
@@ -73,7 +84,7 @@ try {
     if ($atualizarBackend) {
         Invoke-Passo "Atualizando backend (baixa o jar mais recente e reinicia $BackendServiceName)" {
             $scriptBackend = Join-Path $PSScriptRoot "atualizar-backend.ps1"
-            & $scriptBackend -ServiceName $BackendServiceName -NssmPath $NssmPath
+            & $scriptBackend -ServiceName $BackendServiceName -NssmPath $NssmPath -PortaBackend $portaBackend
         }
     }
 
@@ -81,7 +92,7 @@ try {
         $frontendIniciado = $true
         Invoke-Passo "Atualizando frontend (baixa o pacote mais recente e reinicia $FrontendServiceName)" {
             $scriptFrontend = Join-Path $PSScriptRoot "atualizar-frontend.ps1"
-            & $scriptFrontend -ServiceName $FrontendServiceName -NssmPath $NssmPath
+            & $scriptFrontend -ServiceName $FrontendServiceName -NssmPath $NssmPath -Porta $cfg.PortaFrontend -BackendUrl $urlBackend
         }
     }
 

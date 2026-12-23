@@ -102,8 +102,8 @@ try {
     Copy-Item $c.Jar (Join-Path $guarda "erp-manager.jar")
     Copy-Item $c.Propriedades (Join-Path $guarda "application-prod.properties")
     $arquivoBackup = Join-Path $c.PastaBackups "antes-virada-$momento.backup"
-    $estado = @{ Banco = $c.Banco.Nome; Backup = $arquivoBackup; Backend = $antigoBackend; PortaFrontend = $porta }
-    $estado | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath (Join-Path $guarda "estado.json") -Encoding UTF8
+    $estado = @{ Banco = $c.Banco.Nome; Backup = $arquivoBackup; Backend = $antigoBackend; PortaFrontend = $porta; Ponte = "nao-iniciada" }
+    Save-Estado $estado $guarda
 
     foreach ($servico in @($c.ServicoBackend, $c.ServicoFrontend)) {
         (Invoke-Nssm $c @("dump", $servico)).Texto | Set-Content -LiteralPath (Join-Path $guarda "nssm-$servico.txt") -Encoding UTF8
@@ -114,6 +114,10 @@ try {
     Stop-Servico $c $c.ServicoFrontend $porta
     Stop-Servico $c $c.ServicoBackend $c.PortaBackend
 
+    # XMLs de consultas do SPC e outros arquivos gravados pelo backend
+    $armazenados = Join-Path $c.PastaBackend "storage"
+    if (Test-Path $armazenados) { Copy-Item $armazenados (Join-Path $guarda "storage") -Recurse }
+
     Write-Passo "Backup do banco"
     Backup-Banco $c $arquivoBackup
 
@@ -121,8 +125,13 @@ try {
     Invoke-Pg $c "psql" @("-X", "-q", "-At", "-v", "ON_ERROR_STOP=1", "-d", $c.Banco.Nome, "-f", $sqlConferencia, "-o", (Join-Path $guarda "antes.txt")) | Out-Null
 
     Write-Passo "Ponte do banco (V47 para V106)"
-    Invoke-Pg $c "psql" @("-X", "-v", "ON_ERROR_STOP=1", "-d", $c.Banco.Nome, "-f", $sqlPonte) | Out-File (Join-Path $guarda "ponte.log")
+    $estado.Ponte = "iniciada"
+    Save-Estado $estado $guarda
+    $saidaPonte = Invoke-Pg $c "psql" @("-X", "-v", "ON_ERROR_STOP=1", "-d", $c.Banco.Nome, "-f", $sqlPonte)
     $fase = "depois-da-ponte"
+    $estado.Ponte = "concluida"
+    Save-Estado $estado $guarda
+    $saidaPonte | Out-File (Join-Path $guarda "ponte.log")
 
     Write-Passo "Conferencia depois da ponte"
     Invoke-Pg $c "psql" @("-X", "-q", "-At", "-v", "ON_ERROR_STOP=1", "-d", $c.Banco.Nome, "-f", $sqlConferencia, "-o", (Join-Path $guarda "depois.txt")) | Out-Null
@@ -179,7 +188,15 @@ try {
 } catch {
     Write-Host ""
     Write-Host "ERRO ($fase): $($_.Exception.Message)" -ForegroundColor Red
+    # o erro pode ter ocorrido depois do COMMIT: quem decide e o banco, nao o ponto em que o script parou
     if ($fase -eq "antes-da-ponte") {
+        try { if (Test-BancoPonteado $c $c.Banco.Nome) { $fase = "depois-da-ponte" } }
+        catch { $fase = "desconhecida" }
+    }
+    if ($fase -eq "desconhecida") {
+        Write-Host "Nao consegui consultar o banco: NAO religue o sistema. Com o PostgreSQL no ar, execute:" -ForegroundColor Red
+        Write-Host "    .\voltar-virada.ps1 -Estado `"$guarda`"" -ForegroundColor Red
+    } elseif ($fase -eq "antes-da-ponte") {
         Write-Host "O banco NAO foi alterado. Religando o sistema antigo..." -ForegroundColor Yellow
         Start-Servico $c $c.ServicoBackend
         Write-Host "O servico do site ja esta no formato novo: restaure a configuracao antiga dele (LEIA-ME, plano de volta)." -ForegroundColor Yellow
@@ -187,7 +204,14 @@ try {
         Write-Host "O banco JA FOI alterado. NAO religue o sistema antigo sobre ele. Para voltar ao estado anterior:" -ForegroundColor Red
         Write-Host "    .\voltar-virada.ps1 -Estado `"$guarda`"" -ForegroundColor Red
     } else {
-        Write-Host "Nada foi alterado."
+        Write-Host "Este script nao alterou nada."
+        $siteParado = $false
+        try { $siteParado = -not $Simular -and -not (Test-ServicoRodando $c $c.ServicoFrontend) } catch { }
+        if ($siteParado) {
+            Write-Host "ATENCAO: o servico do site esta PARADO (preparacao do dia da virada). Para voltar a usar o sistema antigo, devolva a configuracao antiga do site: LEIA-ME, secao Plano de volta." -ForegroundColor Yellow
+        }
     }
     exit 1
+} finally {
+    Clear-Senha $c
 }
