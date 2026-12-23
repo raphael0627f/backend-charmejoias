@@ -11,7 +11,7 @@ Este procedimento leva o banco de produção da Beijo à mesma linha do tempo do
 | `gerar_ponte.py`, `preparacao.sql`, `finalizacao.sql`, `gerar_conferencia.sql` | origem dos dois arquivos acima (desenvolvimento) |
 | `ensaio.sh`, `smoke.py`, `diferencas-toleradas.txt` | ensaio automatizado (desenvolvimento) |
 
-No servidor bastam `ponte-beijo.sql` e `conferencia.sql`.
+No servidor, esta pasta fica em `C:\ERP\scripts\ponte-beijo` (copiada do seu computador; ver `..\servidor-beijo\LEIA-ME.md`, seção 1). Os comandos abaixo usam esse caminho. O `psql`, o `pg_dump` e os demais pedem a senha do banco a cada execução.
 
 ## O que a ponte faz
 
@@ -29,15 +29,16 @@ A ponte foi ensaiada em PostgreSQL 17. O servidor da Beijo usa PostgreSQL 18, po
 ```powershell
 $pg = "C:\Program Files\PostgreSQL\18\bin"
 $banco = "manager_erp"
-& "$pg\pg_dump.exe" -h localhost -U postgres -Fc -f C:\ponte\ensaio.backup $banco
+cd C:\ERP\scripts\ponte-beijo
+& "$pg\pg_dump.exe" -h localhost -U postgres -Fc -f C:\ERP\backups_bd\ensaio.backup $banco
 & "$pg\createdb.exe" -h localhost -U postgres ponte_ensaio
-& "$pg\pg_restore.exe" -h localhost -U postgres -d ponte_ensaio --exit-on-error C:\ponte\ensaio.backup
-cd C:\ponte
+& "$pg\pg_restore.exe" -h localhost -U postgres -d ponte_ensaio --exit-on-error C:\ERP\backups_bd\ensaio.backup
 & "$pg\psql.exe" -X -q -At -h localhost -U postgres -d ponte_ensaio -f conferencia.sql -o ensaio-antes.txt
 & "$pg\psql.exe" -X -h localhost -U postgres -d ponte_ensaio -f ponte-beijo.sql
 & "$pg\psql.exe" -X -q -At -h localhost -U postgres -d ponte_ensaio -f conferencia.sql -o ensaio-depois.txt
 fc.exe ensaio-antes.txt ensaio-depois.txt
 & "$pg\dropdb.exe" -h localhost -U postgres ponte_ensaio
+Remove-Item C:\ERP\backups_bd\ensaio.backup, ensaio-antes.txt, ensaio-depois.txt
 ```
 
 O resultado esperado é `PONTE CONCLUIDA` e, na comparação, nenhuma diferença.
@@ -53,13 +54,13 @@ Use o mesmo usuário do PostgreSQL com que o sistema se conecta ao banco, pois a
    ```powershell
    $pg = "C:\Program Files\PostgreSQL\18\bin"
    $banco = "manager_erp"
-   & "$pg\pg_dump.exe" -h localhost -U postgres -Fc -f C:\ponte\antes-da-ponte.backup $banco
-   & "$pg\pg_restore.exe" -l C:\ponte\antes-da-ponte.backup | Measure-Object -Line
+   & "$pg\pg_dump.exe" -h localhost -U postgres -Fc -f C:\ERP\backups_bd\antes-da-ponte.backup $banco
+   & "$pg\pg_restore.exe" -l C:\ERP\backups_bd\antes-da-ponte.backup | Measure-Object -Line
    ```
    Não prossiga se o segundo comando falhar.
 3. **Confira antes:**
    ```powershell
-   cd C:\ponte
+   cd C:\ERP\scripts\ponte-beijo
    & "$pg\psql.exe" -X -q -At -h localhost -U postgres -d $banco -f conferencia.sql -o antes.txt
    ```
 4. **Rode a ponte:**
@@ -83,11 +84,17 @@ Use o mesmo usuário do PostgreSQL com que o sistema se conecta ao banco, pois a
 O sistema antigo **não funciona** sobre o banco ponteado. A volta consiste em restaurar o backup.
 
 1. Pare o sistema novo e feche o pgAdmin.
-2. Preserve o banco ponteado e restaure o anterior:
+2. Restaure o backup em um banco provisório e, **somente se o `pg_restore` terminar sem erro**, troque os nomes (o ponteado é preservado):
    ```powershell
-   & "$pg\psql.exe" -h localhost -U postgres -d postgres -c "ALTER DATABASE $banco RENAME TO ${banco}_ponteado"
-   & "$pg\createdb.exe" -h localhost -U postgres $banco
-   & "$pg\pg_restore.exe" -h localhost -U postgres -d $banco --exit-on-error C:\ponte\antes-da-ponte.backup
+   $pg = "C:\Program Files\PostgreSQL\18\bin"
+   $banco = "manager_erp"
+   & "$pg\createdb.exe" -h localhost -U postgres -T template0 -E UTF8 "${banco}_volta"
+   & "$pg\pg_restore.exe" -h localhost -U postgres -d "${banco}_volta" --exit-on-error C:\ERP\backups_bd\antes-da-ponte.backup
+   if ($LASTEXITCODE -ne 0) { Write-Host "A restauracao falhou: NAO troque os nomes." -ForegroundColor Red }
+   else {
+       & "$pg\psql.exe" -h localhost -U postgres -d postgres -c "ALTER DATABASE $banco RENAME TO ${banco}_ponteado"
+       & "$pg\psql.exe" -h localhost -U postgres -d postgres -c "ALTER DATABASE ${banco}_volta RENAME TO $banco"
+   }
    ```
 3. Suba o sistema antigo e confira o acesso.
 
