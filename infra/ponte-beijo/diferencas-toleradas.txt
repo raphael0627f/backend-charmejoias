@@ -1,0 +1,10 @@
+<     celular character varying(20),
+>     celular character varying(50),
+<     CONSTRAINT spc_consultas_tipo_pessoa_check CHECK (((tipo_pessoa)::text = ANY ((ARRAY['F'::character varying, 'J'::character varying])::text[])))
+>     CONSTRAINT spc_consultas_tipo_pessoa_check CHECK (((tipo_pessoa)::text = ANY (ARRAY[('F'::character varying)::text, ('J'::character varying)::text])))
+<     CONSTRAINT spc_produtos_tipo_pessoa_check CHECK (((tipo_pessoa)::text = ANY ((ARRAY['F'::character varying, 'J'::character varying, 'AMBOS'::character varying])::text[])))
+>     CONSTRAINT spc_produtos_tipo_pessoa_check CHECK (((tipo_pessoa)::text = ANY (ARRAY[('F'::character varying)::text, ('J'::character varying)::text, ('AMBOS'::character varying)::text])))
+<     CONSTRAINT spc_registros_tipo_operacao_check CHECK (((tipo_operacao)::text = ANY ((ARRAY['INCLUSAO'::character varying, 'EXCLUSAO'::character varying])::text[]))),
+<     CONSTRAINT spc_registros_tipo_pessoa_check CHECK (((tipo_pessoa)::text = ANY ((ARRAY['F'::character varying, 'J'::character varying])::text[])))
+>     CONSTRAINT spc_registros_tipo_operacao_check CHECK (((tipo_operacao)::text = ANY (ARRAY[('INCLUSAO'::character varying)::text, ('EXCLUSAO'::character varying)::text]))),
+>     CONSTRAINT spc_registros_tipo_pessoa_check CHECK (((tipo_pessoa)::text = ANY (ARRAY[('F'::character varying)::text, ('J'::character varying)::text])))
