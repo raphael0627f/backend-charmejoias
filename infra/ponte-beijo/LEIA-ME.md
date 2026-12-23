@@ -28,7 +28,7 @@ A ponte foi ensaiada em PostgreSQL 17. O servidor da Beijo usa PostgreSQL 18, po
 
 ```powershell
 $pg = "C:\Program Files\PostgreSQL\18\bin"
-$banco = "beijo_erp"   # confirme o nome do banco usado pelo sistema atual
+$banco = "manager_erp"
 & "$pg\pg_dump.exe" -h localhost -U postgres -Fc -f C:\ponte\ensaio.backup $banco
 & "$pg\createdb.exe" -h localhost -U postgres ponte_ensaio
 & "$pg\pg_restore.exe" -h localhost -U postgres -d ponte_ensaio --exit-on-error C:\ponte\ensaio.backup
@@ -44,13 +44,15 @@ O resultado esperado é `PONTE CONCLUIDA` e, na comparação, nenhuma diferença
 
 ## Dia da virada
 
+No servidor da Beijo, use `..\servidor-beijo\virada-beijo.ps1`, que executa os passos abaixo (guia em `..\servidor-beijo\LEIA-ME.md`). O roteiro manual permanece como referência.
+
 Use o mesmo usuário do PostgreSQL com que o sistema se conecta ao banco, pois as tabelas novas pertencerão a quem executar a ponte.
 
 1. **Pare o sistema** (backend e frontend) e feche o pgAdmin. O serviço do PostgreSQL permanece ligado.
 2. **Faça o backup** e guarde uma segunda cópia fora do servidor:
    ```powershell
    $pg = "C:\Program Files\PostgreSQL\18\bin"
-   $banco = "beijo_erp"
+   $banco = "manager_erp"
    & "$pg\pg_dump.exe" -h localhost -U postgres -Fc -f C:\ponte\antes-da-ponte.backup $banco
    & "$pg\pg_restore.exe" -l C:\ponte\antes-da-ponte.backup | Measure-Object -Line
    ```

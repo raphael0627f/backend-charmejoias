@@ -67,9 +67,14 @@ try {
         Ambiente = @(Get-ValorServico $c $c.ServicoFrontend "AppEnvironmentExtra")
     }
     if ($servicoSite.AppDirectory.TrimEnd("\") -ne $c.PastaFrontend -or $servicoSite.AppParameters.Trim() -ne "server.js" -or $servicoSite.Ambiente -notcontains "PORT=$porta") {
-        throw "O servico $($c.ServicoFrontend) ainda nao foi preparado (node server.js em $($c.PastaFrontend), PORT=$porta). Faca a preparacao do LEIA-ME."
+        $pendencia = "O servico $($c.ServicoFrontend) ainda nao foi preparado (node server.js em $($c.PastaFrontend), PORT=$porta). Faca a preparacao do LEIA-ME."
+        # a simulacao pode ser feita dias antes, com o site antigo ainda no ar
+        if ($Simular) { Write-Host "Pendente para o dia da virada: $pendencia" -ForegroundColor Yellow } else { throw $pendencia }
     }
-    if (-not (Test-Path $c.FrontendAntigo)) { throw "Falta $($c.FrontendAntigo), a copia da configuracao antiga do site (passo de preparacao do LEIA-ME)." }
+    if (-not (Test-Path $c.FrontendAntigo)) {
+        $pendencia = "Falta $($c.FrontendAntigo), a copia da configuracao antiga do site (passo de preparacao do LEIA-ME)."
+        if ($Simular) { Write-Host "Pendente para o dia da virada: $pendencia" -ForegroundColor Yellow } else { throw $pendencia }
+    }
 
     $versaoBanco = "$(Invoke-Sql $c $c.Banco.Nome 'select max(version::int) from flyway_schema_history where success')".Trim()
     if ($versaoBanco -ne "47") { throw "O banco esta na versao $versaoBanco; a virada exige a versao 47 da Beijo." }

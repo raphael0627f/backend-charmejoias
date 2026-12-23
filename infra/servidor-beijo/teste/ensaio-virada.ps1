@@ -60,7 +60,7 @@ app.financeiro.recorrencia.enabled=false
 New-Item -ItemType Directory -Force $scripts | Out-Null
 $utf8 = New-Object System.Text.UTF8Encoding($false)
 foreach ($f in Get-ChildItem $origem -File) {
-    $texto = [IO.File]::ReadAllText($f.FullName).Replace("#Requires -RunAsAdministrator", "").Replace("C:\ERP", $raiz).Replace('[int]$Porta = 80,', "[int]`$Porta = $PortaSite,").Replace("http://localhost:8080", "http://localhost:$PortaBackend")
+    $texto = [IO.File]::ReadAllText($f.FullName).Replace("#Requires -RunAsAdministrator", "").Replace("if (-not `$principal.IsInRole", "if (`$false -and -not `$principal.IsInRole").Replace("C:\ERP", $raiz).Replace('[int]$Porta = 80,', "[int]`$Porta = $PortaSite,").Replace("http://localhost:8080", "http://localhost:$PortaBackend")
     [IO.File]::WriteAllText((Join-Path $scripts $f.Name), $texto, $utf8)
 }
 Copy-Item (Join-Path $origem "..\ponte-beijo\ponte-beijo.sql"), (Join-Path $origem "..\ponte-beijo\conferencia.sql") $scripts
@@ -126,8 +126,13 @@ try {
         & "$PSScriptRoot\nssm-falso.ps1" set erp-frontend AppEnvironmentExtra "PORT=$PortaSite" "HOSTNAME=0.0.0.0"
     }
 
-    Write-Host "`n### 0. virada sem a preparacao do site"
-    Conferir ((Rodar "virada-beijo.ps1" @{ Config = $cfg; Simular = $true }) -ne 0) "recusa sem a preparacao"
+    Write-Host "`n### 0. sem a preparacao do site"
+    Conferir ((Rodar "virada-beijo.ps1" @{ Config = $cfg; Confirmado = $true }) -ne 0) "recusa sem o pacote do site"
+    New-Item -ItemType Directory -Force "$raiz\frontend\build" | Out-Null
+    & "$env:SystemRoot\System32\tar.exe" -xf "$Pacotes\erp-frontend.zip" -C "$raiz\frontend\build"
+    & (Join-Path $scripts "ajustar-frontend.ps1") -AppDir "$raiz\frontend\build" -BackendUrl "http://localhost:$PortaBackend"
+    Conferir ((Rodar "virada-beijo.ps1" @{ Config = $cfg; Simular = $true }) -eq 0) "simulacao aceita o servico ainda no modo antigo, avisando"
+    Conferir ((Rodar "virada-beijo.ps1" @{ Config = $cfg; Confirmado = $true }) -ne 0 -and (Sql $banco "select max(version::int) from flyway_schema_history") -eq "47") "virada recusa o servico nao preparado"
     Preparar-Site
 
     Write-Host "`n### 1. simulacao"
@@ -154,20 +159,20 @@ try {
     $guarda = (Get-ChildItem "$raiz\backup" -Directory -Filter "virada-*" | Sort-Object Name | Select-Object -Last 1).FullName
 
     Write-Host "`n### 4. atualizacao normal"
-    Conferir ((Rodar "atualizar-sistema.ps1" @{ Config = $cfg; Alvo = "ambos" }) -eq 0) "atualizacao de backend e frontend"
+    Conferir ((Rodar "atualizar-sistema.ps1" @{ Alvo = "ambos" }) -eq 0) "atualizacao de backend e frontend"
     Conferir ((Status "http://127.0.0.1:$PortaSite/backend/configuracao-empresa") -eq 200) "sistema no ar depois de atualizar"
 
     Write-Host "`n### 5. jar que nao sobe volta ao anterior"
     $ruins = Join-Path $Trabalho "ruins"; New-Item -ItemType Directory -Force "$ruins\j\BOOT-INF\classes\db\migration", "$ruins\j\BOOT-INF\classes\reports\acertojoia" | Out-Null
     foreach ($f in "db\migration\V106__permissao-pedido-visualizar.sql", "application-beijo.properties", "reports\acertojoia\relAcertoConsigSemiJoias.jasper") { "x" | Set-Content "$ruins\j\BOOT-INF\classes\$f" }
-    $b = New-Object byte[] (6MB); (New-Object Random 1).NextBytes($b); [IO.File]::WriteAllBytes("$ruins\j\enchimento.bin", $b)
+    $b = New-Object byte[] (11MB); (New-Object Random 1).NextBytes($b); [IO.File]::WriteAllBytes("$ruins\j\enchimento.bin", $b)
     if (Test-Path "$ruins\erp-manager.jar") { Remove-Item "$ruins\erp-manager.jar" }
     Push-Location "$ruins\j"; & "$env:SystemRoot\System32\tar.exe" -a -c -f "..\pacote.zip" *; Pop-Location
     Move-Item "$ruins\pacote.zip" "$ruins\erp-manager.jar" -Force
-    $cfgRuim = Join-Path $Trabalho "configuracao-ruim.ps1"
-    "`$c = & '$cfg'; `$c.PacotesLocais = '$ruins'; `$c.TimeoutSubidaSegundos = 25; `$c" | Set-Content $cfgRuim -Encoding UTF8
     $antes = (Get-FileHash "$raiz\backend\erp-manager.jar").Hash
-    Conferir ((Rodar "atualizar-backend.ps1" @{ Config = $cfgRuim }) -ne 0) "atualizacao recusada"
+    $env:PACOTES_ENSAIO = $ruins
+    Conferir ((Rodar "atualizar-backend.ps1" @{}) -ne 0) "atualizacao revertida"
+    $env:PACOTES_ENSAIO = $Pacotes
     Start-Sleep 25
     Conferir ((Get-FileHash "$raiz\backend\erp-manager.jar").Hash -eq $antes -and (Status "http://127.0.0.1:$PortaSite/backend/configuracao-empresa") -eq 200) "jar anterior de volta e no ar"
 

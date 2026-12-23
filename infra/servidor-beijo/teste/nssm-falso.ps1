@@ -19,7 +19,9 @@ switch ($acao) {
         $antes = @{}
         foreach ($linha in @($s.AppEnvironmentExtra | Where-Object { $_ })) { $n, $v = $linha -split "=", 2; $antes[$n] = [Environment]::GetEnvironmentVariable($n); Set-Item "env:$n" $v }
         $log = Join-Path $env:NSSM_FALSO_DIR "$servico-$(Get-Date -Format 'HHmmssfff')"
-        $p = Start-Process -FilePath "$($s.Application)" -ArgumentList "$($s.AppParameters)" -WorkingDirectory "$($s.AppDirectory)" -WindowStyle Hidden -PassThru -RedirectStandardOutput "$log.log" -RedirectStandardError "$log.err"
+        # sem redirecionar pelo Start-Process: o filho herdaria a saida do script que chamou e o prenderia (o nssm real nao faz isso)
+        $comando = "/d /s /c `"`"$($s.Application)`" $($s.AppParameters) > `"$log.log`" 2>&1`""
+        $p = Start-Process -FilePath "$env:ComSpec" -ArgumentList $comando -WorkingDirectory "$($s.AppDirectory)" -WindowStyle Hidden -PassThru
         foreach ($n in $antes.Keys) { [Environment]::SetEnvironmentVariable($n, $antes[$n]) }
         $s.Pid = $p.Id; Save }
     "stop"   { if ($vivo) { & taskkill.exe /F /T /PID $s.Pid | Out-Null; $s.Pid = 0; Save } }
