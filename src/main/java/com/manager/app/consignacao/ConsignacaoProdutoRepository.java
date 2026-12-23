@@ -14,6 +14,7 @@ public interface ConsignacaoProdutoRepository extends JpaRepository<ConsignacaoP
             select cp.consignacao.id as consignacaoId,
                    count(cp.id) as itensCount,
                    coalesce(sum(cp.quantidade), 0) as quantidadeTotal,
+                   coalesce(sum(case when cp.extra = true then cp.quantidade else 0 end), 0) as quantidadeExtras,
                    coalesce(sum(cp.quantidade * cp.preco), 0) as valorTotal
             from ConsignacaoProduto cp
             where cp.consignacao.id in :consignacaoIds
