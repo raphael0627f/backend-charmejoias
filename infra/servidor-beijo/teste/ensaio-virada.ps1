@@ -180,7 +180,8 @@ try {
     $mudo = Join-Path $Trabalho "mudo"; New-Item -ItemType Directory -Force "$mudo\classes" | Out-Null
     "public class Mudo { public static void main(String[] a) throws Exception { Thread.sleep(Long.MAX_VALUE); } }" | Set-Content "$mudo\Mudo.java" -Encoding ASCII
     $b = New-Object byte[] (11MB); (New-Object Random 2).NextBytes($b); [IO.File]::WriteAllBytes("$mudo\classes\enchimento.bin", $b)
-    $jdk = Split-Path (Get-Command javac.exe).Source -Parent
+    $ErrorActionPreference = "Continue"; $propriedadesJava = & java.exe -XshowSettings:properties -version 2>&1; $ErrorActionPreference = "Stop"
+    $jdk = Join-Path ((@($propriedadesJava) -match "java\.home")[0] -split "=", 2)[1].Trim() "bin"
     & "$jdk\javac.exe" -d "$mudo\classes" "$mudo\Mudo.java"
     & "$jdk\jar.exe" --create --file "$mudo\erp-manager.jar" --main-class Mudo -C "$mudo\classes" .
     $env:PACOTES_ENSAIO = $mudo
